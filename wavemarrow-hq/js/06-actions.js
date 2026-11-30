@@ -73,7 +73,7 @@ function submitLead(form) {
 /* ---------- Leadfinder ---------- */
 function leadfinder() {
   const p = P();
-  openModal(`${head('Leadfinder', 'Zoek in Google Maps naar lokale bedrijven. Kijk bij elk bedrijf of er een website is, en zet de kansrijke in Webly HQ.')}
+  openModal(`${head('Leadfinder', 'Zoek in Google Maps naar lokale bedrijven. Kijk bij elk bedrijf of er een website is, en zet de kansrijke in Wavemarrow HQ.')}
     <label class="field">Plaats of wijk<input class="input" id="lfPlaats" value="${esc(p.werkgebied || '')}" placeholder="bijv. Middelburg" autocomplete="off"></label>
     <div id="lfLinks"></div>
     <div class="panel" style="background:var(--bg)"><h3>Zo deel je ze in</h3>
@@ -423,7 +423,7 @@ const actions = {
   stopChat: () => { if (chat.ctl) chat.ctl.abort(); },
   clearChat: () => { saveChat([]); },
   removeKey: () => { lsDel(KEY_LS); AI.blocked = ''; AI.refreshKeyMode(); toast('Sleutel verwijderd.'); scheduleRender(); },
-  exportData: () => saveFile(`webly-hq-backup-${today()}.json`, Store.exportJson()),
+  exportData: () => saveFile(`wavemarrow-hq-backup-${today()}.json`, Store.exportJson()),
   copyData: () => copyText(Store.exportJson(), 'Back-up'),
   resetAll: () => {
     for (const c of COLLS) for (const id of Object.keys(Store.data[c])) Store.del(c, id);
@@ -523,7 +523,7 @@ const changes = {
     try {
       const j = JSON.parse(await file.text());
       const data = j && j.data;
-      if (!data || typeof data !== 'object') throw new Error('Geen Webly HQ-back-up');
+      if (!data || typeof data !== 'object') throw new Error('Geen Wavemarrow HQ-back-up');
       let n = 0;
       for (const c of COLLS) {
         if (!data[c] || typeof data[c] !== 'object') continue;
@@ -535,7 +535,7 @@ const changes = {
       }
       toast(`Back-up teruggezet: ${n} onderdelen.`);
     } catch (e) {
-      toast('Dit bestand kon niet worden gelezen als Webly HQ-back-up.', 'err');
+      toast('Dit bestand kon niet worden gelezen als Wavemarrow HQ-back-up.', 'err');
     }
   }
 };

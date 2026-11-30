@@ -37,6 +37,8 @@ function render() {
   const chatAtBottom = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   const mainScroll = window.scrollY;
 
+  const bm = $('#brandMark');
+  if (bm) bm.innerHTML = esc(P().bedrijf.toLowerCase()) + '<i>.</i>';
   $('#nav').innerHTML = navHtml();
   $('#sideFoot').innerHTML = sideFootHtml();
   const ms = $('#mobileStatus');
@@ -93,12 +95,12 @@ function viewHtml() {
 
 function welcomeHtml() {
   return `<div class="welcome">
-    <div><span class="brand-mark" style="font-size:34px">webly<i>.</i></span></div>
+    <div><span class="brand-mark" style="font-size:34px">${esc(P().bedrijf.toLowerCase())}<i>.</i></span></div>
     <h1>Je hoofdkwartier staat klaar</h1>
-    <p class="muted">Webly HQ is je AI-cofounder voor Webly. Elke dag plant hij met je mee, schrijft hij pitches, bouwt hij demo-sites, maakt hij content en houdt hij je cijfers en groeiplan bij. Jij doet waar een mens voor nodig is: aanspreken, gesprekken voeren en opleveren.</p>
+    <p class="muted">Wavemarrow HQ is je AI-cofounder voor Wavemarrow. Elke dag plant hij met je mee, schrijft hij pitches, bouwt hij demo-sites, maakt hij content en houdt hij je cijfers en groeiplan bij. Jij doet waar een mens voor nodig is: aanspreken, gesprekken voeren en opleveren.</p>
     <div><h3 style="margin-bottom:8px">Het startpakket zet je plan erin:</h3>
     <ol class="muted"><li>Kapper Vertigo als eerste lead, met de demo als eerste taak voor je cofounder</li><li>Je volgende stappen: domein, KVK, visitekaartjes, leadlijst en 10 bedrijven per week</li><li>Drie pakketten als prijsvoorstel en een groeiplan van eerste klant tot opschalen</li></ol></div>
-    <div class="row"><button class="btn primary big" data-act="installStarter">${icon('spark')}Zet Webly HQ op</button><button class="btn ghost" data-act="startEmpty">Leeg beginnen</button></div>
+    <div class="row"><button class="btn primary big" data-act="installStarter">${icon('spark')}Zet Wavemarrow HQ op</button><button class="btn ghost" data-act="startEmpty">Leeg beginnen</button></div>
   </div>`;
 }
 
@@ -237,7 +239,7 @@ function cofounderHtml() {
   return `
   <div class="view-head"><div><h1>Cofounder</h1><p class="lead">Je zakenpartner die het hele bedrijf kent. Vraag om advies, laat leads of taken toevoegen, of denk hardop over prijzen en klanten.</p></div>
   ${msgs.length ? `<button class="btn ghost sm" data-act="clearChat">Gesprek wissen</button>` : ''}</div>
-  ${!can ? `<section class="panel"><div class="empty">${icon('cofounder')}<p><strong>De chat heeft Claude nodig.</strong></p><p>${AI.inClaude ? 'Geef deze pagina toestemming om Claude te gebruiken; dat wordt gevraagd bij je eerste AI-actie. Herlaad de pagina als je eerder nee hebt gezegd.' : 'Open Webly HQ in Claude, of vul bij Instellingen een eigen Anthropic API-sleutel in.'} De rest van Webly HQ werkt ook zonder, met sjablonen.</p><a class="btn" href="#instellingen">Naar Instellingen</a></div></section>` : `
+  ${!can ? `<section class="panel"><div class="empty">${icon('cofounder')}<p><strong>De chat heeft Claude nodig.</strong></p><p>${AI.inClaude ? 'Geef deze pagina toestemming om Claude te gebruiken; dat wordt gevraagd bij je eerste AI-actie. Herlaad de pagina als je eerder nee hebt gezegd.' : 'Open Wavemarrow HQ in Claude, of vul bij Instellingen een eigen Anthropic API-sleutel in.'} De rest van Wavemarrow HQ werkt ook zonder, met sjablonen.</p><a class="btn" href="#instellingen">Naar Instellingen</a></div></section>` : `
   <div class="chat">
     <div class="chat-log" id="chatLog">
       ${!msgs.length && !chat.streaming ? `<div class="empty" style="margin:auto">${icon('spark')}<p>Waar wil je over sparren? Kies een voorbeeld of typ zelf.</p></div>` : ''}
@@ -474,9 +476,10 @@ function groeiplanHtml() {
       </section>
       <section class="panel"><h3>Aandachtspunten uit je plan</h3>
         <ul class="muted" style="margin:10px 0 0;padding-left:18px;display:grid;gap:6px">
-          <li><strong style="color:var(--ink)">Weebly-verwarring.</strong> Webly lijkt op Weebly, een doe-het-zelf-sitebouwer. Zeg in je pitch dat jij het werk uit handen neemt.</li>
-          <li><strong style="color:var(--ink)">Domein.</strong> webly.nl is waarschijnlijk bezet; weblystudio.nl is een alternatief.</li>
-          <li><strong style="color:var(--ink)">Webly in Finland.</strong> Er bestaat een Webly-bureau in Finland; geen direct probleem, wel checken in het KVK-register.</li>
+          <li><strong style="color:var(--ink)">Naam en slogan samen.</strong> Wavemarrow zegt niet direct wat je doet. Zet de slogan er altijd bij, op kaartjes, site en offertes.</li>
+          <li><strong style="color:var(--ink)">Spelling.</strong> De naam is Engels en niet voor iedereen makkelijk. Spel hem uit in gesprekken en laat je kaartje achter.</li>
+          <li><strong style="color:var(--ink)">Domein op eigen naam.</strong> wavemarrow.nl en .com waren vrij op 30 november. Registreer ze zelf, ook als je via Polsia werkt, zodat je ze altijd kunt meenemen.</li>
+          <li><strong style="color:var(--ink)">KVK.</strong> Check de naam in het KVK-register voor je je inschrijft.</li>
           <li><strong style="color:var(--ink)">Geen plaatsnaam.</strong> Kaartjes en site zonder plaatsnaam, zodat ze meeverhuizen.</li>
           <li><strong style="color:var(--ink)">Focus.</strong> Faceless channels leveren vrijwel niets op; een uur extra in webdesign levert meer op.</li>
         </ul>
@@ -505,7 +508,7 @@ function instellingenHtml() {
       ${f('achternaam', 'Achternaam', 'text', 'maxlength="60"')}
       ${f('telefoon', 'Telefoon (06)', 'tel', 'maxlength="30"')}
       ${f('email', 'E-mail', 'email', 'maxlength="80"')}
-      ${f('domein', 'Domein', 'text', 'placeholder="bijv. weblystudio.nl" maxlength="80"')}
+      ${f('domein', 'Domein', 'text', 'placeholder="bijv. wavemarrow.nl" maxlength="80"')}
       ${f('kvk', 'KVK-nummer', 'text', 'maxlength="12"')}
       ${f('werkgebied', 'Werkgebied', 'text', 'placeholder="bijv. Middelburg en omstreken" maxlength="80"')}
       <label class="field">Btw<select class="input" name="btwStatus" id="pf_btwStatus"><option value="excl" ${dv('btwStatus', p.btwStatus) === 'excl' ? 'selected' : ''}>Prijzen excl. 21% btw</option><option value="kor" ${dv('btwStatus', p.btwStatus) === 'kor' ? 'selected' : ''}>Kleineondernemersregeling (geen btw)</option></select></label>
@@ -533,7 +536,7 @@ function instellingenHtml() {
   </form>
 
   <section class="panel"><div class="panel-head"><h2>AI</h2><span class="pill ${AI.ok() ? 'ok' : ''}">${esc(AI.label())}</span></div>
-    ${AI.mode === 'claude' && !AI.blocked ? '<p class="muted">Webly HQ gebruikt Claude via je eigen Claude-account. Bij je eerste AI-actie vraagt Claude om toestemming.</p>'
+    ${AI.mode === 'claude' && !AI.blocked ? '<p class="muted">Wavemarrow HQ gebruikt Claude via je eigen Claude-account. Bij je eerste AI-actie vraagt Claude om toestemming.</p>'
       : AI.inClaude ? `<p class="muted">${AI.blocked ? esc(AI.blocked) : 'Claude is hier niet beschikbaar.'} Alle functies werken met sjablonen.</p>`
       : `<p class="muted" style="margin-bottom:12px">Buiten Claude kun je een eigen Anthropic API-sleutel gebruiken. De sleutel blijft alleen in deze browser en gaat rechtstreeks naar api.anthropic.com. Gebruik dit alleen op je eigen apparaat.</p>
       <form data-form="apiKey" data-guard class="form-grid">

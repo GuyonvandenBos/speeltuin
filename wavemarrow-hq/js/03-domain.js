@@ -198,7 +198,7 @@ function nextMilestone() {
 }
 
 /* ================================================================== */
-/* Startpakket: wat er al in het Webly-document stond                  */
+/* Startpakket: wat er al in het plan stond                            */
 /* ================================================================== */
 function starterData() {
   const now = Date.now();
@@ -215,29 +215,29 @@ function starterData() {
     volgendeDatum: '',
     waarde: 995,
     aangemaakt: now, bijgewerkt: now,
-    history: [{ t: now, tekst: 'Toegevoegd vanuit het Webly-plan' }]
+    history: [{ t: now, tekst: 'Toegevoegd vanuit je plan' }]
   };
   const mk = (titel, detail, afdeling, extra = {}) => ({
     id: uid('t'), titel, detail, eigenaar: 'jij', afdeling, type: 'handmatig', leadId: null,
     status: 'open', due: '', bron: 'startpakket', aangemaakt: now, ...extra
   });
   const taken = [
-    mk('Checken of webly.nl (of een alternatief) vrij is', 'Webly.nl is waarschijnlijk bezet. Alternatieven: weblystudio.nl of webly-[plaats].nl. Let op verwarring met Weebly (doe-het-zelf-sitebouwer).', 'ops'),
-    mk('Webly opzoeken in het KVK-register', 'Kijk of de naam in Nederland al in gebruik is voor webdesign. In Finland bestaat een Webly-bureau, dat is geen direct probleem.', 'ops'),
-    mk('Visitekaartje kiezen: stijl A, B of C', 'Vul achternaam, 06-nummer en domein in. Er staat geen plaatsnaam op, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
+    mk('wavemarrow.nl (en eventueel .com) registreren', 'Beide waren vrij op 30 november 2026. Registreer ze zelf bij een Nederlandse registrar (bijv. TransIP of Hostnet), zodat het domein op jouw naam staat, ook als je via Polsia werkt.', 'ops'),
+    mk('Wavemarrow opzoeken in het KVK-register', 'Kijk of de naam in Nederland al in gebruik is en schrijf je bedrijf in onder Wavemarrow.', 'ops'),
+    mk('Visitekaartje omzetten naar Wavemarrow', 'De ontwerpen (stijl A, B of C) waren voor Webly: zet de naam om naar Wavemarrow en vul achternaam, 06-nummer en domein in. Zet de slogan erbij, want de naam zegt niet direct wat je doet. Geen plaatsnaam, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
     mk('Leadlijst maken via Google Maps', 'Gebruik de Leadfinder bij Leads. Deel in: geen website, slechte website, alleen Facebook. De eerste twee zijn je doelgroep.', 'sales'),
     mk('Elke week 10 bedrijven aanspreken', 'Nee is normaal. Met 1 op de 10 ja zit je op één site per week.', 'sales'),
     { ...mk('Demo-site bouwen voor Kapper Vertigo', 'Een voorbeeldsite om op je telefoon te laten zien, met een knop naar hun bestaande boekingssysteem.', 'studio'), eigenaar: 'ai', type: 'demo', leadId: 'l-vertigo' }
   ];
   const profile = { ...clone(DEFAULT_PROFILE) };
   const plan = { id: 'plan', done: {} };
-  const log = { id: today(), entries: [{ t: now, wie: 'ai', afdeling: 'ceo', tekst: 'Webly HQ opgezet met het plan uit je document: Kapper Vertigo als eerste kans, 10 bedrijven per week als ritme.' }] };
+  const log = { id: today(), entries: [{ t: now, wie: 'ai', afdeling: 'ceo', tekst: 'Wavemarrow HQ opgezet met het plan uit je document: Kapper Vertigo als eerste kans, 10 bedrijven per week als ritme.' }] };
   return { leads: [vertigo], tasks: taken, meta: [profile, plan], log: [log] };
 }
 function installStarter() {
   const s = starterData();
   for (const c of Object.keys(s)) for (const o of s[c]) Store.put(c, o);
-  toast('Webly HQ staat klaar.');
+  toast('Wavemarrow HQ staat klaar.');
 }
 
 /* ================================================================== */
@@ -452,7 +452,7 @@ function adviesTemplate() {
   if (m.klanten > 0 && m.abonnementen < m.klanten) prio.push(`Bied elke klant onderhoud aan (${eur(p.onderhoud)} per maand). Dat is je basis voor terugkerende omzet.`);
   if (ms) prio.push(`Volgende mijlpaal: ${ms.titel}.`);
   regels.push('Prioriteiten\n' + prio.map((x, i) => `${i + 1}. ${x}`).join('\n'));
-  regels.push('Let op\nDe naam Webly lijkt op Weebly, een bekende doe-het-zelf-sitebouwer. Benadruk in je pitch dat jij het werk uit handen neemt.');
+  regels.push('Let op\nDe naam Wavemarrow zegt niet direct wat je doet. Noem altijd je slogan erbij ("' + p.slogan + '") en spel de naam uit op kaartjes en in gesprekken.');
   return regels.join('\n\n');
 }
 

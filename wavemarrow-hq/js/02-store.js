@@ -2,7 +2,7 @@
 /* Opslag: gedeelde db in Claude, anders localStorage                  */
 /* ================================================================== */
 const COLLS = ['leads', 'tasks', 'sites', 'posts', 'quotes', 'log', 'meta'];
-const LS_KEY = 'webly-hq:data:v1';
+const LS_KEY = 'wavemarrow-hq:data:v1';
 
 const Store = {
   mode: 'local',          // 'db' | 'local' | 'memory'
@@ -116,9 +116,9 @@ const Store = {
       return;
     }
     const raw = lsGet(LS_KEY);
-    if (raw !== null || lsSet('webly-hq:probe', '1')) {
+    if (raw !== null || lsSet('wavemarrow-hq:probe', '1')) {
       this.mode = 'local';
-      lsDel('webly-hq:probe');
+      lsDel('wavemarrow-hq:probe');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -169,7 +169,7 @@ const Store = {
   },
 
   exportJson() {
-    return JSON.stringify({ app: 'webly-hq', versie: 1, geexporteerd: new Date().toISOString(), data: this.data }, null, 2);
+    return JSON.stringify({ app: 'wavemarrow-hq', versie: 1, geexporteerd: new Date().toISOString(), data: this.data }, null, 2);
   }
 };
 
@@ -183,8 +183,8 @@ const P = () => {
 /* ================================================================== */
 /* AI: Claude (sample) of eigen API-sleutel, met nette foutafhandeling */
 /* ================================================================== */
-const KEY_LS = 'webly-hq:anthropic-key';
-const MODEL_LS = 'webly-hq:anthropic-model';
+const KEY_LS = 'wavemarrow-hq:anthropic-key';
+const MODEL_LS = 'wavemarrow-hq:anthropic-model';
 const AI = {
   mode: 'none',     // 'claude' | 'key' | 'none'
   sample: null,

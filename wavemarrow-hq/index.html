@@ -1,12 +1,12 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Webly HQ</title>
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Wavemarrow HQ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Webly HQ: het hoofdkwartier van Webly, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt.">
+<meta name="description" content="Wavemarrow HQ: het hoofdkwartier van Wavemarrow, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: werkplaats-dashboard. Vaste zijbalk met de afdelingen van het bedrijf, rechts het werkvlak.
-   Webly-blauw is de merkkleur; amber is gereserveerd voor "je cofounder is bezig". */
+   Wavemarrow-blauw is de merkkleur; amber is gereserveerd voor "je cofounder is bezig". */
 :root {
   --bg: #F2F4F8;
   --surface: #FFFFFF;
@@ -387,8 +387,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 <div class="app">
   <aside class="side">
     <div class="side-top">
-      <a class="brand" href="#vandaag" style="text-decoration:none" aria-label="Webly HQ, naar Vandaag">
-        <span class="brand-mark">webly<i>.</i></span><span class="brand-tag">HQ</span>
+      <a class="brand" href="#vandaag" style="text-decoration:none" aria-label="Wavemarrow HQ, naar Vandaag">
+        <span class="brand-mark" id="brandMark">wavemarrow<i>.</i></span><span class="brand-tag">HQ</span>
       </a>
       <span class="mobile-status pill" id="mobileStatus"></span>
     </div>
@@ -396,7 +396,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     <div class="side-foot" id="sideFoot"></div>
   </aside>
   <main class="main" id="main" tabindex="-1">
-    <div class="view"><div class="empty"><span class="spinner"></span><p>Webly HQ wordt geladen…</p></div></div>
+    <div class="view"><div class="empty"><span class="spinner"></span><p>Wavemarrow HQ wordt geladen…</p></div></div>
   </main>
 </div>
 <div id="overlay"></div>
@@ -404,7 +404,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 <script>
 'use strict';
-/* Webly HQ — het hoofdkwartier van Webly met een AI-cofounder.
+/* Wavemarrow HQ — het hoofdkwartier van Wavemarrow met een AI-cofounder.
    Werkt in drie omgevingen:
    1. Als Claude-artifact: AI via de `sample`-capability, gegevens in de gedeelde `db`.
    2. Los in de browser (GitHub Pages): gegevens in localStorage, AI met een eigen Anthropic API-sleutel.
@@ -511,7 +511,7 @@ const KANALEN = { instagram: 'Instagram', linkedin: 'LinkedIn', google: 'Google 
 
 const DEFAULT_PROFILE = {
   id: 'profile',
-  bedrijf: 'Webly',
+  bedrijf: 'Wavemarrow',
   eigenaar: 'Guyon',
   achternaam: '',
   slogan: 'Websites voor ondernemers',
@@ -540,9 +540,9 @@ const DEFAULT_PROFILE = {
    wat af is staat in meta/plan. Mijlpalen met `auto` vinken zichzelf af op basis van de data. */
 const PLAN = [
   { id: 'f0', titel: 'Fundament', doel: 'Alles klaar om aan te spreken: naam, domein, kaartjes en een eerste demo.', mijlpalen: [
-    { id: 'domein', titel: 'Domein vastgelegd (webly.nl of alternatief zoals weblystudio.nl)', kw: 'webly.nl' },
+    { id: 'domein', titel: 'Domein wavemarrow.nl (en eventueel .com) op eigen naam geregistreerd', kw: 'wavemarrow.nl' },
     { id: 'kvk', titel: 'Bedrijfsnaam gecheckt in het KVK-register en ingeschreven', kw: 'kvk' },
-    { id: 'kaartjes', titel: 'Visitekaartjes: stijl A, B of C gekozen en besteld', kw: 'visitekaartje' },
+    { id: 'kaartjes', titel: 'Visitekaartjes met Wavemarrow gekozen en besteld', kw: 'visitekaartje' },
     { id: 'demo1', titel: 'Eerste demo-site gebouwd', auto: 'demo1' },
     { id: 'leads30', titel: 'Leadlijst met 30 bedrijven', auto: 'leads30' }
   ] },
@@ -576,7 +576,7 @@ const PLAN = [
 /* Opslag: gedeelde db in Claude, anders localStorage                  */
 /* ================================================================== */
 const COLLS = ['leads', 'tasks', 'sites', 'posts', 'quotes', 'log', 'meta'];
-const LS_KEY = 'webly-hq:data:v1';
+const LS_KEY = 'wavemarrow-hq:data:v1';
 
 const Store = {
   mode: 'local',          // 'db' | 'local' | 'memory'
@@ -690,9 +690,9 @@ const Store = {
       return;
     }
     const raw = lsGet(LS_KEY);
-    if (raw !== null || lsSet('webly-hq:probe', '1')) {
+    if (raw !== null || lsSet('wavemarrow-hq:probe', '1')) {
       this.mode = 'local';
-      lsDel('webly-hq:probe');
+      lsDel('wavemarrow-hq:probe');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -743,7 +743,7 @@ const Store = {
   },
 
   exportJson() {
-    return JSON.stringify({ app: 'webly-hq', versie: 1, geexporteerd: new Date().toISOString(), data: this.data }, null, 2);
+    return JSON.stringify({ app: 'wavemarrow-hq', versie: 1, geexporteerd: new Date().toISOString(), data: this.data }, null, 2);
   }
 };
 
@@ -757,8 +757,8 @@ const P = () => {
 /* ================================================================== */
 /* AI: Claude (sample) of eigen API-sleutel, met nette foutafhandeling */
 /* ================================================================== */
-const KEY_LS = 'webly-hq:anthropic-key';
-const MODEL_LS = 'webly-hq:anthropic-model';
+const KEY_LS = 'wavemarrow-hq:anthropic-key';
+const MODEL_LS = 'wavemarrow-hq:anthropic-model';
 const AI = {
   mode: 'none',     // 'claude' | 'key' | 'none'
   sample: null,
@@ -1158,7 +1158,7 @@ function nextMilestone() {
 }
 
 /* ================================================================== */
-/* Startpakket: wat er al in het Webly-document stond                  */
+/* Startpakket: wat er al in het plan stond                            */
 /* ================================================================== */
 function starterData() {
   const now = Date.now();
@@ -1175,29 +1175,29 @@ function starterData() {
     volgendeDatum: '',
     waarde: 995,
     aangemaakt: now, bijgewerkt: now,
-    history: [{ t: now, tekst: 'Toegevoegd vanuit het Webly-plan' }]
+    history: [{ t: now, tekst: 'Toegevoegd vanuit je plan' }]
   };
   const mk = (titel, detail, afdeling, extra = {}) => ({
     id: uid('t'), titel, detail, eigenaar: 'jij', afdeling, type: 'handmatig', leadId: null,
     status: 'open', due: '', bron: 'startpakket', aangemaakt: now, ...extra
   });
   const taken = [
-    mk('Checken of webly.nl (of een alternatief) vrij is', 'Webly.nl is waarschijnlijk bezet. Alternatieven: weblystudio.nl of webly-[plaats].nl. Let op verwarring met Weebly (doe-het-zelf-sitebouwer).', 'ops'),
-    mk('Webly opzoeken in het KVK-register', 'Kijk of de naam in Nederland al in gebruik is voor webdesign. In Finland bestaat een Webly-bureau, dat is geen direct probleem.', 'ops'),
-    mk('Visitekaartje kiezen: stijl A, B of C', 'Vul achternaam, 06-nummer en domein in. Er staat geen plaatsnaam op, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
+    mk('wavemarrow.nl (en eventueel .com) registreren', 'Beide waren vrij op 30 november 2026. Registreer ze zelf bij een Nederlandse registrar (bijv. TransIP of Hostnet), zodat het domein op jouw naam staat, ook als je via Polsia werkt.', 'ops'),
+    mk('Wavemarrow opzoeken in het KVK-register', 'Kijk of de naam in Nederland al in gebruik is en schrijf je bedrijf in onder Wavemarrow.', 'ops'),
+    mk('Visitekaartje omzetten naar Wavemarrow', 'De ontwerpen (stijl A, B of C) waren voor Webly: zet de naam om naar Wavemarrow en vul achternaam, 06-nummer en domein in. Zet de slogan erbij, want de naam zegt niet direct wat je doet. Geen plaatsnaam, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
     mk('Leadlijst maken via Google Maps', 'Gebruik de Leadfinder bij Leads. Deel in: geen website, slechte website, alleen Facebook. De eerste twee zijn je doelgroep.', 'sales'),
     mk('Elke week 10 bedrijven aanspreken', 'Nee is normaal. Met 1 op de 10 ja zit je op één site per week.', 'sales'),
     { ...mk('Demo-site bouwen voor Kapper Vertigo', 'Een voorbeeldsite om op je telefoon te laten zien, met een knop naar hun bestaande boekingssysteem.', 'studio'), eigenaar: 'ai', type: 'demo', leadId: 'l-vertigo' }
   ];
   const profile = { ...clone(DEFAULT_PROFILE) };
   const plan = { id: 'plan', done: {} };
-  const log = { id: today(), entries: [{ t: now, wie: 'ai', afdeling: 'ceo', tekst: 'Webly HQ opgezet met het plan uit je document: Kapper Vertigo als eerste kans, 10 bedrijven per week als ritme.' }] };
+  const log = { id: today(), entries: [{ t: now, wie: 'ai', afdeling: 'ceo', tekst: 'Wavemarrow HQ opgezet met het plan uit je document: Kapper Vertigo als eerste kans, 10 bedrijven per week als ritme.' }] };
   return { leads: [vertigo], tasks: taken, meta: [profile, plan], log: [log] };
 }
 function installStarter() {
   const s = starterData();
   for (const c of Object.keys(s)) for (const o of s[c]) Store.put(c, o);
-  toast('Webly HQ staat klaar.');
+  toast('Wavemarrow HQ staat klaar.');
 }
 
 /* ================================================================== */
@@ -1412,7 +1412,7 @@ function adviesTemplate() {
   if (m.klanten > 0 && m.abonnementen < m.klanten) prio.push(`Bied elke klant onderhoud aan (${eur(p.onderhoud)} per maand). Dat is je basis voor terugkerende omzet.`);
   if (ms) prio.push(`Volgende mijlpaal: ${ms.titel}.`);
   regels.push('Prioriteiten\n' + prio.map((x, i) => `${i + 1}. ${x}`).join('\n'));
-  regels.push('Let op\nDe naam Webly lijkt op Weebly, een bekende doe-het-zelf-sitebouwer. Benadruk in je pitch dat jij het werk uit handen neemt.');
+  regels.push('Let op\nDe naam Wavemarrow zegt niet direct wat je doet. Noem altijd je slogan erbij ("' + p.slogan + '") en spel de naam uit op kaartjes en in gesprekken.');
   return regels.join('\n\n');
 }
 
@@ -1724,7 +1724,7 @@ function rulePlan() {
   const heeftOpen = kw => tasks().some(t => t.status !== 'klaar' && t.titel.toLowerCase().includes(kw));
   const rest = Math.max(0, num(p.weekdoel, 10) - m.dezeWeek);
   if (rest > 0 && !heeftOpen('aanspreken') && !heeftOpen('spreek')) taken.push({ titel: `Spreek deze week nog ${rest} bedrijven aan`, detail: 'Neem een demo mee op je telefoon. Zet elk gesprek daarna op "Aangesproken" in Leads.', eigenaar: 'jij', afdeling: 'sales', type: 'handmatig' });
-  if (leads().filter(l => l.fase === 'gevonden').length < 10 && !heeftOpen('leadlijst')) taken.push({ titel: 'Leadlijst aanvullen via de Leadfinder', detail: 'Zoek in Google Maps naar bedrijven zonder (goede) website en zet er minstens 10 in Webly HQ.', eigenaar: 'jij', afdeling: 'sales', type: 'handmatig' });
+  if (leads().filter(l => l.fase === 'gevonden').length < 10 && !heeftOpen('leadlijst')) taken.push({ titel: 'Leadlijst aanvullen via de Leadfinder', detail: 'Zoek in Google Maps naar bedrijven zonder (goede) website en zet er minstens 10 in Wavemarrow HQ.', eigenaar: 'jij', afdeling: 'sales', type: 'handmatig' });
   const recentPost = posts().some(x => x.aangemaakt > Date.now() - 7 * 864e5);
   if (!recentPost) taken.push({ titel: 'Content voor deze week schrijven', detail: 'Drie posts voor Instagram, LinkedIn en Google.', eigenaar: 'ai', afdeling: 'marketing', type: 'post' });
   const ms = nextMilestone();
@@ -1971,6 +1971,8 @@ function render() {
   const chatAtBottom = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   const mainScroll = window.scrollY;
 
+  const bm = $('#brandMark');
+  if (bm) bm.innerHTML = esc(P().bedrijf.toLowerCase()) + '<i>.</i>';
   $('#nav').innerHTML = navHtml();
   $('#sideFoot').innerHTML = sideFootHtml();
   const ms = $('#mobileStatus');
@@ -2027,12 +2029,12 @@ function viewHtml() {
 
 function welcomeHtml() {
   return `<div class="welcome">
-    <div><span class="brand-mark" style="font-size:34px">webly<i>.</i></span></div>
+    <div><span class="brand-mark" style="font-size:34px">${esc(P().bedrijf.toLowerCase())}<i>.</i></span></div>
     <h1>Je hoofdkwartier staat klaar</h1>
-    <p class="muted">Webly HQ is je AI-cofounder voor Webly. Elke dag plant hij met je mee, schrijft hij pitches, bouwt hij demo-sites, maakt hij content en houdt hij je cijfers en groeiplan bij. Jij doet waar een mens voor nodig is: aanspreken, gesprekken voeren en opleveren.</p>
+    <p class="muted">Wavemarrow HQ is je AI-cofounder voor Wavemarrow. Elke dag plant hij met je mee, schrijft hij pitches, bouwt hij demo-sites, maakt hij content en houdt hij je cijfers en groeiplan bij. Jij doet waar een mens voor nodig is: aanspreken, gesprekken voeren en opleveren.</p>
     <div><h3 style="margin-bottom:8px">Het startpakket zet je plan erin:</h3>
     <ol class="muted"><li>Kapper Vertigo als eerste lead, met de demo als eerste taak voor je cofounder</li><li>Je volgende stappen: domein, KVK, visitekaartjes, leadlijst en 10 bedrijven per week</li><li>Drie pakketten als prijsvoorstel en een groeiplan van eerste klant tot opschalen</li></ol></div>
-    <div class="row"><button class="btn primary big" data-act="installStarter">${icon('spark')}Zet Webly HQ op</button><button class="btn ghost" data-act="startEmpty">Leeg beginnen</button></div>
+    <div class="row"><button class="btn primary big" data-act="installStarter">${icon('spark')}Zet Wavemarrow HQ op</button><button class="btn ghost" data-act="startEmpty">Leeg beginnen</button></div>
   </div>`;
 }
 
@@ -2171,7 +2173,7 @@ function cofounderHtml() {
   return `
   <div class="view-head"><div><h1>Cofounder</h1><p class="lead">Je zakenpartner die het hele bedrijf kent. Vraag om advies, laat leads of taken toevoegen, of denk hardop over prijzen en klanten.</p></div>
   ${msgs.length ? `<button class="btn ghost sm" data-act="clearChat">Gesprek wissen</button>` : ''}</div>
-  ${!can ? `<section class="panel"><div class="empty">${icon('cofounder')}<p><strong>De chat heeft Claude nodig.</strong></p><p>${AI.inClaude ? 'Geef deze pagina toestemming om Claude te gebruiken; dat wordt gevraagd bij je eerste AI-actie. Herlaad de pagina als je eerder nee hebt gezegd.' : 'Open Webly HQ in Claude, of vul bij Instellingen een eigen Anthropic API-sleutel in.'} De rest van Webly HQ werkt ook zonder, met sjablonen.</p><a class="btn" href="#instellingen">Naar Instellingen</a></div></section>` : `
+  ${!can ? `<section class="panel"><div class="empty">${icon('cofounder')}<p><strong>De chat heeft Claude nodig.</strong></p><p>${AI.inClaude ? 'Geef deze pagina toestemming om Claude te gebruiken; dat wordt gevraagd bij je eerste AI-actie. Herlaad de pagina als je eerder nee hebt gezegd.' : 'Open Wavemarrow HQ in Claude, of vul bij Instellingen een eigen Anthropic API-sleutel in.'} De rest van Wavemarrow HQ werkt ook zonder, met sjablonen.</p><a class="btn" href="#instellingen">Naar Instellingen</a></div></section>` : `
   <div class="chat">
     <div class="chat-log" id="chatLog">
       ${!msgs.length && !chat.streaming ? `<div class="empty" style="margin:auto">${icon('spark')}<p>Waar wil je over sparren? Kies een voorbeeld of typ zelf.</p></div>` : ''}
@@ -2408,9 +2410,10 @@ function groeiplanHtml() {
       </section>
       <section class="panel"><h3>Aandachtspunten uit je plan</h3>
         <ul class="muted" style="margin:10px 0 0;padding-left:18px;display:grid;gap:6px">
-          <li><strong style="color:var(--ink)">Weebly-verwarring.</strong> Webly lijkt op Weebly, een doe-het-zelf-sitebouwer. Zeg in je pitch dat jij het werk uit handen neemt.</li>
-          <li><strong style="color:var(--ink)">Domein.</strong> webly.nl is waarschijnlijk bezet; weblystudio.nl is een alternatief.</li>
-          <li><strong style="color:var(--ink)">Webly in Finland.</strong> Er bestaat een Webly-bureau in Finland; geen direct probleem, wel checken in het KVK-register.</li>
+          <li><strong style="color:var(--ink)">Naam en slogan samen.</strong> Wavemarrow zegt niet direct wat je doet. Zet de slogan er altijd bij, op kaartjes, site en offertes.</li>
+          <li><strong style="color:var(--ink)">Spelling.</strong> De naam is Engels en niet voor iedereen makkelijk. Spel hem uit in gesprekken en laat je kaartje achter.</li>
+          <li><strong style="color:var(--ink)">Domein op eigen naam.</strong> wavemarrow.nl en .com waren vrij op 30 november. Registreer ze zelf, ook als je via Polsia werkt, zodat je ze altijd kunt meenemen.</li>
+          <li><strong style="color:var(--ink)">KVK.</strong> Check de naam in het KVK-register voor je je inschrijft.</li>
           <li><strong style="color:var(--ink)">Geen plaatsnaam.</strong> Kaartjes en site zonder plaatsnaam, zodat ze meeverhuizen.</li>
           <li><strong style="color:var(--ink)">Focus.</strong> Faceless channels leveren vrijwel niets op; een uur extra in webdesign levert meer op.</li>
         </ul>
@@ -2439,7 +2442,7 @@ function instellingenHtml() {
       ${f('achternaam', 'Achternaam', 'text', 'maxlength="60"')}
       ${f('telefoon', 'Telefoon (06)', 'tel', 'maxlength="30"')}
       ${f('email', 'E-mail', 'email', 'maxlength="80"')}
-      ${f('domein', 'Domein', 'text', 'placeholder="bijv. weblystudio.nl" maxlength="80"')}
+      ${f('domein', 'Domein', 'text', 'placeholder="bijv. wavemarrow.nl" maxlength="80"')}
       ${f('kvk', 'KVK-nummer', 'text', 'maxlength="12"')}
       ${f('werkgebied', 'Werkgebied', 'text', 'placeholder="bijv. Middelburg en omstreken" maxlength="80"')}
       <label class="field">Btw<select class="input" name="btwStatus" id="pf_btwStatus"><option value="excl" ${dv('btwStatus', p.btwStatus) === 'excl' ? 'selected' : ''}>Prijzen excl. 21% btw</option><option value="kor" ${dv('btwStatus', p.btwStatus) === 'kor' ? 'selected' : ''}>Kleineondernemersregeling (geen btw)</option></select></label>
@@ -2467,7 +2470,7 @@ function instellingenHtml() {
   </form>
 
   <section class="panel"><div class="panel-head"><h2>AI</h2><span class="pill ${AI.ok() ? 'ok' : ''}">${esc(AI.label())}</span></div>
-    ${AI.mode === 'claude' && !AI.blocked ? '<p class="muted">Webly HQ gebruikt Claude via je eigen Claude-account. Bij je eerste AI-actie vraagt Claude om toestemming.</p>'
+    ${AI.mode === 'claude' && !AI.blocked ? '<p class="muted">Wavemarrow HQ gebruikt Claude via je eigen Claude-account. Bij je eerste AI-actie vraagt Claude om toestemming.</p>'
       : AI.inClaude ? `<p class="muted">${AI.blocked ? esc(AI.blocked) : 'Claude is hier niet beschikbaar.'} Alle functies werken met sjablonen.</p>`
       : `<p class="muted" style="margin-bottom:12px">Buiten Claude kun je een eigen Anthropic API-sleutel gebruiken. De sleutel blijft alleen in deze browser en gaat rechtstreeks naar api.anthropic.com. Gebruik dit alleen op je eigen apparaat.</p>
       <form data-form="apiKey" data-guard class="form-grid">
@@ -2566,7 +2569,7 @@ function submitLead(form) {
 /* ---------- Leadfinder ---------- */
 function leadfinder() {
   const p = P();
-  openModal(`${head('Leadfinder', 'Zoek in Google Maps naar lokale bedrijven. Kijk bij elk bedrijf of er een website is, en zet de kansrijke in Webly HQ.')}
+  openModal(`${head('Leadfinder', 'Zoek in Google Maps naar lokale bedrijven. Kijk bij elk bedrijf of er een website is, en zet de kansrijke in Wavemarrow HQ.')}
     <label class="field">Plaats of wijk<input class="input" id="lfPlaats" value="${esc(p.werkgebied || '')}" placeholder="bijv. Middelburg" autocomplete="off"></label>
     <div id="lfLinks"></div>
     <div class="panel" style="background:var(--bg)"><h3>Zo deel je ze in</h3>
@@ -2916,7 +2919,7 @@ const actions = {
   stopChat: () => { if (chat.ctl) chat.ctl.abort(); },
   clearChat: () => { saveChat([]); },
   removeKey: () => { lsDel(KEY_LS); AI.blocked = ''; AI.refreshKeyMode(); toast('Sleutel verwijderd.'); scheduleRender(); },
-  exportData: () => saveFile(`webly-hq-backup-${today()}.json`, Store.exportJson()),
+  exportData: () => saveFile(`wavemarrow-hq-backup-${today()}.json`, Store.exportJson()),
   copyData: () => copyText(Store.exportJson(), 'Back-up'),
   resetAll: () => {
     for (const c of COLLS) for (const id of Object.keys(Store.data[c])) Store.del(c, id);
@@ -3016,7 +3019,7 @@ const changes = {
     try {
       const j = JSON.parse(await file.text());
       const data = j && j.data;
-      if (!data || typeof data !== 'object') throw new Error('Geen Webly HQ-back-up');
+      if (!data || typeof data !== 'object') throw new Error('Geen Wavemarrow HQ-back-up');
       let n = 0;
       for (const c of COLLS) {
         if (!data[c] || typeof data[c] !== 'object') continue;
@@ -3028,7 +3031,7 @@ const changes = {
       }
       toast(`Back-up teruggezet: ${n} onderdelen.`);
     } catch (e) {
-      toast('Dit bestand kon niet worden gelezen als Webly HQ-back-up.', 'err');
+      toast('Dit bestand kon niet worden gelezen als Wavemarrow HQ-back-up.', 'err');
     }
   }
 };

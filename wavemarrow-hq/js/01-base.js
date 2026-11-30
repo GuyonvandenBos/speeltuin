@@ -1,5 +1,5 @@
 'use strict';
-/* Webly HQ — het hoofdkwartier van Webly met een AI-cofounder.
+/* Wavemarrow HQ — het hoofdkwartier van Wavemarrow met een AI-cofounder.
    Werkt in drie omgevingen:
    1. Als Claude-artifact: AI via de `sample`-capability, gegevens in de gedeelde `db`.
    2. Los in de browser (GitHub Pages): gegevens in localStorage, AI met een eigen Anthropic API-sleutel.
@@ -106,7 +106,7 @@ const KANALEN = { instagram: 'Instagram', linkedin: 'LinkedIn', google: 'Google 
 
 const DEFAULT_PROFILE = {
   id: 'profile',
-  bedrijf: 'Webly',
+  bedrijf: 'Wavemarrow',
   eigenaar: 'Guyon',
   achternaam: '',
   slogan: 'Websites voor ondernemers',
@@ -135,9 +135,9 @@ const DEFAULT_PROFILE = {
    wat af is staat in meta/plan. Mijlpalen met `auto` vinken zichzelf af op basis van de data. */
 const PLAN = [
   { id: 'f0', titel: 'Fundament', doel: 'Alles klaar om aan te spreken: naam, domein, kaartjes en een eerste demo.', mijlpalen: [
-    { id: 'domein', titel: 'Domein vastgelegd (webly.nl of alternatief zoals weblystudio.nl)', kw: 'webly.nl' },
+    { id: 'domein', titel: 'Domein wavemarrow.nl (en eventueel .com) op eigen naam geregistreerd', kw: 'wavemarrow.nl' },
     { id: 'kvk', titel: 'Bedrijfsnaam gecheckt in het KVK-register en ingeschreven', kw: 'kvk' },
-    { id: 'kaartjes', titel: 'Visitekaartjes: stijl A, B of C gekozen en besteld', kw: 'visitekaartje' },
+    { id: 'kaartjes', titel: 'Visitekaartjes met Wavemarrow gekozen en besteld', kw: 'visitekaartje' },
     { id: 'demo1', titel: 'Eerste demo-site gebouwd', auto: 'demo1' },
     { id: 'leads30', titel: 'Leadlijst met 30 bedrijven', auto: 'leads30' }
   ] },

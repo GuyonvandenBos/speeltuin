@@ -245,7 +245,7 @@ function rulePlan() {
   const heeftOpen = kw => tasks().some(t => t.status !== 'klaar' && t.titel.toLowerCase().includes(kw));
   const rest = Math.max(0, num(p.weekdoel, 10) - m.dezeWeek);
   if (rest > 0 && !heeftOpen('aanspreken') && !heeftOpen('spreek')) taken.push({ titel: `Spreek deze week nog ${rest} bedrijven aan`, detail: 'Neem een demo mee op je telefoon. Zet elk gesprek daarna op "Aangesproken" in Leads.', eigenaar: 'jij', afdeling: 'sales', type: 'handmatig' });
-  if (leads().filter(l => l.fase === 'gevonden').length < 10 && !heeftOpen('leadlijst')) taken.push({ titel: 'Leadlijst aanvullen via de Leadfinder', detail: 'Zoek in Google Maps naar bedrijven zonder (goede) website en zet er minstens 10 in Webly HQ.', eigenaar: 'jij', afdeling: 'sales', type: 'handmatig' });
+  if (leads().filter(l => l.fase === 'gevonden').length < 10 && !heeftOpen('leadlijst')) taken.push({ titel: 'Leadlijst aanvullen via de Leadfinder', detail: 'Zoek in Google Maps naar bedrijven zonder (goede) website en zet er minstens 10 in Wavemarrow HQ.', eigenaar: 'jij', afdeling: 'sales', type: 'handmatig' });
   const recentPost = posts().some(x => x.aangemaakt > Date.now() - 7 * 864e5);
   if (!recentPost) taken.push({ titel: 'Content voor deze week schrijven', detail: 'Drie posts voor Instagram, LinkedIn en Google.', eigenaar: 'ai', afdeling: 'marketing', type: 'post' });
   const ms = nextMilestone();

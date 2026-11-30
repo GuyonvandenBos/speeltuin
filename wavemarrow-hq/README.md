@@ -1,6 +1,6 @@
-# Webly HQ
+# Wavemarrow HQ
 
-Het hoofdkwartier van **Webly** (webdesign voor lokale ondernemers), met een AI-cofounder in de stijl van Polsia: elke dag plant hij met je mee, voert hij zijn eigen taken uit en houdt hij het bedrijf bij. Jij doet waar een mens voor nodig is: aanspreken, gesprekken voeren en opleveren.
+Het hoofdkwartier van **Wavemarrow** (webdesign voor lokale ondernemers), met een AI-cofounder in de stijl van Polsia: elke dag plant hij met je mee, voert hij zijn eigen taken uit en houdt hij het bedrijf bij. Jij doet waar een mens voor nodig is: aanspreken, gesprekken voeren en opleveren.
 
 ## Wat erin zit
 
@@ -15,7 +15,7 @@ Het hoofdkwartier van **Webly** (webdesign voor lokale ondernemers), met een AI-
 | **Groeiplan** | Vijf fases van fundament tot opschalen; cijfermatige mijlpalen vinken zichzelf af. Strategisch memo van de CEO-agent. |
 | **Instellingen** | Bedrijfsgegevens, prijzen, doelen, autonomie, back-up en terugzetten. |
 
-Het **startpakket** zet het plan uit het Webly-document erin: Kapper Vertigo als eerste lead, de volgende stappen (domein, KVK, visitekaartjes, leadlijst, 10 bedrijven per week) en een demo-site voor Vertigo als eerste taak van de cofounder.
+Het **startpakket** zet het plan uit het oorspronkelijke plan erin: Kapper Vertigo als eerste lead, de volgende stappen (domein, KVK, visitekaartjes, leadlijst, 10 bedrijven per week) en een demo-site voor Vertigo als eerste taak van de cofounder.
 
 ## Waar het draait
 
