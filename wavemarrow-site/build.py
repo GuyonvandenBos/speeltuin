@@ -1,0 +1,781 @@
+#!/usr/bin/env python3
+"""Bouwt de Wavemarrow-website naar dist/public.
+
+Gebruik:  python3 build.py            (lokaal, met de Turnstile-testsleutel)
+          TURNSTILE_SITEKEY=... python3 build.py   (productie)
+"""
+import hashlib
+import html
+import json
+import os
+import pathlib
+import re
+import shutil
+
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parent
+SRC = ROOT / 'src'
+OUT = ROOT / 'dist' / 'public'
+SITE = 'https://wavemarrow.nl'
+SITEKEY = os.environ.get('TURNSTILE_SITEKEY', '1x00000000000000000000AA')  # testsleutel: slaagt altijd
+EMAIL = 'guyon@wavemarrow.nl'
+UPDATED = '30 november 2026'
+
+# ---------------------------------------------------------------- iconen
+ICONS = {
+    'arrow': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    'mail': '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+    'web': '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+    'app': '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    'pen': '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+    'shield': '<path d="M12 3l7 3v6c0 4.2-3 7.4-7 9-4-1.6-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    'eye': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    'bolt': '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    'tag': '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    'ext': '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+}
+
+
+def icon(name, cls=''):
+    c = f' class="{cls}"' if cls else ''
+    return (f'<svg{c} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+            f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>')
+
+
+WAVE_PATH = 'M0 40 C 240 90, 480 -10, 720 40 S 1200 90, 1440 40 L1440 80 L0 80 Z'
+
+
+
+def wave_lines(color='#111318', opacity=1.0, width=3):
+    d = 'M0 30 C 75 0, 150 0, 225 30 S 375 60, 450 30 S 600 0, 675 30 S 825 60, 900 30'
+    return (f'<svg viewBox="0 0 900 60" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:100%">'
+            f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round" opacity="{opacity}"/></svg>')
+
+
+# ---------------------------------------------------------------- afbeeldingen
+IMGS = {}
+
+
+def prepare_images():
+    src = SRC / 'static' / 'assets' / 'img'
+    dst = OUT / 'assets' / 'img'
+    dst.mkdir(parents=True, exist_ok=True)
+    for p in sorted(src.glob('*.webp')):
+        im = Image.open(p)
+        w, h = im.size
+        shutil.copy2(p, dst / p.name)
+        info = {'src': f'/assets/img/{p.name}', 'w': w, 'h': h, 'srcset': None}
+        if w > 900:
+            small = p.stem + '-800.webp'
+            im.convert('RGB').resize((800, round(h * 800 / w)), Image.LANCZOS).save(dst / small, 'WEBP', quality=76, method=6)
+            info['srcset'] = f'/assets/img/{small} 800w, /assets/img/{p.name} {w}w'
+        IMGS[p.stem] = info
+
+
+def img(key, alt, sizes='(max-width: 920px) 100vw, 60vw', lazy=True, cls=''):
+    i = IMGS[key]
+    extra = f' srcset="{i["srcset"]}" sizes="{sizes}"' if i['srcset'] else ''
+    c = f' class="{cls}"' if cls else ''
+    load = ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
+    return f'<img src="{i["src"]}"{extra} width="{i["w"]}" height="{i["h"]}" alt="{html.escape(alt)}"{load}{c}>'
+
+
+def browser(key, alt, url, lazy=True, cls='browser'):
+    return (f'<div class="{cls}"><div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span class="url">{url}</span></div>'
+            f'{img(key, alt, lazy=lazy)}</div>')
+
+
+def phone(key, alt, lazy=True):
+    return f'<div class="phone">{img(key, alt, sizes="240px", lazy=lazy)}</div>'
+
+
+# ---------------------------------------------------------------- layout
+NAV = [('/werk/', 'Werk'), ('/prijzen/', 'Prijzen'), ('/#werkwijze', 'Werkwijze'), ('/contact/', 'Contact')]
+ASSET_V = {}
+
+
+def head(title, desc, path, extra=''):
+    url = SITE + path
+    css_v = ASSET_V['site.css']
+    return f'''<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(desc)}">
+<link rel="canonical" href="{url}">
+<meta name="theme-color" content="#F6FAE4">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:site_name" content="Wavemarrow">
+<meta property="og:title" content="{html.escape(title)}">
+<meta property="og:description" content="{html.escape(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/fonts/spacegrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={css_v}">
+{extra}</head>
+<body>
+<a class="skip" href="#main">Naar de inhoud</a>
+'''
+
+
+def header(path):
+    links = []
+    for href, label in NAV:
+        cur = ' aria-current="page"' if (href == path) else ''
+        links.append(f'<a href="{href}"{cur}>{label}</a>')
+    return f'''<header class="site-header">
+<div class="wrap">
+<a class="logo" href="/" aria-label="Wavemarrow, naar de homepage"><span class="logo-tile" aria-hidden="true">w</span><span class="logo-word">wavemarrow</span></a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu openen">{icon('menu')}</button>
+<nav class="nav" id="site-nav" aria-label="Hoofdmenu">
+{''.join(links)}
+<a class="btn btn-ink" href="/contact/">Plan een kennismaking</a>
+</nav>
+</div>
+</header>
+'''
+
+
+def footer():
+    js_v = ASSET_V['site.js']
+    return f'''<footer class="site-footer">
+<div class="wrap">
+<div class="footer-grid">
+<div class="footer-brand">
+<a class="logo" href="/" aria-label="Wavemarrow, naar de homepage"><span class="logo-tile" aria-hidden="true">w</span><span class="logo-word">wavemarrow</span></a>
+<p>Websites en apps die werken voor je bedrijf. Ontworpen en gebouwd door Guyon van den Bos.</p>
+</div>
+<div>
+<h4>Pagina's</h4>
+<ul><li><a href="/">Home</a></li><li><a href="/werk/">Werk</a></li><li><a href="/prijzen/">Prijzen</a></li><li><a href="/contact/">Contact</a></li></ul>
+</div>
+<div>
+<h4>Diensten</h4>
+<ul><li><a href="/#diensten">Websites</a></li><li><a href="/#diensten">Web-apps</a></li><li><a href="/#diensten">App- en UI-design</a></li><li><a href="/prijzen/#onderhoud">Onderhoud en hosting</a></li></ul>
+</div>
+<div>
+<h4>Contact</h4>
+<ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Reactie binnen één werkdag</li><li><a href="/contact/">Contactformulier</a></li></ul>
+</div>
+</div>
+<div class="footer-bottom">
+<span>&copy; <span data-year>2026</span> Wavemarrow &middot; Guyon van den Bos</span>
+<a href="/privacy/">Privacyverklaring</a>
+</div>
+</div>
+</footer>
+<script src="/assets/site.js?v={js_v}" defer></script>
+</body>
+</html>
+'''
+
+
+def page(path, title, desc, body, extra_head=''):
+    return head(title, desc, path, extra_head) + header(path) + '<main id="main">\n' + body + '\n</main>\n' + footer()
+
+
+def cta(title='Benieuwd wat ik voor jou kan maken?', text='Vertel kort wat je zoekt. Ik maak vrijblijvend een eerste voorbeeld, zodat je meteen ziet waar het naartoe gaat.'):
+    return f'''<section class="section lime-band" aria-labelledby="cta-title">
+<div class="cta-art">{wave_lines('#111318', 0.18, 3)}</div>
+<div class="wrap cta">
+<div><h2 id="cta-title">{title}</h2><p>{text}</p></div>
+<div class="btn-row"><a class="btn btn-ink" href="/contact/">Vraag een gratis voorbeeld aan {icon('arrow')}</a></div>
+</div>
+</section>'''
+
+
+def checks(items):
+    return '<ul class="checks">' + ''.join(f'<li>{icon("check")}<span>{i}</span></li>' for i in items) + '</ul>'
+
+
+# ---------------------------------------------------------------- pagina's
+def home():
+    jsonld = {
+        '@context': 'https://schema.org',
+        '@type': 'ProfessionalService',
+        'name': 'Wavemarrow',
+        'url': SITE + '/',
+        'email': EMAIL,
+        'image': SITE + '/og.png',
+        'logo': SITE + '/icon-512.png',
+        'description': 'Web- en app-designer: websites, web-apps en app-design voor ondernemers.',
+        'founder': {'@type': 'Person', 'name': 'Guyon van den Bos'},
+        'areaServed': {'@type': 'Country', 'name': 'Nederland'},
+        'priceRange': '€€',
+        'knowsLanguage': ['nl', 'en'],
+    }
+    ld = '<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n'
+    services = [
+        ('web', 'Websites', 'Snelle, verzorgde sites die op elke telefoon goed werken en goed vindbaar zijn in Google.',
+         ['Template of eigen ontwerp', 'Binnen een week live (template)', 'Koppeling met je boekingssysteem']),
+        ('app', 'Web-apps', 'Handige tools in de browser: een boekingsflow, een klantportaal of een eigen dashboard.',
+         ['Werkt op telefoon en computer', 'Installeerbaar als app', 'Gebouwd in overzichtelijke stappen']),
+        ('pen', 'App- en UI-design', 'Het ontwerp van je app of software: schermen en flows die logisch voelen voor je gebruikers.',
+         ['Klikbaar prototype', 'Ontwerp klaar voor ontwikkeling', 'Getest met echte mensen']),
+        ('shield', 'Onderhoud en hosting', 'Ik houd je site snel, veilig en actueel, zodat jij er geen omkijken naar hebt.',
+         ['Hosting, SSL en back-ups', 'Updates en kleine wijzigingen', 'Vast aanspreekpunt']),
+    ]
+    CHECK = icon('check')
+    svc = ''.join(
+        f'<article class="service reveal"><span class="icon-tile">{icon(i)}</span><h3>{t}</h3><p>{d}</p>'
+        '<ul>' + ''.join('<li>' + CHECK + '<span>' + x + '</span></li>' for x in items) + '</ul></article>'
+        for i, t, d, items in services)
+    faq = [
+        ('Hoe snel staat mijn website online?', 'Een website op basis van een vaste template staat meestal binnen een week live, zodra ik je teksten, logo en foto\'s heb. Een eigen ontwerp duurt doorgaans drie tot zes weken, afhankelijk van de omvang. De planning spreken we vooraf samen af.'),
+        ('Wat is het verschil tussen een template en een eigen ontwerp?', 'Een template is een beproefde opbouw die ik in jouw kleuren, lettertype en met je logo zet. Snel en voordelig. Bij een eigen ontwerp begin ik met een leeg vel en ontwerp ik alles specifiek voor jouw bedrijf. Op de <a href="/prijzen/">prijzenpagina</a> zie je precies wat bij welke keuze hoort.'),
+        ('Wat kost onderhoud en is dat verplicht?', 'Onderhoud en hosting kosten € 29 per maand, maandelijks opzegbaar. Daarin zitten hosting, beveiliging, back-ups, updates en kleine wijzigingen. Het is niet verplicht, maar wel zo prettig: je site blijft snel en veilig zonder dat jij er iets voor hoeft te doen.'),
+        ('Ben ik eigenaar van mijn website en domeinnaam?', 'Ja. Je domeinnaam staat op jouw naam en de teksten en beelden zijn van jou. Wil je later overstappen, dan help ik je daarbij.'),
+        ('Kan ik zelf teksten aanpassen?', 'Kleine wijzigingen regel ik binnen het onderhoud voor je: stuur een mail en het is snel geregeld. Wil je zelf kunnen aanpassen, dan bespreken we samen welke oplossing daarbij past.'),
+        ('Werk je alleen voor bedrijven in de buurt?', 'Ik werk graag persoonlijk, en dat kan ook op afstand via een videogesprek. Waar je bedrijf ook zit, de werkwijze is hetzelfde.'),
+    ]
+    faq_html = ''.join(f'<details><summary>{q}</summary><div class="answer"><p>{a}</p></div></details>' for q, a in faq)
+    body = f'''<section class="hero" aria-labelledby="hero-title">
+<div class="wrap hero-grid">
+<div>
+<span class="eyebrow">Web- en app-designer</span>
+<h1 id="hero-title">Websites en apps die <span class="mark">werken</span> voor je bedrijf.</h1>
+<p class="lead">Ik ben Guyon. Ik ontwerp en bouw snelle, verzorgde websites en web-apps voor ondernemers. Jij vertelt wat je nodig hebt, ik regel de rest, en ik help je graag verder na de livegang.</p>
+<div class="btn-row"><a class="btn btn-ink" href="/contact/">Plan een gratis kennismaking {icon('arrow')}</a><a class="btn btn-line" href="/werk/">Bekijk mijn werk</a></div>
+<ul class="hero-points"><li>{icon('check')}Eerst een gratis voorbeeld</li><li>{icon('check')}Vaste prijs vooraf</li><li>{icon('check')}Eén vast aanspreekpunt</li></ul>
+</div>
+<div class="stage" role="img" aria-label="Twee projecten van Wavemarrow: de website voor Kapsalon Vertigo op een laptop en EZsnacks op een telefoon">
+{browser('vertigo', '', 'kapsalon-vertigo', lazy=False)}
+{phone('ezsnacks-m', '', lazy=False)}
+<span class="stage-tag">Ontworpen en gebouwd door Guyon</span>
+</div>
+</div>
+</section>
+<svg class="wave-divider" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="background:#F6FAE4"><path d="{WAVE_PATH}" fill="#FFFFFF"/></svg>
+
+<section class="section" id="diensten" aria-labelledby="diensten-title" style="padding-top:clamp(40px,5vw,72px)">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Diensten</span><h2 id="diensten-title">Wat ik voor je kan doen</h2></div>
+<p class="lead">Van een eerste website tot een eigen app. Ontwerp, bouw en onderhoud in één hand, zodat jij één aanspreekpunt hebt.</p>
+</div>
+<div class="services">{svc}</div>
+</div>
+</section>
+
+<section class="section tint" aria-labelledby="werk-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Eerder werk</span><h2 id="werk-title">Ontworpen en gebouwd door mij</h2></div>
+<p class="lead">Een greep uit mijn werk: websites voor lokale ondernemers, web-apps en eigen producten. <a class="link-arrow" href="/werk/">Alle projecten {icon('arrow')}</a></p>
+</div>
+<div class="work-grid">
+<a class="work-card wide reveal" href="/werk/#vertigo">
+<div class="frame">{img('vertigo', 'Website-ontwerp voor Kapsalon Vertigo', sizes='(max-width: 920px) 100vw, 1200px')}<span class="badge">Website</span></div>
+<div class="work-meta"><h3>Kapsalon Vertigo</h3><span>Herontwerp van de website · ontwerpvoorstel</span></div>
+<p>Een warme, persoonlijke site voor een kapsalon, met de volledige prijslijst, online boeken en een vaste belknop op de telefoon.</p>
+</a>
+<a class="work-card reveal" href="/werk/#ezsnacks">
+<div class="frame">{img('ezsnacks', 'EZsnacks: welke snackbars nu open zijn', sizes='(max-width: 920px) 100vw, 600px')}<span class="badge">Web-app</span></div>
+<div class="work-meta"><h3>EZsnacks</h3><span>Web-app · eigen product</span></div>
+<p>Zie meteen welke snackbars in de buurt nu open zijn, met openingstijden, afstand en menu.</p>
+</a>
+<a class="work-card reveal" href="/werk/#hq">
+<div class="frame">{img('hq', 'Wavemarrow HQ: dashboard met AI-cofounder', sizes='(max-width: 920px) 100vw, 600px')}<span class="badge">Web-app met AI</span></div>
+<div class="work-meta"><h3>Wavemarrow HQ</h3><span>Web-app · eigen product</span></div>
+<p>Mijn eigen bedrijfsdashboard met een AI-cofounder die leads, offertes en planning bijhoudt.</p>
+</a>
+</div>
+</div>
+</section>
+
+<section class="section" aria-labelledby="keuze-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Jouw keuze</span><h2 id="keuze-title">Vaste template of eigen ontwerp?</h2></div>
+<p class="lead">Allebei professioneel, snel en goed vindbaar. Het verschil zit in hoe uniek je site moet zijn en hoeveel tijd je hebt.</p>
+</div>
+<div class="versus">
+<article class="option light reveal">
+<span class="badge">Vaste template</span>
+<h3>Snel en voordelig online</h3>
+<p>Een beproefde opbouw die ik in jouw kleuren, lettertype en met je logo zet. Je kiest uit opzetten die ik zelf heb ontworpen en bij elkaar heb getest.</p>
+{checks(['Binnen een week live', 'Jouw kleuren, logo en foto\'s', 'Werkt perfect op elke telefoon', 'Vaste, lage prijs'])}
+<p class="fit"><strong>Past bij:</strong> kappers, salons, vakmensen en horeca die snel goed online willen staan.</p>
+<p class="from">Vanaf<strong>€ 495</strong></p>
+</article>
+<article class="option dark reveal">
+<span class="badge">Eigen ontwerp</span>
+<h3>Helemaal van jou</h3>
+<p>Ik begin met een leeg vel en ontwerp alles specifiek voor jouw bedrijf. Je ziet en keurt het ontwerp eerst, daarna bouw ik het tot in de details.</p>
+{checks(['Uniek ontwerp, vooraf ter goedkeuring', 'Animaties en details op maat', 'Hulp bij teksten en beeld', 'Ruimte voor extra functies'])}
+<p class="fit"><strong>Past bij:</strong> bedrijven die willen opvallen of een eigen huisstijl verdienen.</p>
+<p class="from">Vanaf<strong>€ 1.750</strong></p>
+</article>
+</div>
+<p style="margin-top:22px"><a class="link-arrow" href="/prijzen/">Bekijk alle prijzen en reken het zelf uit {icon('arrow')}</a></p>
+</div>
+</section>
+
+<section class="section tint" id="werkwijze" aria-labelledby="werkwijze-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Werkwijze</span><h2 id="werkwijze-title">Zo werk ik</h2></div>
+<p class="lead">Helder en zonder verrassingen. Je weet vooraf wat je krijgt, wat het kost en wanneer het klaar is.</p>
+</div>
+<ol class="steps">
+<li class="reveal"><h3>Kennismaken</h3><p>We bespreken je bedrijf, je klanten en wat de site moet opleveren. Gratis en vrijblijvend.</p></li>
+<li class="reveal"><h3>Gratis voorbeeld</h3><p>Ik maak een eerste voorbeeld, zodat je meteen ziet hoe je site eruit kan zien. Daarna krijg je een vaste prijs.</p></li>
+<li class="reveal"><h3>Ontwerpen en bouwen</h3><p>Ik werk het uit en bouw de site. Jij geeft feedback, ik verwerk het, tot het klopt.</p></li>
+<li class="reveal"><h3>Live en verder</h3><p>Je site gaat live. Daarna houd ik hem snel, veilig en actueel, en help ik je verder waar nodig.</p></li>
+</ol>
+</div>
+</section>
+
+<section class="section" aria-labelledby="over-title">
+<div class="wrap about">
+<aside class="about-card reveal">
+<span class="initials" aria-hidden="true">GB</span>
+<blockquote>&ldquo;Ik bouw websites zoals ik ze zelf zou willen hebben: snel, duidelijk en zonder gedoe.&rdquo;</blockquote>
+<p class="who"><strong>Guyon van den Bos</strong>Web- en app-designer, Wavemarrow</p>
+<div class="card-wave">{wave_lines('#D7F75B', 0.9, 3)}</div>
+</aside>
+<div>
+<span class="eyebrow">Over mij</span>
+<h2 id="over-title" style="margin-top:14px;max-width:18ch">Eén persoon, van eerste schets tot livegang</h2>
+<p class="lead" style="margin-top:20px">Bij Wavemarrow praat je direct met degene die je site ontwerpt en bouwt. Geen accountmanagers of doorverwijzingen: ik ken je project van begin tot eind en blijf ook daarna je aanspreekpunt.</p>
+<div class="why-list">
+<div class="reveal"><h3><span class="icon-tile">{icon('eye')}</span>Eerst zien, dan beslissen</h3><p>Je krijgt een gratis voorbeeld voordat je iets betaalt. Zo weet je precies waar je ja tegen zegt.</p></div>
+<div class="reveal"><h3><span class="icon-tile">{icon('bolt')}</span>Snel en vindbaar</h3><p>Ik bouw licht en mobiel eerst. Dat maakt je site snel, en snelheid helpt bij Google.</p></div>
+<div class="reveal"><h3><span class="icon-tile">{icon('user')}</span>Eén aanspreekpunt</h3><p>Vragen, wijzigingen of iets nieuws? Je mailt of belt gewoon met mij.</p></div>
+<div class="reveal"><h3><span class="icon-tile">{icon('tag')}</span>Eerlijke, vaste prijzen</h3><p>De prijs staat vast voordat ik begin. Meerwerk alleen als jij dat wilt, en altijd eerst overlegd.</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section tint" aria-labelledby="faq-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Veelgestelde vragen</span><h2 id="faq-title">Goed om te weten</h2></div>
+<p class="lead">Staat je vraag er niet bij? <a class="link-arrow" href="/contact/">Stel hem gerust {icon('arrow')}</a></p>
+</div>
+<div class="faq">{faq_html}</div>
+</div>
+</section>
+
+{cta()}'''
+    return page('/', 'Wavemarrow · Web- en app-designer voor ondernemers',
+                'Guyon van den Bos ontwerpt en bouwt snelle, verzorgde websites en web-apps voor ondernemers. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
+                body, ld)
+
+
+def werk():
+    def project(pid, flip, media, badge, title, text, facts, links, note=''):
+        f = ''.join(f'<dt>{k}</dt><dd>{v}</dd>' for k, v in facts)
+        l = ''.join(f'<a class="btn {"btn-ink" if i == 0 else "btn-line"}" href="{u}" target="_blank" rel="noopener">{t} {icon("ext")}</a>' for i, (t, u) in enumerate(links))
+        n = f'<p class="note">{note}</p>' if note else ''
+        return (f'<article class="project{" flip" if flip else ""}" id="{pid}" aria-labelledby="{pid}-t">'
+                f'<div class="project-media reveal">{media}</div>'
+                f'<div class="project-body"><span class="badge">{badge}</span><h2 id="{pid}-t">{title}</h2><p>{text}</p>'
+                f'<dl class="facts">{f}</dl>{n}{"<div class=" + chr(34) + "btn-row" + chr(34) + ">" + l + "</div>" if l else ""}</div></article>')
+
+    projects = [
+        project('vertigo', False,
+                browser('vertigo', 'Homepage van het ontwerp voor Kapsalon Vertigo', 'kapsalon-vertigo') + phone('vertigo-m', 'Het ontwerp voor Kapsalon Vertigo op de telefoon'),
+                'Website', 'Kapsalon Vertigo',
+                'Een nieuwe website voor een kapsalon in Vlissingen. Warm en persoonlijk, en gebouwd om afspraken te laten maken: de volledige prijslijst per behandeling, online boeken bij elke prijs en een vaste balk met bellen, appen en afspraak maken op de telefoon.',
+                [('Rol', 'Ontwerp en bouw'), ('Status', 'Ontwerpvoorstel'), ('Techniek', 'HTML, CSS, JavaScript, Cloudflare')],
+                [('Bekijk het ontwerp', 'https://kapsalon-vertigo.guyonvdbos.workers.dev/')]),
+        project('ezsnacks', True,
+                browser('ezsnacks', 'EZsnacks op de computer', 'ezsnacks.nl') + phone('ezsnacks-m', 'EZsnacks op de telefoon'),
+                'Web-app', 'EZsnacks',
+                'Honger? EZsnacks laat in één oogopslag zien welke snackbars in Vlissingen en Middelburg nu open zijn, met openingstijden, afstand, menu en een kaart. Werkt op de telefoon als een app, in het Nederlands en het Engels.',
+                [('Rol', 'Idee, ontwerp en bouw'), ('Status', 'Live, eigen product'), ('Techniek', 'Web-app, locatie, Cloudflare')],
+                [('Open EZsnacks', 'https://www.ezsnacks.nl/')]),
+        project('hq', False,
+                browser('hq', 'Wavemarrow HQ: het dagoverzicht', 'wavemarrow-hq', cls='browser full'),
+                'Web-app met AI', 'Wavemarrow HQ',
+                'Mijn eigen bedrijfsdashboard. Een AI-cofounder plant elke dag mee, schrijft pitches, bouwt demo-sites, maakt content en houdt offertes, cijfers en het groeiplan bij. Aanvragen via deze website komen er direct in binnen.',
+                [('Rol', 'Idee, ontwerp en bouw'), ('Status', 'In gebruik, intern'), ('Techniek', 'Web-app, AI, gedeelde database')],
+                [], 'De schermafbeelding toont voorbeeldgegevens.'),
+        project('lightstrings', True,
+                browser('lightstrings', 'Lightstrings: snaren van licht', 'lightstrings', cls='browser full'),
+                'Interactieve web-app', 'Lightstrings',
+                'Snaren van licht die in de lucht hangen. Bespeel ze met je muis, je vinger of je handen via de webcam. De handtracking draait volledig in de browser: het beeld verlaat je computer niet.',
+                [('Rol', 'Idee, ontwerp en bouw'), ('Status', 'Live'), ('Techniek', 'Canvas, Web Audio, handtracking')],
+                [('Probeer Lightstrings', 'https://guyonvandenbos.github.io/speeltuin/lightstrings/')]),
+        project('vr', False,
+                '<div class="work-grid" style="gap:14px">' + browser('gitaar', 'Gitaar VR', 'gitaar-vr', cls='browser full') + browser('piano', 'Piano VR', 'piano-vr', cls='browser full') + '</div>',
+                'VR · WebXR', 'Gitaar en piano in VR',
+                'Muziekinstrumenten van licht in virtual reality, te bespelen met je eigen handen op de Meta Quest. Bij de gitaar pak je akkoorden op de hals en sla je aan met je andere hand; de piano heeft drie octaven en reageert op hoe hard je aanslaat.',
+                [('Rol', 'Idee, ontwerp en bouw'), ('Status', 'Live, te proberen in de browser'), ('Techniek', 'WebXR, 3D, handtracking')],
+                [('Gitaar VR', 'https://guyonvandenbos.github.io/speeltuin/vr-instrumenten/gitaar/'), ('Piano VR', 'https://guyonvandenbos.github.io/speeltuin/vr-instrumenten/piano/')]),
+    ]
+    body = f'''<section class="page-hero" aria-labelledby="page-title">
+<div class="wrap">
+<span class="eyebrow">Eerder werk</span>
+<h1 id="page-title">Ontworpen en gebouwd door mij</h1>
+<p class="lead">Van websites voor lokale ondernemers tot web-apps en experimenten in VR. Elk project hieronder heb ik zelf bedacht of ontworpen en gebouwd.</p>
+</div>
+</section>
+<svg class="wave-divider" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="background:#F6FAE4"><path d="{WAVE_PATH}" fill="#FFFFFF"/></svg>
+<section class="section" style="padding-top:clamp(32px,4vw,56px)" aria-label="Projecten">
+<div class="wrap">
+{''.join(projects)}
+</div>
+</section>
+{cta('Zal ik ook iets voor jou maken?')}'''
+    return page('/werk/', 'Eerder werk · Wavemarrow',
+                'Websites, web-apps en VR-projecten ontworpen en gebouwd door Guyon van den Bos: Kapsalon Vertigo, EZsnacks, Wavemarrow HQ, Lightstrings en instrumenten in VR.',
+                body)
+
+
+def prijzen():
+    def plan(kind, name, price, text, items, cta_label, href, featured=False, ribbon=''):
+        rb = f'<span class="badge ribbon">{ribbon}</span>' if ribbon else ''
+        btn = 'btn-lime' if featured else 'btn-ink'
+        return (f'<article class="plan{" featured" if featured else ""} reveal">{rb}<span class="kind">{kind}</span><h3>{name}</h3>'
+                f'<p class="price{" text" if "€" not in price else ""}">{price}</p><p>{text}</p>{checks(items)}<a class="btn {btn}" href="{href}">{cta_label}</a></article>')
+
+    template_plans = (
+        plan('Vaste template', 'Start', '€ 495<small>excl. btw</small>', 'Voor wie snel en voordelig goed online wil staan.',
+             ['One-page website met alle belangrijke onderdelen', 'Template in jouw kleuren en met je logo', 'Perfect op telefoon, tablet en computer', 'Contactformulier, route en openingstijden', 'Basis-vindbaarheid in Google', '1 feedbackronde', 'Binnen een week live'],
+             'Kies Start', '/contact/?pakket=start')
+        + plan('Vaste template', 'Groei', '€ 995<small>excl. btw</small>', 'Voor ondernemers die meer willen vertellen en klanten direct willen laten boeken.',
+               ['Tot 5 pagina\'s', 'Alles uit Start', 'Koppeling met je boekingssysteem of WhatsApp', 'Google Bedrijfsprofiel ingericht', 'Vindbaarheid per pagina ingesteld', '2 feedbackrondes', 'Binnen twee weken live'],
+               'Kies Groei', '/contact/?pakket=groei', featured=True, ribbon='Aanrader'))
+    eigen_plans = (
+        plan('Eigen ontwerp', 'Maatwerk', '<span class="from-word">vanaf</span>€ 1.750<small>excl. btw</small>', 'Een volledig eigen ontwerp, helemaal afgestemd op jouw bedrijf.',
+             ['Uniek ontwerp, vooraf ter goedkeuring', 'Tot 7 pagina\'s', 'Animaties en details op maat', 'Hulp bij teksten en beeld', 'Google Bedrijfsprofiel ingericht', '3 feedbackrondes', 'Planning in overleg'],
+             'Vraag een voorstel aan', '/contact/?pakket=maatwerk')
+        + plan('Eigen ontwerp', 'Web-app of app-design', 'Op aanvraag', 'Een boekingstool, klantportaal, dashboard of het ontwerp van je app.',
+               ['Gratis kennismaking en advies', 'Vaste prijs na een korte intake', 'Eerst een klikbaar prototype', 'Bouw in overzichtelijke stappen', 'Ook alleen ontwerp mogelijk'],
+               'Bespreek je idee', '/contact/?pakket=app'))
+    extras = [
+        ('Extra pagina', 'bovenop je pakket', '€ 95'),
+        ('Teksten schrijven', 'per pagina', '€ 60'),
+        ('Tweede taal', 'bijvoorbeeld Engels', '€ 195'),
+        ('Logo opfrissen', 'strakker en scherp op elk scherm', '€ 150'),
+        ('Google Bedrijfsprofiel', 'bij Start; inbegrepen bij de rest', '€ 75'),
+        ('Onderhoud en hosting', 'maandelijks opzegbaar', '€ 29 p/m'),
+    ]
+    extras_html = ''.join(f'<div class="extra reveal"><b>{n}<span>{s}</span></b><span class="p">{p}</span></div>' for n, s, p in extras)
+
+    def choice(val, name, sub, checked=False):
+        return (f'<label class="choice"><input type="radio" name="basis" value="{val}"{" checked" if checked else ""}>'
+                f'<span><b>{name}</b><em>{sub}</em></span></label>')
+
+    def addon(id_, title, sub, price, checked=False):
+        return (f'<label class="addon" for="{id_}"><input type="checkbox" id="{id_}"{" checked" if checked else ""}>'
+                f'<span class="t"><b>{title}</b><em>{sub}</em></span><span class="p"{" id=" + chr(34) + "gbpPrice" + chr(34) if id_ == "optGbp" else ""}>{price}</span></label>')
+
+    compare_rows = [
+        ('Ontwerp', 'Beproefde opbouw in jouw stijl', 'Volledig nieuw, alleen voor jou'),
+        ('Ontwerp vooraf zien', 'Gratis voorbeeld', 'Gratis voorbeeld en ontwerp ter goedkeuring'),
+        ('Pagina\'s', '1 (Start) of tot 5 (Groei)', 'Tot 7, meer in overleg'),
+        ('Doorlooptijd', '1 tot 2 weken', '3 tot 6 weken'),
+        ('Animaties en details op maat', '–', '<span class="yes">Ja</span>'),
+        ('Hulp bij teksten en beeld', 'Als extra', '<span class="yes">Inbegrepen</span>'),
+        ('Werkt op elke telefoon', '<span class="yes">Ja</span>', '<span class="yes">Ja</span>'),
+        ('Vindbaar in Google', '<span class="yes">Ja</span>', '<span class="yes">Ja</span>'),
+        ('Prijs', 'Vanaf € 495', 'Vanaf € 1.750'),
+    ]
+    table = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in compare_rows)
+    faq = [
+        ('Zijn er bijkomende kosten?', 'Alleen als je daar zelf voor kiest, zoals extra pagina\'s of teksten. Hosting en onderhoud zijn € 29 per maand en maandelijks opzegbaar. Je domeinnaam registreer je zelf of ik regel het op jouw naam; dat kost meestal een paar euro per jaar.'),
+        ('Hoe gaat de betaling?', 'Je betaalt 50% bij akkoord op de offerte en 50% bij oplevering. Alle prijzen zijn exclusief 21% btw.'),
+        ('Wat als ik meer wil dan in het pakket zit?', 'Dan zeg ik dat vooraf en krijg je eerst een prijs. Meerwerk doe ik nooit zonder overleg.'),
+        ('Kan ik later overstappen van template naar eigen ontwerp?', 'Ja. Je teksten, beelden en domein neem je mee. Ik reken dan alleen het verschil voor het ontwerp en de extra pagina\'s.'),
+    ]
+    faq_html = ''.join(f'<details><summary>{q}</summary><div class="answer"><p>{a}</p></div></details>' for q, a in faq)
+    body = f'''<section class="page-hero" aria-labelledby="page-title">
+<div class="wrap">
+<span class="eyebrow">Prijzen</span>
+<h1 id="page-title">Duidelijke prijzen, vooraf afgesproken</h1>
+<p class="lead">Kies een vaste template als je snel en voordelig online wilt, of een eigen ontwerp als je site helemaal van jou moet zijn. Je ziet altijd eerst een gratis voorbeeld en weet vooraf precies wat het kost.</p>
+</div>
+</section>
+<svg class="wave-divider" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="background:#F6FAE4"><path d="{WAVE_PATH}" fill="#FFFFFF"/></svg>
+
+<section class="section" style="padding-top:clamp(32px,4vw,56px)" aria-label="Pakketten">
+<div class="wrap plans-wrap">
+<div><p class="group-label">Vaste template</p><p class="group-sub">Snel live in jouw kleuren, met je logo.</p><div class="plans">{template_plans}</div></div>
+<div><p class="group-label">Eigen ontwerp</p><p class="group-sub">Ontworpen vanaf een leeg vel.</p><div class="plans">{eigen_plans}</div></div>
+</div>
+<div class="wrap"><p style="margin-top:20px;color:var(--muted);font-size:15px">Alle prijzen zijn exclusief 21% btw. Betaling: 50% bij akkoord, 50% bij oplevering.</p></div>
+</section>
+
+<section class="section tint" id="extras" aria-labelledby="extras-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Extra's</span><h2 id="extras-title">Precies wat je nodig hebt</h2></div>
+<p class="lead">Breid je pakket uit met losse onderdelen. Je betaalt alleen voor wat je gebruikt.</p>
+</div>
+<div class="extras">{extras_html}</div>
+</div>
+</section>
+
+<section class="section" id="calculator" aria-labelledby="calc-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Prijsopbouw</span><h2 id="calc-title">Reken het zelf uit</h2></div>
+<p class="lead">Stel je website samen en zie direct wat het kost. Dit is een indicatie; na de kennismaking krijg je een vaste prijs.</p>
+</div>
+<form class="calc" id="calc" aria-label="Prijscalculator">
+<div class="calc-form">
+<fieldset><legend>1. Kies je basis</legend><div class="choice-row">
+{choice('start', 'Start', 'Template · 1 pagina · € 495')}
+{choice('groei', 'Groei', 'Template · 5 pagina\'s · € 995', True)}
+{choice('maatwerk', 'Eigen ontwerp', '7 pagina\'s · vanaf € 1.750')}
+</div></fieldset>
+<fieldset><legend>2. Extra's</legend>
+<div class="addon count"><span></span><span class="t"><b>Extra pagina's</b><em>€ 95 per pagina</em></span><span class="stepper"><button type="button" data-step="-1" aria-label="Eén pagina minder">&minus;</button><output id="extraPages" aria-live="polite">0</output><button type="button" data-step="1" aria-label="Eén pagina meer">+</button></span></div>
+{addon('optTeksten', 'Teksten schrijven', '€ 60 per pagina', '+ € 60 p/p')}
+{addon('optTaal', 'Tweede taal', 'Bijvoorbeeld Engels', '+ € 195')}
+{addon('optLogo', 'Logo opfrissen', 'Strakker en scherp op elk scherm', '+ € 150')}
+{addon('optGbp', 'Google Bedrijfsprofiel inrichten', 'Zodat je goed in Google Maps staat', '+ € 75')}
+</fieldset>
+<fieldset><legend>3. Na de livegang</legend>
+{addon('optOnderhoud', 'Onderhoud en hosting', 'Hosting, updates, back-ups en kleine wijzigingen', '€ 29 p/m', True)}
+</fieldset>
+</div>
+<aside class="summary" aria-live="polite">
+<h3>Jouw indicatie</h3>
+<ul id="sumLines"><li><span>Groei (5 pagina's)</span><span>€ 995</span></li></ul>
+<div class="total">
+<span class="big" id="sumExcl">€ 995</span>
+<div class="row"><span>eenmalig, excl. btw</span></div>
+<div class="row"><span>Btw 21%</span><b id="sumBtw">€ 208,95</b></div>
+<div class="row"><span>Totaal incl. btw</span><b id="sumIncl">€ 1.203,95</b></div>
+<div class="row"><span>Daarna</span><b id="sumMaand">€ 29 per maand</b></div>
+</div>
+<a class="btn btn-lime" id="calcCta" href="/contact/?pakket=groei">Vraag deze offerte aan {icon('arrow')}</a>
+<p class="fine">Indicatie op basis van je keuzes. De vaste prijs spreken we af na een gratis kennismaking.</p>
+</aside>
+</form>
+</div>
+</section>
+
+<section class="section tint" id="onderhoud" aria-labelledby="onderhoud-title">
+<div class="wrap about">
+<aside class="about-card reveal">
+<span class="badge" style="align-self:flex-start">Onderhoud en hosting</span>
+<p style="font-family:var(--display);font-weight:700;font-size:56px;letter-spacing:-0.04em;line-height:1;color:var(--lime)">€ 29<span style="font-size:18px;color:var(--muted-d);font-weight:500;letter-spacing:0"> per maand</span></p>
+<p style="color:var(--muted-d)">Maandelijks opzegbaar. Exclusief btw.</p>
+<div class="card-wave">{wave_lines('#D7F75B', 0.9, 3)}</div>
+</aside>
+<div>
+<span class="eyebrow">Na de livegang</span>
+<h2 id="onderhoud-title" style="margin-top:14px">Geen omkijken naar je site</h2>
+<p class="lead" style="margin-top:20px;margin-bottom:28px">Een website is nooit helemaal af. Met onderhoud blijft hij snel, veilig en actueel, en heb je altijd iemand die meedenkt.</p>
+{checks(['Snelle hosting met SSL-certificaat', 'Updates en beveiliging', 'Dagelijkse back-ups', 'Kleine wijzigingen tot 30 minuten per maand', 'Hulp per mail, reactie binnen één werkdag'])}
+</div>
+</div>
+</section>
+
+<section class="section" aria-labelledby="vergelijk-title">
+<div class="wrap">
+<div class="section-head">
+<div><span class="eyebrow">Vergelijken</span><h2 id="vergelijk-title">Template of eigen ontwerp naast elkaar</h2></div>
+<p class="lead">Twijfel je? Vraag gerust advies. Ik zeg je eerlijk wat bij jouw bedrijf past.</p>
+</div>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">Onderdeel</th><th scope="col">Vaste template</th><th scope="col">Eigen ontwerp</th></tr></thead><tbody>{table}</tbody></table></div>
+</div>
+</section>
+
+<section class="section tint" aria-labelledby="pfaq-title">
+<div class="wrap">
+<div class="section-head"><div><span class="eyebrow">Vragen over prijzen</span><h2 id="pfaq-title">Goed om te weten</h2></div></div>
+<div class="faq">{faq_html}</div>
+</div>
+</section>
+{cta('Klaar voor een website die werkt?', 'Plan een gratis kennismaking. Je krijgt een eerste voorbeeld en een vaste prijs, zonder verplichtingen.')}'''
+    return page('/prijzen/', 'Prijzen · Wavemarrow',
+                'Websites vanaf € 495 met een vaste template, of een eigen ontwerp vanaf € 1.750. Bekijk wat bij elk pakket hoort en reken je prijs zelf uit.',
+                body)
+
+
+def contact():
+    soorten = [('website', 'Website'), ('eigen-ontwerp', 'Eigen ontwerp'), ('web-app', 'Web-app'), ('app-design', 'App-design'), ('onderhoud', 'Onderhoud'), ('anders', 'Iets anders')]
+    chips = ''.join(f'<label class="chip"><input type="radio" name="soort" value="{v}"{" checked" if v == "website" else ""}><span>{l}</span></label>' for v, l in soorten)
+    budgetten = [('onbekend', 'Weet ik nog niet'), ('tot-1000', 'Tot € 1.000'), ('1000-2500', '€ 1.000 – € 2.500'), ('2500-plus', 'Meer dan € 2.500')]
+    opts = ''.join(f'<option value="{v}">{l}</option>' for v, l in budgetten)
+    body = f'''<section class="page-hero" aria-labelledby="page-title">
+<div class="wrap">
+<span class="eyebrow">Contact</span>
+<h1 id="page-title">Vertel me over je plannen</h1>
+<p class="lead">Laat je gegevens achter en vertel kort wat je zoekt. Ik reageer binnen één werkdag, en maak daarna graag vrijblijvend een eerste voorbeeld.</p>
+</div>
+</section>
+<svg class="wave-divider" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="background:#F6FAE4"><path d="{WAVE_PATH}" fill="#FFFFFF"/></svg>
+<section class="section" style="padding-top:clamp(32px,4vw,56px)" aria-label="Contactformulier">
+<div class="wrap contact-grid">
+<div>
+<form class="form" id="contactForm" action="/api/aanvraag" method="post" novalidate>
+<div class="form-row">
+<div class="field"><label for="f-naam">Naam</label><input class="input" id="f-naam" name="naam" autocomplete="name" required maxlength="100"></div>
+<div class="field"><label for="f-email">E-mailadres</label><input class="input" id="f-email" name="email" type="email" autocomplete="email" required maxlength="160"></div>
+</div>
+<div class="form-row">
+<div class="field"><label for="f-tel">Telefoon <span class="opt">(optioneel)</span></label><input class="input" id="f-tel" name="telefoon" type="tel" autocomplete="tel" maxlength="40"></div>
+<div class="field"><label for="f-bedrijf">Bedrijf <span class="opt">(optioneel)</span></label><input class="input" id="f-bedrijf" name="bedrijf" autocomplete="organization" maxlength="120"></div>
+</div>
+<fieldset class="field"><legend>Waar kan ik je mee helpen?</legend><div class="chips">{chips}</div></fieldset>
+<div class="field"><label for="f-budget">Budget <span class="opt">(indicatie)</span></label><select class="select" id="f-budget" name="budget">{opts}</select></div>
+<div class="field"><label for="f-bericht">Je bericht</label><textarea class="textarea" id="f-bericht" name="bericht" required maxlength="4000" placeholder="Bijvoorbeeld: ik heb een kapsalon en wil dat klanten online een afspraak kunnen maken."></textarea></div>
+<div class="hp" aria-hidden="true"><label for="f-website">Laat dit veld leeg</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
+<label class="consent field" for="f-akkoord"><input type="checkbox" id="f-akkoord" name="akkoord" value="ja" required><span>Ik ga ermee akkoord dat Wavemarrow mijn gegevens gebruikt om op mijn aanvraag te reageren, zoals beschreven in de <a href="/privacy/">privacyverklaring</a>.</span></label>
+<div class="turnstile-wrap"><div class="cf-turnstile" data-sitekey="{SITEKEY}" data-language="nl" data-theme="light" data-size="flexible"></div></div>
+<p class="form-status err" id="formStatus" role="alert" tabindex="-1" hidden></p>
+<div><button class="btn btn-ink" id="sendBtn" type="submit">Verstuur mijn aanvraag {icon('arrow')}</button></div>
+</form>
+<div class="success" id="formDone" tabindex="-1" hidden>
+<span class="tick">{icon('check')}</span>
+<h2 style="font-size:clamp(28px,3vw,38px)">Bedankt, <span id="doneName">je aanvraag is binnen</span>!</h2>
+<p>Je aanvraag is goed aangekomen. Ik lees hem persoonlijk en reageer binnen één werkdag. Je hoort van me via het e-mailadres dat je hebt opgegeven.</p>
+<p><a class="link-arrow" href="/werk/">Bekijk intussen mijn werk {icon('arrow')}</a></p>
+</div>
+</div>
+<aside class="side-card">
+<h3>Wat er daarna gebeurt</h3>
+<ol>
+<li><span><b>Ik reageer binnen één werkdag</b>Met een paar vragen of een voorstel voor een kort gesprek.</span></li>
+<li><span><b>Kennismaking</b>Telefonisch, via video of op locatie. Gratis en vrijblijvend.</span></li>
+<li><span><b>Gratis voorbeeld en vaste prijs</b>Je ziet eerst hoe je site wordt en weet precies wat het kost.</span></li>
+</ol>
+<div><p style="color:var(--muted-d);font-size:15px;margin-bottom:6px">Liever mailen?</p><a class="mail" href="mailto:{EMAIL}">{EMAIL}</a></div>
+</aside>
+</div>
+</section>'''
+    extra = '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>\n'
+    return page('/contact/', 'Contact · Wavemarrow',
+                'Neem contact op met Wavemarrow voor een website, web-app of app-design. Reactie binnen één werkdag en een gratis voorbeeld vooraf.',
+                body, extra)
+
+
+def bedankt():
+    body = f'''<section class="section" aria-labelledby="page-title">
+<div class="wrap" style="max-width:820px">
+<div class="success">
+<span class="tick">{icon('check')}</span>
+<h1 id="page-title" style="font-size:clamp(34px,4.5vw,54px)">Bedankt, je aanvraag is binnen!</h1>
+<p class="lead">Ik lees hem persoonlijk en reageer binnen één werkdag via het e-mailadres dat je hebt opgegeven.</p>
+<div class="btn-row"><a class="btn btn-ink" href="/werk/">Bekijk mijn werk {icon('arrow')}</a><a class="btn btn-line" href="/">Naar de homepage</a></div>
+</div>
+</div>
+</section>'''
+    return page('/contact/bedankt/', 'Bedankt · Wavemarrow', 'Je aanvraag is ontvangen.', body,
+                '<meta name="robots" content="noindex">\n')
+
+
+def privacy():
+    body = f'''<section class="page-hero" aria-labelledby="page-title">
+<div class="wrap">
+<span class="eyebrow">Privacy</span>
+<h1 id="page-title">Privacyverklaring</h1>
+<p class="lead">Hoe Wavemarrow omgaat met je gegevens. Kort samengevat: ik gebruik alleen wat nodig is om je te helpen, en ik volg je niet.</p>
+</div>
+</section>
+<section class="section" aria-label="Privacyverklaring">
+<div class="wrap prose">
+<h2>Wie ben ik</h2>
+<p>Wavemarrow is het bedrijf van Guyon van den Bos. Ik ben verantwoordelijk voor de verwerking van je persoonsgegevens zoals in deze verklaring beschreven. Je bereikt me via <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<h2>Welke gegevens ik verwerk</h2>
+<p>Als je het contactformulier invult, ontvang ik de gegevens die je zelf opgeeft: je naam, e-mailadres, en als je die invult je telefoonnummer, bedrijfsnaam, je keuzes en je bericht.</p>
+<p>Om misbruik en spam tegen te gaan sla ik bij een aanvraag ook een versleutelde, niet terug te herleiden code van je IP-adres op. Het IP-adres zelf bewaar ik niet.</p>
+<h2>Waarvoor ik ze gebruik</h2>
+<ul>
+<li>Om op je aanvraag te reageren en contact met je te houden over je project.</li>
+<li>Om een voorstel of offerte te maken en, als je klant wordt, de opdracht uit te voeren.</li>
+</ul>
+<p>Ik gebruik je gegevens niet voor nieuwsbrieven of reclame, en ik verkoop ze nooit aan anderen.</p>
+<h2>Grondslag</h2>
+<p>Ik verwerk je gegevens op basis van je toestemming (het vinkje in het formulier) en, als we samenwerken, omdat dat nodig is voor het voorbereiden en uitvoeren van de overeenkomst.</p>
+<h2>Hoe lang ik ze bewaar</h2>
+<p>Aanvragen die niet tot een opdracht leiden, bewaar ik maximaal twee jaar na het laatste contact. Gegevens die nodig zijn voor de administratie, zoals facturen, bewaar ik zeven jaar, omdat de wet dat verplicht.</p>
+<h2>Wie ze nog meer verwerkt</h2>
+<p>Deze website draait bij Cloudflare. Cloudflare host de site, beschermt hem tegen aanvallen, controleert met Turnstile of een formulier door een mens is ingevuld en bewaart de aanvragen in een database. Cloudflare verwerkt deze gegevens alleen in mijn opdracht.</p>
+<h2>Cookies en statistieken</h2>
+<p>Ik gebruik geen tracking- of advertentiecookies en geen bezoekersstatistieken die je volgen. De spamcontrole van Turnstile gebruikt technische gegevens van je browser alleen om te bepalen of je een mens bent.</p>
+<h2>Je rechten</h2>
+<p>Je mag je gegevens altijd inzien, laten corrigeren of laten verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. Ook kun je je toestemming intrekken. Stuur daarvoor een mail naar <a href="mailto:{EMAIL}">{EMAIL}</a>; ik reageer binnen een maand.</p>
+<p>Ben je niet tevreden over hoe ik met je gegevens omga, dan kun je een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl" target="_blank" rel="noopener">Autoriteit Persoonsgegevens</a>.</p>
+<h2>Wijzigingen</h2>
+<p>Deze verklaring kan veranderen als de site verandert. De laatste versie staat altijd op deze pagina. Laatst bijgewerkt: {UPDATED}.</p>
+</div>
+</section>'''
+    return page('/privacy/', 'Privacyverklaring · Wavemarrow',
+                'Hoe Wavemarrow omgaat met je persoonsgegevens: welke gegevens, waarvoor, hoe lang en wat je rechten zijn.', body)
+
+
+def notfound():
+    body = f'''<section class="section" aria-labelledby="page-title">
+<div class="wrap notfound">
+<p class="code" aria-hidden="true">4<span>0</span>4</p>
+<h1 id="page-title" style="font-size:clamp(32px,4vw,48px)">Deze pagina bestaat niet (meer)</h1>
+<p class="lead">Misschien is de link verouderd of zit er een typfout in het adres. Via de homepage vind je alles terug.</p>
+<div class="btn-row"><a class="btn btn-ink" href="/">Naar de homepage {icon('arrow')}</a><a class="btn btn-line" href="/contact/">Neem contact op</a></div>
+</div>
+</section>'''
+    return page('/404', 'Pagina niet gevonden · Wavemarrow', 'Deze pagina bestaat niet.', body,
+                '<meta name="robots" content="noindex">\n')
+
+
+# ---------------------------------------------------------------- bouwen
+def write(rel, content):
+    p = OUT / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(content, encoding='utf-8')
+
+
+def main():
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    static = SRC / 'static'
+    for p in static.rglob('*'):
+        if p.is_file() and 'img' not in p.relative_to(static).parts:
+            dst = OUT / p.relative_to(static)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, dst)
+    for name in ('site.css', 'site.js'):
+        ASSET_V[name] = hashlib.sha256((static / 'assets' / name).read_bytes()).hexdigest()[:10]
+    prepare_images()
+    pages = {
+        'index.html': home(),
+        'werk/index.html': werk(),
+        'prijzen/index.html': prijzen(),
+        'contact/index.html': contact(),
+        'contact/bedankt/index.html': bedankt(),
+        'privacy/index.html': privacy(),
+        '404.html': notfound(),
+    }
+    for rel, content in pages.items():
+        assert '{' not in re.sub(r'<script type="application/ld\+json">.*?</script>', '', content, flags=re.S).replace('{{', ''), rel
+        write(rel, content)
+    urls = ['/', '/werk/', '/prijzen/', '/contact/', '/privacy/']
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          + ''.join(f'  <url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n')
+    write('site.webmanifest', json.dumps({
+        'name': 'Wavemarrow', 'short_name': 'Wavemarrow', 'start_url': '/', 'display': 'standalone',
+        'background_color': '#FFFFFF', 'theme_color': '#F6FAE4',
+        'icons': [{'src': '/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}],
+    }, indent=2))
+    total = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
+    print(f'Gebouwd: {len(list(OUT.rglob("*.html")))} pagina\'s, {len([p for p in OUT.rglob("*") if p.is_file()])} bestanden, {total // 1024} KB')
+
+
+if __name__ == '__main__':
+    main()
