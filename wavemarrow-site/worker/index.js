@@ -1,7 +1,7 @@
 /**
  * Wavemarrow-website als Cloudflare Worker.
  *
- * - Levert de statische site uit (binding ASSETS) met strenge beveiligingsheaders.
+ * - Levert de statische site uit (gebundeld in files.gen.js door build.py) met strenge beveiligingsheaders.
  * - Stuurt www.wavemarrow.nl, wavemarrow.com en www.wavemarrow.com door naar https://wavemarrow.nl.
  * - POST /api/aanvraag: contactformulier. Controleert invoer, Turnstile en misbruik,
  *   en slaat de aanvraag op in D1 (binding DB). Wavemarrow HQ haalt aanvragen daar op.
@@ -10,6 +10,7 @@
  * Optioneel: NOTIFY (send_email-binding) + NOTIFY_TO voor een mailtje bij elke aanvraag.
  */
 import { EmailMessage } from 'cloudflare:email';
+import { FILES } from './files.gen.js';
 
 const CANONICAL = 'wavemarrow.nl';
 const REDIRECT_HOSTS = new Set(['www.wavemarrow.nl', 'wavemarrow.com', 'www.wavemarrow.com']);
@@ -32,7 +33,7 @@ export default {
       if (url.pathname === '/api/aanvraag') res = await handleAanvraag(request, env, ctx, url);
       else if (url.pathname === '/api/health') res = json({ ok: true });
       else if (url.pathname.startsWith('/api/')) res = json({ ok: false, error: 'Niet gevonden.' }, 404);
-      else res = await env.ASSETS.fetch(request);
+      else res = serveStatic(request, url);
     } catch (err) {
       console.error('Onverwachte fout', err && err.stack ? err.stack : err);
       res = url.pathname.startsWith('/api/')
@@ -42,6 +43,47 @@ export default {
     return withHeaders(res, url);
   },
 };
+
+/* ------------------------------------------------------------------ statische bestanden */
+const decoded = new Map();
+function fileBody(path) {
+  const f = FILES[path];
+  if (!decoded.has(path)) {
+    if (f.b64) {
+      const bin = atob(f.b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      decoded.set(path, bytes);
+    } else decoded.set(path, f.text);
+  }
+  return decoded.get(path);
+}
+
+function serveStatic(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Methode niet toegestaan.', { status: 405, headers: { allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' } });
+  }
+  let path;
+  try { path = decodeURIComponent(url.pathname); } catch { path = url.pathname; }
+  let key = null;
+  if (path.endsWith('/') && FILES[path + 'index.html']) key = path + 'index.html';
+  else if (!path.endsWith('/') && FILES[path] && !path.endsWith('.html')) key = path;
+  else if (!path.endsWith('/') && FILES[path + '/index.html']) {
+    return new Response(null, { status: 307, headers: { location: url.pathname + '/' + url.search } });
+  } else if (path.endsWith('/index.html') && FILES[path]) {
+    return new Response(null, { status: 307, headers: { location: url.pathname.slice(0, -10) + url.search } });
+  }
+  const status = key ? 200 : 404;
+  if (!key) key = '/404.html';
+  const f = FILES[key];
+  const headers = new Headers({ 'content-type': f.type, etag: f.etag });
+  if (f.type.startsWith('text/html')) headers.set('cache-control', 'public, max-age=0, must-revalidate');
+  if (status === 200) {
+    const inm = request.headers.get('if-none-match');
+    if (inm && inm.split(',').map(x => x.trim()).includes(f.etag)) return new Response(null, { status: 304, headers });
+  }
+  return new Response(request.method === 'HEAD' ? null : fileBody(key), { status, headers });
+}
 
 /* ------------------------------------------------------------------ headers */
 function withHeaders(res, url) {

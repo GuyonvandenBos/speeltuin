@@ -87,6 +87,29 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
     await p.close();
   }
 
+  if (process.env.LIVE) {
+    // Live: geen nepaanvragen versturen. Wel controleren dat Turnstile echte controle doet.
+    const base = { naam: 'Live Test', email: 'live@example.com', bericht: 'Controle zonder opslag.', akkoord: 'ja', soort: 'website', budget: 'onbekend' };
+    let r = await fetch(BASE + '/api/aanvraag', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(base) });
+    let j = await r.json();
+    ok(r.status === 400 && /robot/.test(j.error), `live: zonder Turnstile-bewijs geweigerd (${r.status})`);
+    r = await fetch(BASE + '/api/aanvraag', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ ...base, 'cf-turnstile-response': 'nep-token' }) });
+    j = await r.json();
+    ok(r.status === 400 && /spamcontrole/.test(j.error), `live: nep-bewijs door echte Turnstile-controle geweigerd (${r.status}: ${j.error})`);
+    const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await p.goto(BASE + '/contact/', { waitUntil: 'load' });
+    await p.waitForTimeout(4000);
+    const frames = p.frames().filter(f => /challenges\.cloudflare\.com/.test(f.url())).length;
+    ok(frames > 0, `live: Turnstile-widget laadt op de contactpagina (${frames} frame)`);
+    await p.close();
+    r = await fetch(BASE + '/api/health'); ok(r.status === 200, 'live: health ok');
+    r = await fetch(BASE + '/'); ok(r.headers.get('strict-transport-security') && r.headers.get('content-security-policy'), 'live: HSTS en CSP aanwezig');
+    ok((r.headers.get('x-robots-tag') || '').includes('noindex'), 'live: workers.dev-adres wordt niet geïndexeerd');
+    await b.close();
+    console.log(failures ? `\n${failures} FOUT(EN)` : '\nALLE TESTS GESLAAGD');
+    process.exit(failures ? 1 : 0);
+  }
+
   // Contactformulier: validatie en echte verzending (zonder soepel scrollen, zodat klikken niet op een bewegende pagina vallen)
   {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });

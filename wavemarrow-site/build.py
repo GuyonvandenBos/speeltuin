@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Bouwt de Wavemarrow-website naar dist/public.
 
-Gebruik:  python3 build.py            (lokaal, met de Turnstile-testsleutel)
-          TURNSTILE_SITEKEY=... python3 build.py   (productie)
+Gebruik:  python3 build.py            (productie)
+          LOKAAL=1 python3 build.py   (lokaal testen, met de Turnstile-testsleutel)
 """
 import hashlib
 import html
@@ -18,7 +18,8 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / 'src'
 OUT = ROOT / 'dist' / 'public'
 SITE = 'https://wavemarrow.nl'
-SITEKEY = os.environ.get('TURNSTILE_SITEKEY', '1x00000000000000000000AA')  # testsleutel: slaagt altijd
+# Turnstile: de echte sleutel voor productie, de testsleutel (slaagt altijd) voor lokaal testen met LOKAAL=1.
+SITEKEY = '1x00000000000000000000AA' if os.environ.get('LOKAAL') else os.environ.get('TURNSTILE_SITEKEY', '0x4AAAAAAGaBJu9Cr1Q_EWHS')
 EMAIL = 'guyon@wavemarrow.nl'
 UPDATED = '30 november 2026'
 
@@ -773,8 +774,40 @@ def main():
         'background_color': '#FFFFFF', 'theme_color': '#F6FAE4',
         'icons': [{'src': '/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': '/icon-512.png', 'sizes': '512x512', 'type': 'image/png'}],
     }, indent=2))
+    write_bundle()
     total = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
     print(f'Gebouwd: {len(list(OUT.rglob("*.html")))} pagina\'s, {len([p for p in OUT.rglob("*") if p.is_file()])} bestanden, {total // 1024} KB')
+
+
+TYPES = {
+    '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2',
+    '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
+}
+TEXT_EXT = {'.html', '.css', '.js', '.svg', '.xml', '.txt', '.webmanifest'}
+
+
+def write_bundle():
+    """Zet alle bestanden van dist/public in worker/files.gen.js, zodat de Worker ze zelf uitlevert."""
+    import base64
+    entries = {}
+    for p in sorted(OUT.rglob('*')):
+        if not p.is_file():
+            continue
+        rel = '/' + p.relative_to(OUT).as_posix()
+        ext = p.suffix.lower()
+        if ext not in TYPES:
+            raise SystemExit(f'Onbekend bestandstype: {rel}')
+        data = p.read_bytes()
+        etag = '"' + hashlib.sha256(data).hexdigest()[:20] + '"'
+        e = {'type': TYPES[ext], 'etag': etag}
+        if ext in TEXT_EXT:
+            e['text'] = data.decode('utf-8')
+        else:
+            e['b64'] = base64.b64encode(data).decode('ascii')
+        entries[rel] = e
+    js = '// Gegenereerd door build.py; niet met de hand aanpassen.\nexport const FILES = ' + json.dumps(entries, ensure_ascii=False).replace('</', '<\\/') + ';\n'
+    (ROOT / 'worker' / 'files.gen.js').write_text(js, encoding='utf-8')
 
 
 if __name__ == '__main__':
