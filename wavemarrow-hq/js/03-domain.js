@@ -222,15 +222,14 @@ function starterData() {
     status: 'open', due: '', bron: 'startpakket', aangemaakt: now, ...extra
   });
   const taken = [
-    mk('wavemarrow.nl (en eventueel .com) registreren', 'Beide waren vrij op 30 november 2026. Registreer ze zelf bij een Nederlandse registrar (bijv. TransIP of Hostnet), zodat het domein op jouw naam staat, ook als je via Polsia werkt.', 'ops'),
     mk('Wavemarrow opzoeken in het KVK-register', 'Kijk of de naam in Nederland al in gebruik is en schrijf je bedrijf in onder Wavemarrow.', 'ops'),
-    mk('Visitekaartje omzetten naar Wavemarrow', 'De ontwerpen (stijl A, B of C) waren voor Webly: zet de naam om naar Wavemarrow en vul achternaam, 06-nummer en domein in. Zet de slogan erbij, want de naam zegt niet direct wat je doet. Geen plaatsnaam, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
+    mk('Visitekaartje kiezen en bestellen', 'Kies stijl A, B of C op het canvas en vul achternaam en 06-nummer in; domein en e-mail staan er al op. Geen plaatsnaam, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
     mk('Leadlijst maken via Google Maps', 'Gebruik de Leadfinder bij Leads. Deel in: geen website, slechte website, alleen Facebook. De eerste twee zijn je doelgroep.', 'sales'),
     mk('Elke week 10 bedrijven aanspreken', 'Nee is normaal. Met 1 op de 10 ja zit je op één site per week.', 'sales'),
     { ...mk('Demo-site bouwen voor Kapper Vertigo', 'Een voorbeeldsite om op je telefoon te laten zien, met een knop naar hun bestaande boekingssysteem.', 'studio'), eigenaar: 'ai', type: 'demo', leadId: 'l-vertigo' }
   ];
   const profile = { ...clone(DEFAULT_PROFILE) };
-  const plan = { id: 'plan', done: {} };
+  const plan = { id: 'plan', done: { domein: true } };
   const log = { id: today(), entries: [{ t: now, wie: 'ai', afdeling: 'ceo', tekst: 'Wavemarrow HQ opgezet met het plan uit je document: Kapper Vertigo als eerste kans, 10 bedrijven per week als ritme.' }] };
   return { leads: [vertigo], tasks: taken, meta: [profile, plan], log: [log] };
 }

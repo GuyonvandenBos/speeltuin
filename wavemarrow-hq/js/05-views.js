@@ -478,7 +478,7 @@ function groeiplanHtml() {
         <ul class="muted" style="margin:10px 0 0;padding-left:18px;display:grid;gap:6px">
           <li><strong style="color:var(--ink)">Naam en slogan samen.</strong> Wavemarrow zegt niet direct wat je doet. Zet de slogan er altijd bij, op kaartjes, site en offertes.</li>
           <li><strong style="color:var(--ink)">Spelling.</strong> De naam is Engels en niet voor iedereen makkelijk. Spel hem uit in gesprekken en laat je kaartje achter.</li>
-          <li><strong style="color:var(--ink)">Domein op eigen naam.</strong> wavemarrow.nl en .com waren vrij op 30 november. Registreer ze zelf, ook als je via Polsia werkt, zodat je ze altijd kunt meenemen.</li>
+          <li><strong style="color:var(--ink)">Domeinen.</strong> wavemarrow.nl en wavemarrow.com zijn van jou. Laat .com doorverwijzen naar .nl en maak een e-mailadres op je eigen domein.</li>
           <li><strong style="color:var(--ink)">KVK.</strong> Check de naam in het KVK-register voor je je inschrijft.</li>
           <li><strong style="color:var(--ink)">Geen plaatsnaam.</strong> Kaartjes en site zonder plaatsnaam, zodat ze meeverhuizen.</li>
           <li><strong style="color:var(--ink)">Focus.</strong> Faceless channels leveren vrijwel niets op; een uur extra in webdesign levert meer op.</li>

@@ -520,7 +520,7 @@ const DEFAULT_PROFILE = {
   werkgebied: '',
   telefoon: '',
   email: '',
-  domein: '',
+  domein: 'wavemarrow.nl',
   kvk: '',
   btwStatus: 'excl',
   weekdoel: 10,
@@ -540,7 +540,7 @@ const DEFAULT_PROFILE = {
    wat af is staat in meta/plan. Mijlpalen met `auto` vinken zichzelf af op basis van de data. */
 const PLAN = [
   { id: 'f0', titel: 'Fundament', doel: 'Alles klaar om aan te spreken: naam, domein, kaartjes en een eerste demo.', mijlpalen: [
-    { id: 'domein', titel: 'Domein wavemarrow.nl (en eventueel .com) op eigen naam geregistreerd', kw: 'wavemarrow.nl' },
+    { id: 'domein', titel: 'Domeinen wavemarrow.nl en wavemarrow.com in bezit', kw: 'wavemarrow.nl' },
     { id: 'kvk', titel: 'Bedrijfsnaam gecheckt in het KVK-register en ingeschreven', kw: 'kvk' },
     { id: 'kaartjes', titel: 'Visitekaartjes met Wavemarrow gekozen en besteld', kw: 'visitekaartje' },
     { id: 'demo1', titel: 'Eerste demo-site gebouwd', auto: 'demo1' },
@@ -1182,15 +1182,14 @@ function starterData() {
     status: 'open', due: '', bron: 'startpakket', aangemaakt: now, ...extra
   });
   const taken = [
-    mk('wavemarrow.nl (en eventueel .com) registreren', 'Beide waren vrij op 30 november 2026. Registreer ze zelf bij een Nederlandse registrar (bijv. TransIP of Hostnet), zodat het domein op jouw naam staat, ook als je via Polsia werkt.', 'ops'),
     mk('Wavemarrow opzoeken in het KVK-register', 'Kijk of de naam in Nederland al in gebruik is en schrijf je bedrijf in onder Wavemarrow.', 'ops'),
-    mk('Visitekaartje omzetten naar Wavemarrow', 'De ontwerpen (stijl A, B of C) waren voor Webly: zet de naam om naar Wavemarrow en vul achternaam, 06-nummer en domein in. Zet de slogan erbij, want de naam zegt niet direct wat je doet. Geen plaatsnaam, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
+    mk('Visitekaartje kiezen en bestellen', 'Kies stijl A, B of C op het canvas en vul achternaam en 06-nummer in; domein en e-mail staan er al op. Geen plaatsnaam, zodat ze na een verhuizing blijven kloppen.', 'marketing'),
     mk('Leadlijst maken via Google Maps', 'Gebruik de Leadfinder bij Leads. Deel in: geen website, slechte website, alleen Facebook. De eerste twee zijn je doelgroep.', 'sales'),
     mk('Elke week 10 bedrijven aanspreken', 'Nee is normaal. Met 1 op de 10 ja zit je op één site per week.', 'sales'),
     { ...mk('Demo-site bouwen voor Kapper Vertigo', 'Een voorbeeldsite om op je telefoon te laten zien, met een knop naar hun bestaande boekingssysteem.', 'studio'), eigenaar: 'ai', type: 'demo', leadId: 'l-vertigo' }
   ];
   const profile = { ...clone(DEFAULT_PROFILE) };
-  const plan = { id: 'plan', done: {} };
+  const plan = { id: 'plan', done: { domein: true } };
   const log = { id: today(), entries: [{ t: now, wie: 'ai', afdeling: 'ceo', tekst: 'Wavemarrow HQ opgezet met het plan uit je document: Kapper Vertigo als eerste kans, 10 bedrijven per week als ritme.' }] };
   return { leads: [vertigo], tasks: taken, meta: [profile, plan], log: [log] };
 }
@@ -2412,7 +2411,7 @@ function groeiplanHtml() {
         <ul class="muted" style="margin:10px 0 0;padding-left:18px;display:grid;gap:6px">
           <li><strong style="color:var(--ink)">Naam en slogan samen.</strong> Wavemarrow zegt niet direct wat je doet. Zet de slogan er altijd bij, op kaartjes, site en offertes.</li>
           <li><strong style="color:var(--ink)">Spelling.</strong> De naam is Engels en niet voor iedereen makkelijk. Spel hem uit in gesprekken en laat je kaartje achter.</li>
-          <li><strong style="color:var(--ink)">Domein op eigen naam.</strong> wavemarrow.nl en .com waren vrij op 30 november. Registreer ze zelf, ook als je via Polsia werkt, zodat je ze altijd kunt meenemen.</li>
+          <li><strong style="color:var(--ink)">Domeinen.</strong> wavemarrow.nl en wavemarrow.com zijn van jou. Laat .com doorverwijzen naar .nl en maak een e-mailadres op je eigen domein.</li>
           <li><strong style="color:var(--ink)">KVK.</strong> Check de naam in het KVK-register voor je je inschrijft.</li>
           <li><strong style="color:var(--ink)">Geen plaatsnaam.</strong> Kaartjes en site zonder plaatsnaam, zodat ze meeverhuizen.</li>
           <li><strong style="color:var(--ink)">Focus.</strong> Faceless channels leveren vrijwel niets op; een uur extra in webdesign levert meer op.</li>

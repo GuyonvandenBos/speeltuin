@@ -115,7 +115,7 @@ const DEFAULT_PROFILE = {
   werkgebied: '',
   telefoon: '',
   email: '',
-  domein: '',
+  domein: 'wavemarrow.nl',
   kvk: '',
   btwStatus: 'excl',
   weekdoel: 10,
@@ -135,7 +135,7 @@ const DEFAULT_PROFILE = {
    wat af is staat in meta/plan. Mijlpalen met `auto` vinken zichzelf af op basis van de data. */
 const PLAN = [
   { id: 'f0', titel: 'Fundament', doel: 'Alles klaar om aan te spreken: naam, domein, kaartjes en een eerste demo.', mijlpalen: [
-    { id: 'domein', titel: 'Domein wavemarrow.nl (en eventueel .com) op eigen naam geregistreerd', kw: 'wavemarrow.nl' },
+    { id: 'domein', titel: 'Domeinen wavemarrow.nl en wavemarrow.com in bezit', kw: 'wavemarrow.nl' },
     { id: 'kvk', titel: 'Bedrijfsnaam gecheckt in het KVK-register en ingeschreven', kw: 'kvk' },
     { id: 'kaartjes', titel: 'Visitekaartjes met Wavemarrow gekozen en besteld', kw: 'visitekaartje' },
     { id: 'demo1', titel: 'Eerste demo-site gebouwd', auto: 'demo1' },
