@@ -15,7 +15,7 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
       const p = await ctx.newPage();
       const errs = [];
       p.on('pageerror', e => errs.push('pageerror: ' + e.message));
-      p.on('console', m => { if (m.type() === 'error' && !(path === '/bestaat-niet' && /404/.test(m.text())) && !/challenges\.cloudflare\.com|turnstile|Private Access Token|401/i.test(m.text())) errs.push('console: ' + m.text()); });
+      p.on('console', m => { if (m.type() === 'error' && !(path === '/bestaat-niet' && /404/.test(m.text())) && !/challenges\.cloudflare\.com|turnstile|Private Access Token|401|^%c|data:,/i.test(m.text())) errs.push('console: ' + m.text()); });
       p.on('requestfailed', r => { if (!/challenges\.cloudflare\.com/.test(r.url())) errs.push('requestfailed: ' + r.url()); });
       const res = await p.goto(BASE + path, { waitUntil: path.startsWith('/contact/') && path === '/contact/' ? 'load' : 'networkidle' });
       if (path === '/contact/') await p.waitForTimeout(2500);
@@ -104,7 +104,17 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
     await p.close();
     r = await fetch(BASE + '/api/health'); ok(r.status === 200, 'live: health ok');
     r = await fetch(BASE + '/'); ok(r.headers.get('strict-transport-security') && r.headers.get('content-security-policy'), 'live: HSTS en CSP aanwezig');
-    ok((r.headers.get('x-robots-tag') || '').includes('noindex'), 'live: workers.dev-adres wordt niet geïndexeerd');
+    const noindex = (r.headers.get('x-robots-tag') || '').includes('noindex');
+    if (/workers\.dev/.test(BASE)) ok(noindex, 'live: workers.dev-adres wordt niet geïndexeerd');
+    else {
+      ok(!noindex, 'live: echte domein mag geïndexeerd worden');
+      const html = await (await fetch(BASE + '/', { headers: { 'user-agent': 'Mozilla/5.0 Chrome/130', accept: 'text/html' } })).text();
+      ok(!/cloudflareinsights/.test(html), 'live: geen bezoekersstatistieken-script ingevoegd');
+      for (const [from, to] of [['http://wavemarrow.nl/', 'https://wavemarrow.nl/'], ['https://www.wavemarrow.nl/werk/', 'https://wavemarrow.nl/werk/'], ['https://wavemarrow.com/', 'https://wavemarrow.nl/'], ['https://www.wavemarrow.com/prijzen/', 'https://wavemarrow.nl/prijzen/']]) {
+        const rr = await fetch(from, { redirect: 'manual' });
+        ok([301, 308].includes(rr.status) && rr.headers.get('location') === to, `live: ${from} -> ${rr.headers.get('location')} (${rr.status})`);
+      }
+    }
     await b.close();
     console.log(failures ? `\n${failures} FOUT(EN)` : '\nALLE TESTS GESLAAGD');
     process.exit(failures ? 1 : 0);

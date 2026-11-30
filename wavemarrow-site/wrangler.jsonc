@@ -9,5 +9,9 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "wavemarrow", "database_id": "b01549b3-1b06-4146-aba2-3b4858816ef2" }
   ],
+  "send_email": [
+    { "name": "NOTIFY", "destination_address": "wavemarrow@outlook.com" }
+  ],
+  "vars": { "NOTIFY_TO": "wavemarrow@outlook.com" },
   "observability": { "enabled": true }
 }
