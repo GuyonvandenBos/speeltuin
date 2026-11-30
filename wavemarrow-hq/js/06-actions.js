@@ -558,6 +558,7 @@ function bindEvents() {
   document.addEventListener('click', ev => {
     const el = ev.target.closest('[data-act]');
     if (!el) return;
+    if (el.dataset.act === 'installApp') { ev.preventDefault(); requestInstall(); return; }
     const fn = actions[el.dataset.act];
     if (!fn) return;
     if (el.tagName === 'A' && !el.getAttribute('href')) ev.preventDefault();
@@ -606,7 +607,7 @@ async function boot() {
   bindEvents();
   ui.booted = true;
   onRoute();
-  await Promise.all([Store.init(), AI.init(), initDownloads()]);
+  await Promise.all([Store.init(), AI.init(), initDownloads(), initDesktop()]);
   if (Store.mode !== 'db') pruneLog();
   scheduleRender();
 }

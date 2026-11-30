@@ -72,7 +72,8 @@ function navHtml() {
 }
 function sideFootHtml() {
   const opslag = { db: 'Gedeeld opgeslagen in Claude', local: 'Opgeslagen in deze browser', memory: 'Niet opgeslagen (tijdelijk)' }[Store.mode];
-  return `<div class="status-chip"><span class="dot ${run.running || chat.streaming ? 'ai pulse' : AI.ok() ? 'on' : ''}"></span><span>${run.running ? 'Cofounder is aan het werk…' : esc(AI.label())}</span></div>
+  const inst = DesktopApp.state === 'available' ? `<button class="btn primary" data-act="installApp">${icon('download')}Installeer als app</button>` : '';
+  return `${inst}<div class="status-chip"><span class="dot ${run.running || chat.streaming ? 'ai pulse' : AI.ok() ? 'on' : ''}"></span><span>${run.running ? 'Cofounder is aan het werk…' : esc(AI.label())}</span></div>
     <div class="status-chip"><span class="dot ${Store.mode === 'memory' ? '' : 'on'}"></span><span>${esc(opslag)}${Store.readOnly ? ' · alleen lezen' : ''}</span></div>`;
 }
 
@@ -544,6 +545,12 @@ function instellingenHtml() {
         <label class="field">Model<input class="input" name="model" id="apiModelInput" value="${esc(lsGet(MODEL_LS) || 'claude-opus-5-5')}"></label>
         <div class="row full"><button class="btn primary" type="submit">Opslaan</button>${keySet ? '<button class="btn danger" type="button" data-act="removeKey">Sleutel verwijderen</button>' : ''}</div>
       </form>`}
+  </section>
+
+  <section class="panel"><div class="panel-head"><h2>App</h2><span class="pill ${DesktopApp.state === 'installed' ? 'ok' : ''}">${DesktopApp.state === 'installed' ? 'Geïnstalleerd' : DesktopApp.state === 'available' ? 'Te installeren' : 'Alleen in de desktopapp'}</span></div>
+    ${DesktopApp.state === 'available' ? `<p class="muted" style="margin-bottom:12px">Installeer Wavemarrow HQ als eigen app met een eigen venster en icoon. Je gegevens en Claude werken daar hetzelfde, en je houdt Claude los ernaast open.</p><button class="btn primary" data-act="installApp">${icon('download')}Installeer als app</button>`
+      : DesktopApp.state === 'installed' ? '<p class="muted">Wavemarrow HQ staat als app op deze computer. Open hem vanuit je programma\'s of Dock.</p>'
+      : '<p class="muted">Open deze pagina in de Claude-desktopapp (Mac of Windows) om Wavemarrow HQ als eigen app te installeren.</p>'}
   </section>
 
   <section class="panel"><div class="panel-head"><h2>Gegevens</h2><span class="small muted">${esc({ db: 'Gedeeld opgeslagen in Claude: iedereen met wie je deze pagina deelt als bewerker ziet dezelfde gegevens.', local: 'Opgeslagen in deze browser.', memory: 'Niet opgeslagen.' }[Store.mode])}</span></div>

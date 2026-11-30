@@ -331,6 +331,49 @@ async function initDownloads() {
     try { Downloads = await window.claude.use('downloads'); } catch { Downloads = null; }
   }
 }
+/* Desktop-app: installeren vanuit de Claude-desktopapp, met eigen icoon */
+const DesktopApp = { api: null, state: 'unavailable' };
+async function initDesktop() {
+  if (!(window.claude && typeof window.claude.use === 'function')) return;
+  let d = null;
+  try { d = await window.claude.use('desktop'); } catch { d = null; }
+  if (!d) return;
+  DesktopApp.api = d;
+  if (d.app && d.app.dock && typeof d.app.dock.setIcon === 'function') {
+    try { await d.app.dock.setIcon(drawAppIcon()); } catch (e) { console.error(e); }
+  }
+  if (d.install && typeof d.install.state === 'function') {
+    try { DesktopApp.state = await d.install.state(); } catch { DesktopApp.state = 'unavailable'; }
+  }
+  scheduleRender();
+}
+function drawAppIcon() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const r = 56;
+  g.fillStyle = '#2340E8';
+  g.beginPath();
+  g.moveTo(r, 8); g.arcTo(248, 8, 248, 248, r); g.arcTo(248, 248, 8, 248, r); g.arcTo(8, 248, 8, 8, r); g.arcTo(8, 8, 248, 8, r);
+  g.closePath(); g.fill();
+  g.fillStyle = '#FFFFFF';
+  g.font = '800 168px "Bricolage Grotesque", "Inter", system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText('w', 116, 178);
+  g.fillStyle = '#9FB0FF';
+  g.beginPath(); g.arc(196, 166, 16, 0, Math.PI * 2); g.fill();
+  return c.toDataURL('image/png');
+}
+function requestInstall() {
+  const d = DesktopApp.api;
+  if (!d || !d.install) return;
+  d.install.request().then(res => {
+    if (res === 'installed') { DesktopApp.state = 'installed'; toast('Wavemarrow HQ wordt geïnstalleerd als app.'); }
+    else if (res === 'failed') toast('Installeren is niet gelukt. Probeer het via het menu van de pagina: Install as app.', 'err');
+    scheduleRender();
+  }).catch(() => toast('Installeren kan alleen vanuit de Claude-desktopapp.', 'err'));
+}
+
 async function saveFile(filename, data) {
   if (Downloads) {
     try {
