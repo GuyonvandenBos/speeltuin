@@ -512,3 +512,7 @@ fieldset.field legend { font-weight: 600; font-size: 15px; padding: 0; margin-bo
   .offer-doc { border: 0; padding: 0; }
   .offer-state { background: none !important; border: 1px solid #999 !important; color: #000 !important; }
 }
+
+/* ---------- Landingspagina's: drie kaarten op een rij ---------- */
+.services.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 920px) { .services.three { grid-template-columns: minmax(0, 1fr); } }

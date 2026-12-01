@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 const SHOTS = process.env.SHOTS || '';
-const PAGES = ['/', '/werk/', '/prijzen/', '/contact/', '/contact/bedankt/', '/privacy/', '/bestaat-niet'];
+const PAGES = ['/', '/werk/', '/prijzen/', '/website-laten-maken-vlissingen/', '/website-voor-kappers-en-salons/', '/website-voor-klus-en-schildersbedrijven/', '/contact/', '/contact/bedankt/', '/voorwaarden/', '/privacy/', '/bestaat-niet'];
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!cond) failures++; };
 

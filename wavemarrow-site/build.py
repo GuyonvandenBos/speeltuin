@@ -22,6 +22,8 @@ SITE = 'https://wavemarrow.nl'
 SITEKEY = '1x00000000000000000000AA' if os.environ.get('LOKAAL') else os.environ.get('TURNSTILE_SITEKEY', '0x4AAAAAAGaBJu9Cr1Q_EWHS')
 EMAIL = 'guyon@wavemarrow.nl'
 UPDATED = '1 december 2026'
+INDEXNOW_KEY = '4ed98bba08dbc908fa29ff6a3a2998dd'  # openbare sleutel voor IndexNow (Bing e.a.), staat ook als /<sleutel>.txt op de site
+LASTMOD = '2026-12-01'
 
 # ---------------------------------------------------------------- iconen
 ICONS = {
@@ -39,6 +41,12 @@ ICONS = {
     'tag': '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     'ext': '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'chat': '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    'pin': '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    'calendar': '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    'list': '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    'phone': '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    'image': '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
 }
 
 
@@ -168,7 +176,7 @@ def footer():
 </div>
 <div>
 <h4>Diensten</h4>
-<ul><li><a href="/#diensten">Websites</a></li><li><a href="/#diensten">Web-apps</a></li><li><a href="/#diensten">App- en UI-design</a></li><li><a href="/prijzen/#onderhoud">Onderhoud en hosting</a></li></ul>
+<ul><li><a href="/#diensten">Websites en web-apps</a></li><li><a href="/website-laten-maken-vlissingen/">Website laten maken in Vlissingen</a></li><li><a href="/website-voor-kappers-en-salons/">Websites voor kappers en salons</a></li><li><a href="/website-voor-klus-en-schildersbedrijven/">Websites voor klus- en schildersbedrijven</a></li><li><a href="/prijzen/#onderhoud">Onderhoud en hosting</a></li></ul>
 </div>
 <div>
 <h4>Contact</h4>
@@ -217,7 +225,13 @@ def home():
         'logo': SITE + '/icon-512.png',
         'description': 'Web- en app-designer: websites, web-apps en app-design voor ondernemers.',
         'founder': {'@type': 'Person', 'name': 'Guyon van den Bos'},
-        'areaServed': {'@type': 'Country', 'name': 'Nederland'},
+        'areaServed': [{'@type': 'City', 'name': c} for c in ['Vlissingen', 'Middelburg', 'Veere']]
+                      + [{'@type': 'AdministrativeArea', 'name': 'Walcheren'}, {'@type': 'State', 'name': 'Zeeland'}, {'@type': 'Country', 'name': 'Nederland'}],
+        'makesOffer': [
+            {'@type': 'Offer', 'name': 'Website Start (vaste template)', 'price': '495', 'priceCurrency': 'EUR', 'url': SITE + '/prijzen/'},
+            {'@type': 'Offer', 'name': 'Website Groei (vaste template)', 'price': '995', 'priceCurrency': 'EUR', 'url': SITE + '/prijzen/'},
+            {'@type': 'Offer', 'name': 'Website met eigen ontwerp', 'priceSpecification': {'@type': 'PriceSpecification', 'minPrice': '1750', 'priceCurrency': 'EUR'}, 'url': SITE + '/prijzen/'},
+        ],
         'priceRange': '€€',
         'knowsLanguage': ['nl', 'en'],
     }
@@ -376,8 +390,8 @@ def home():
 </section>
 
 {cta()}'''
-    return page('/', 'Wavemarrow · Web- en app-designer voor ondernemers',
-                'Guyon van den Bos ontwerpt en bouwt snelle, verzorgde websites en web-apps voor ondernemers. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
+    return page('/', 'Wavemarrow · Web- en app-designer voor ondernemers in Zeeland',
+                'Guyon van den Bos ontwerpt en bouwt snelle, verzorgde websites en web-apps voor ondernemers in Vlissingen, Middelburg en heel Zeeland. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
                 body, ld)
 
 
@@ -392,6 +406,12 @@ def werk():
                 f'<dl class="facts">{f}</dl>{n}{"<div class=" + chr(34) + "btn-row" + chr(34) + ">" + l + "</div>" if l else ""}</div></article>')
 
     projects = [
+        project('wavemarrow', True,
+                browser('wavemarrow', 'De homepage van wavemarrow.nl', 'wavemarrow.nl') + phone('wavemarrow-m', 'Een offerte met online akkoord op de telefoon'),
+                'Website en web-app', 'Wavemarrow.nl',
+                'Deze website. Ontworpen in een eigen stijl met limegroen en een golfmotief, en gebouwd zonder zware frameworks, zodat hij snel laadt. Achter de schermen draait een Cloudflare Worker: het contactformulier is beschermd tegen spam en zet aanvragen direct in Wavemarrow HQ, en klanten geven online akkoord op hun offerte via een persoonlijke link.',
+                [('Rol', 'Idee, ontwerp en bouw'), ('Status', 'Live'), ('Techniek', 'Cloudflare Workers, D1, Turnstile')],
+                [], 'De offerte op de telefoon is een voorbeeld.'),
         project('vertigo', False,
                 browser('vertigo', 'Homepage van het ontwerp voor Kapsalon Vertigo', 'kapsalon-vertigo') + phone('vertigo-m', 'Het ontwerp voor Kapsalon Vertigo op de telefoon'),
                 'Website', 'Kapsalon Vertigo',
@@ -438,7 +458,7 @@ def werk():
 </section>
 {cta('Zal ik ook iets voor jou maken?')}'''
     return page('/werk/', 'Eerder werk · Wavemarrow',
-                'Websites, web-apps en VR-projecten ontworpen en gebouwd door Guyon van den Bos: Kapsalon Vertigo, EZsnacks, Wavemarrow HQ, Lightstrings en instrumenten in VR.',
+                'Websites, web-apps en VR-projecten ontworpen en gebouwd door Guyon van den Bos: wavemarrow.nl, Kapsalon Vertigo, EZsnacks, Wavemarrow HQ, Lightstrings en instrumenten in VR.',
                 body)
 
 
@@ -720,6 +740,149 @@ def privacy():
                 'Hoe Wavemarrow omgaat met je persoonsgegevens: welke gegevens, waarvoor, hoe lang en wat je rechten zijn.', body)
 
 
+# ---------------------------------------------------------------- landingspagina's (vindbaarheid)
+WERKGEBIED = ['Vlissingen', 'Oost- en West-Souburg', 'Middelburg', 'Arnemuiden', 'Koudekerke', 'Zoutelande', 'Westkapelle', 'Domburg', 'Veere', 'Serooskerke']
+
+
+def faq_ld(faq):
+    data = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'<[^>]+>', '', a)}} for q, a in faq]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n'
+
+
+def crumbs_ld(path, name):
+    data = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
+        {'@type': 'ListItem', 'position': 2, 'name': name, 'item': SITE + path}]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n'
+
+
+def landing(path, title, desc, eyebrow, h1, lead, why_title, why, example, offer_title, offer_text, faq, extra_html='', crumb=''):
+    cards = ''.join(f'<article class="service reveal"><span class="icon-tile">{icon(ic)}</span><h3>{t}</h3><p>{x}</p></article>' for ic, t, x in why)
+    faq_html = ''.join(f'<details><summary>{q}</summary><div class="answer"><p>{a}</p></div></details>' for q, a in faq)
+    ex = ''
+    if example:
+        media, badge, etitle, etext, link = example
+        btn = f'<div class="btn-row"><a class="btn btn-line" href="{link[1]}">{link[0]} {icon("arrow")}</a></div>' if link else ''
+        ex = f'''<section class="section tint" aria-labelledby="ex-title">
+<div class="wrap">
+<article class="project" aria-labelledby="ex-title"><div class="project-media reveal">{media}</div>
+<div class="project-body"><span class="badge">{badge}</span><h2 id="ex-title">{etitle}</h2><p>{etext}</p>{btn}</div></article>
+</div>
+</section>'''
+    body = f'''<section class="page-hero" aria-labelledby="page-title">
+<div class="wrap">
+<span class="eyebrow">{eyebrow}</span>
+<h1 id="page-title">{h1}</h1>
+<p class="lead">{lead}</p>
+<div class="btn-row" style="margin-top:28px"><a class="btn btn-ink" href="/contact/">Vraag een gratis voorbeeld aan {icon('arrow')}</a><a class="btn btn-line" href="/prijzen/">Bekijk de prijzen</a></div>
+</div>
+</section>
+<section class="section" aria-labelledby="why-title">
+<div class="wrap">
+<div class="section-head"><div><h2 id="why-title">{why_title}</h2></div></div>
+<div class="services three">{cards}</div>
+</div>
+</section>
+{ex}
+<section class="section" aria-labelledby="offer-title">
+<div class="wrap about">
+<div>
+<span class="eyebrow">Wat het kost</span>
+<h2 id="offer-title" style="margin-top:14px">{offer_title}</h2>
+<p class="lead" style="margin-top:20px">{offer_text}</p>
+<div class="btn-row" style="margin-top:24px"><a class="btn btn-ink" href="/prijzen/">Alle pakketten en de calculator {icon('arrow')}</a></div>
+</div>
+<div>
+{checks(['Start: one-page website, € 495', 'Groei: tot 5 pagina\'s met boekingskoppeling, € 995', 'Eigen ontwerp: volledig op maat, vanaf € 1.750', 'Onderhoud en hosting: vanaf € 29 per maand', 'Altijd eerst een gratis voorbeeld', 'Alle prijzen excl. btw'])}
+{extra_html}
+</div>
+</div>
+</section>
+<section class="section tint" aria-labelledby="lfaq-title">
+<div class="wrap">
+<div class="section-head"><div><span class="eyebrow">Veelgestelde vragen</span><h2 id="lfaq-title">Goed om te weten</h2></div></div>
+<div class="faq">{faq_html}</div>
+</div>
+</section>
+{cta()}'''
+    return page(path, title, desc, body, faq_ld(faq) + crumbs_ld(path, crumb or h1))
+
+
+def lokaal():
+    gebied = ', '.join(WERKGEBIED[:-1]) + ' en ' + WERKGEBIED[-1]
+    return landing(
+        '/website-laten-maken-vlissingen/',
+        'Website laten maken in Vlissingen · Wavemarrow',
+        'Een website laten maken in Vlissingen, Middelburg of elders op Walcheren? Wavemarrow ontwerpt en bouwt snelle websites voor lokale ondernemers, vanaf € 495. Eerst een gratis voorbeeld.',
+        'Vlissingen en Walcheren', 'Een website laten maken in Vlissingen',
+        'Voor ondernemers in Vlissingen, Middelburg en de rest van Walcheren. Persoonlijk, snel en voor een vaste prijs. Je spreekt mij direct, en we kunnen gewoon afspreken in de buurt.',
+        'Waarom een webdesigner uit de buurt',
+        [('chat', 'Persoonlijk contact', 'Je spreekt mij, geen accountmanager of callcenter. Liever face-to-face? Dan spreken we af bij jou in de zaak of ergens op Walcheren.'),
+         ('pin', 'Lokaal vindbaar', 'Klanten zoeken op "kapper Vlissingen" of "schilder Middelburg". Ik richt je site en je Google Bedrijfsprofiel daarop in, zodat je in die zoekresultaten opduikt.'),
+         ('bolt', 'Snel online', 'Met een vast pakket staat je site meestal binnen een week live. Eerst zie je een gratis voorbeeld, zodat je weet waar je aan begint.')],
+        (browser('vertigo', 'Het ontwerp voor Kapsalon Vertigo in Vlissingen', 'kapsalon-vertigo') + phone('ezsnacks-m', 'EZsnacks op de telefoon'),
+         'Gemaakt in de buurt', 'Voor Vlissingen en Middelburg',
+         'Voor Kapsalon Vertigo in de Scheldestraat ontwierp ik een site waar je bij elke prijs direct een afspraak boekt. En met EZsnacks zie je in één oogopslag welke snackbars in Vlissingen en Middelburg nu open zijn.',
+         ('Bekijk al mijn werk', '/werk/')),
+        'Een vaste prijs, vooraf duidelijk',
+        'Een website laten maken hoeft niet duur te zijn. Je kiest een vaste template of een eigen ontwerp, en je weet vooraf precies wat het kost.',
+        [('Wat kost een website laten maken in Vlissingen?', 'Een one-page website met een vaste template kost € 495, een site tot 5 pagina\'s met boekingskoppeling € 995, en een volledig eigen ontwerp vanaf € 1.750 (alle prijzen excl. btw). Met de <a href="/prijzen/#calculator">calculator</a> reken je je eigen prijs uit.'),
+         ('In welke plaatsen werk je?', f'In heel Walcheren: {gebied}. Daarbuiten werk ik ook graag, dan doen we het overleg online of telefonisch.'),
+         ('Hoe snel staat mijn website online?', 'Met het pakket Start meestal binnen een week, met Groei binnen twee weken. Een eigen ontwerp plannen we samen, afhankelijk van de omvang.'),
+         ('Word ik dan beter gevonden in Google?', 'Ik bouw elke site snel, mobielvriendelijk en met de juiste titels en beschrijvingen per pagina. Bij Groei en Eigen ontwerp richt ik ook je Google Bedrijfsprofiel in, zodat je verschijnt als iemand in de buurt zoekt. Een plek bovenaan kan niemand garanderen, maar met deze basis maak je een goede kans.'),
+         ('Kunnen we ook gewoon afspreken?', 'Zeker. Ik kom graag langs om je bedrijf te leren kennen, of we drinken ergens in de buurt een kop koffie. Online kan natuurlijk ook.'),
+         ('Ik heb al een website. Kun je die vernieuwen?', 'Ja. Ik bekijk eerst wat er goed gaat en wat beter kan, en maak dan een voorstel. Je domeinnaam en e-mailadressen houd je gewoon.')],
+        crumb='Website laten maken in Vlissingen')
+
+
+def kappers():
+    return landing(
+        '/website-voor-kappers-en-salons/',
+        'Website voor je kapsalon, nagelstudio of salon · Wavemarrow',
+        'Een website voor je kapsalon, barbershop, nagelstudio of beautysalon. Met je prijslijst, online boeken via je eigen boekingssysteem en een belknop op de telefoon. Vanaf € 495.',
+        'Kappers, barbiers en salons', 'Een website voor je kapsalon of salon',
+        'Een site waar klanten je prijzen zien en meteen een afspraak maken. Met het boekingssysteem dat je al gebruikt, zoals Salonized, Treatwell of Fresha, gewoon erin.',
+        'Wat een salonsite moet kunnen',
+        [('calendar', 'Direct boeken', 'Bij elke behandeling een knop naar je boekingssysteem. Klanten boeken \'s avonds op de bank, jij hoeft niet op te nemen.'),
+         ('list', 'Je prijslijst, overzichtelijk', 'Alle behandelingen met prijzen, netjes per categorie. Geen vragen meer over wat een kleuring kost.'),
+         ('phone', 'Gemaakt voor de telefoon', 'Een vaste balk onderin met bellen, WhatsApp en afspraak maken, want de meeste klanten bekijken je site op hun telefoon.')],
+        (browser('vertigo', 'Het ontwerp voor Kapsalon Vertigo', 'kapsalon-vertigo') + phone('vertigo-m', 'Het ontwerp voor Kapsalon Vertigo op de telefoon'),
+         'Voorbeeld', 'Kapsalon Vertigo',
+         'Een ontwerp voor een kapsalon in Vlissingen: warm en persoonlijk, met de volledige prijslijst per behandeling, online boeken bij elke prijs en een vaste belbalk op de telefoon.',
+         ('Bekijk het project', '/werk/#vertigo')),
+        'Voor elke salon een passend pakket',
+        'Voor een kleine salon of thuisstudio is Start vaak genoeg. Wil je je behandelingen per pagina uitleggen en je boekingssysteem gekoppeld hebben, dan past Groei.',
+        [('Ik sta al op Fresha of Treatwell. Heb ik dan nog een website nodig?', 'Een boekingsplatform is handig, maar daar sta je tussen andere salons. Met een eigen site vinden klanten jou onder je eigen naam, zie je er professioneler uit en houd je de regie. Je boekingsknop blijft gewoon werken.'),
+         ('Kun je mijn boekingssysteem koppelen?', 'Ja, de meeste systemen hebben een eigen boekingslink of widget. Die zet ik bij je behandelingen en in de knoppen op je site.'),
+         ('Wat kost een website voor een salon?', 'Start kost € 495 en Groei € 995 (excl. btw). Een volledig eigen ontwerp kan vanaf € 1.750. Onderhoud en hosting zijn vanaf € 29 per maand.'),
+         ('Kan ik zelf mijn prijzen aanpassen?', 'Stuur een berichtje en ik pas het aan. Met onderhoud zitten kleine wijzigingen tot 30 minuten per maand bij de prijs in.'),
+         ('Kun je ook foto\'s van mijn werk laten zien?', 'Ja, met een galerij of je Instagram-foto\'s. Zo zien nieuwe klanten meteen wat je kunt.')],
+        crumb='Websites voor kappers en salons')
+
+
+def vakmensen():
+    return landing(
+        '/website-voor-klus-en-schildersbedrijven/',
+        'Website voor je klus- of schildersbedrijf · Wavemarrow',
+        'Een website voor je klusbedrijf, schildersbedrijf of aannemersbedrijf. Laat je werk zien met projectfoto\'s en krijg offerteaanvragen direct in je mail. Vanaf € 495.',
+        'Klusbedrijven, schilders en aannemers', 'Een website voor je klus- of schildersbedrijf',
+        'Laat zien wat je maakt, en krijg aanvragen rechtstreeks in je mail in plaats van via een platform waar je per klus betaalt.',
+        'Wat een vakmanssite moet kunnen',
+        [('image', 'Je werk laat zich zien', 'Projectfoto\'s, het liefst voor en na. Niets overtuigt een klant zo snel als werk dat je al eerder hebt gedaan.'),
+         ('mail', 'Aanvragen direct bij jou', 'Een offerteformulier dat vraagt wat jij wilt weten, zoals de klus, de plaats en foto\'s. De aanvraag komt meteen in je mail.'),
+         ('pin', 'Gevonden in je regio', 'Je diensten en werkgebied duidelijk op je site en in Google, zodat je opduikt als iemand zoekt op "schilder Vlissingen".')],
+        None,
+        'Een vaste prijs, zonder verrassingen',
+        'Voor de meeste vakmensen is Groei de beste keuze: een pagina per dienst, een projectenpagina en een offerteformulier. Wil je klein beginnen, dan kan het ook met Start.',
+        [('Ik krijg al klussen via Werkspot. Waarom een eigen site?', 'Op een platform betaal je vaak per aanvraag en sta je naast je concurrenten. Met een eigen site komen klanten rechtstreeks bij jou en betaal je niets per aanvraag.'),
+         ('Wat kost een website voor een klusbedrijf?', 'Start kost € 495 en Groei € 995 (excl. btw). Een volledig eigen ontwerp kan vanaf € 1.750. Onderhoud en hosting zijn vanaf € 29 per maand.'),
+         ('Kan ik zelf nieuwe projectfoto\'s toevoegen?', 'Stuur ze me, dan zet ik ze erop. Met onderhoud zit dat bij kleine wijzigingen in. Wil je het echt zelf doen, dan kan ik een eenvoudige beheeromgeving bouwen; dat bespreken we vooraf.'),
+         ('Ik heb geen tijd om teksten te schrijven.', 'Geen probleem. Ik kan de teksten voor je schrijven op basis van een kort gesprek. Dat kost € 60 per pagina.'),
+         ('Werk je ook buiten Vlissingen?', 'Ja, in heel Walcheren en daarbuiten. Overleg kan bij je langs, telefonisch of online.')],
+        crumb='Websites voor klus- en schildersbedrijven')
+
+
 def voorwaarden():
     art = [
         ('1. Wie, wat en wanneer', [
@@ -734,7 +897,7 @@ def voorwaarden():
         ('3. Uitvoering en planning', [
             'Ik voer de opdracht zo goed mogelijk uit, met de zorg die je van een vakman mag verwachten. Genoemde termijnen zijn een richtlijn en geen fatale termijn.',
             "Jij zorgt op tijd voor wat ik nodig heb, zoals teksten, foto's, logo's en toegang tot bijvoorbeeld je domein of boekingssysteem. Komt dat later, dan schuift de planning mee.",
-            'Bij elk project horen twee feedbackrondes op het ontwerp. Extra rondes of wijzigingen buiten de offerte spreek ik vooraf met je af, tegen een vaste prijs of mijn uurtarief.',
+            'Hoeveel feedbackrondes er bij je project horen, staat in het pakket of de offerte. Extra rondes of wijzigingen buiten de offerte spreek ik vooraf met je af, tegen een vaste prijs of mijn uurtarief.',
         ]),
         ('4. Oplevering', [
             'Na de laatste feedbackronde zet ik de website live. Heb je binnen 14 dagen na oplevering geen fouten gemeld, dan geldt de site als geaccepteerd.',
@@ -837,15 +1000,19 @@ def main():
         'contact/bedankt/index.html': bedankt(),
         'privacy/index.html': privacy(),
         'voorwaarden/index.html': voorwaarden(),
+        'website-laten-maken-vlissingen/index.html': lokaal(),
+        'website-voor-kappers-en-salons/index.html': kappers(),
+        'website-voor-klus-en-schildersbedrijven/index.html': vakmensen(),
         '_tpl/akkoord.html': akkoord_template(),
         '404.html': notfound(),
     }
     for rel, content in pages.items():
         assert '{' not in re.sub(r'<script type="application/ld\+json">.*?</script>', '', content, flags=re.S).replace('{{', ''), rel
         write(rel, content)
-    urls = ['/', '/werk/', '/prijzen/', '/contact/', '/privacy/', '/voorwaarden/']
+    urls = ['/', '/werk/', '/prijzen/', '/website-laten-maken-vlissingen/', '/website-voor-kappers-en-salons/', '/website-voor-klus-en-schildersbedrijven/', '/contact/', '/voorwaarden/', '/privacy/']
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-          + ''.join(f'  <url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+          + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{LASTMOD}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+    write(f'{INDEXNOW_KEY}.txt', INDEXNOW_KEY)
     write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n')
     write('site.webmanifest', json.dumps({
         'name': 'Wavemarrow', 'short_name': 'Wavemarrow', 'start_url': '/', 'display': 'standalone',
