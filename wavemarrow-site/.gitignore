@@ -3,3 +3,4 @@ dist/
 .wrangler/
 node_modules/
 worker/files.gen.js
+__pycache__/
