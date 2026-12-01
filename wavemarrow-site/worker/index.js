@@ -9,12 +9,13 @@
  * - GET /akkoord/<token>: een offerte die de klant online kan accepteren (gemaakt in HQ).
  *   POST /api/akkoord: legt het akkoord vast (naam, tijd, versleuteld IP) en stuurt een mail.
  *
- * Geheimen (secrets): TURNSTILE_SECRET, IP_SALT.
+ * Geheimen (secrets): TURNSTILE_SECRET, IP_SALT, KVK en BTW_ID (bedrijfsgegevens, ingevuld in de HTML op __WM_KVK__ / __WM_BTW__).
  * Optioneel: NOTIFY (send_email-binding) + NOTIFY_TO voor een mailtje bij elke aanvraag.
  */
 import { EmailMessage } from 'cloudflare:email';
 import { FILES } from './files.gen.js';
 
+let LEGAL_ENV = {}; // geheimen KVK/BTW_ID voor fillLegal in sjablonen
 const CANONICAL = 'wavemarrow.nl';
 const CANONICAL_EN = 'wavemarrow.com';
 const REDIRECT_HOSTS = { 'www.wavemarrow.nl': CANONICAL, 'www.wavemarrow.com': CANONICAL_EN };
@@ -28,6 +29,7 @@ const RATE_LIMIT_PER_HOUR = 5;
 
 export default {
   async fetch(request, env, ctx) {
+    LEGAL_ENV = env;
     const url = new URL(request.url);
 
     if (REDIRECT_HOSTS[url.hostname]) {
@@ -56,7 +58,7 @@ export default {
       else if (en && url.pathname.startsWith('/accept/')) res = await handleAkkoordPage(request, env, url, true);
       else if (url.pathname === '/api/health') res = json({ ok: true });
       else if (url.pathname.startsWith('/api/')) res = json({ ok: false, error: 'Niet gevonden.' }, 404);
-      else res = serveStatic(request, url, en);
+      else res = await serveStatic(request, url, en, env);
     } catch (err) {
       console.error('Onverwachte fout', err && err.stack ? err.stack : err);
       res = url.pathname.startsWith('/api/')
@@ -82,7 +84,18 @@ function fileBody(path) {
   return decoded.get(path);
 }
 
-function serveStatic(request, url, en = false) {
+/* Bedrijfsgegevens uit de Cloudflare-geheimen in de HTML zetten (staan bewust niet in de code). */
+function fillLegal(text, env) {
+  if (typeof text !== 'string' || !text.includes('__WM_')) return text;
+  return text.replace(/__WM_KVK__/g, escapeHtml((env && env.KVK) || '')).replace(/__WM_BTW__/g, escapeHtml((env && env.BTW_ID) || ''));
+}
+let legalTag = null;
+async function legalEtag(env) {
+  if (legalTag === null) legalTag = (await sha256Hex(`${(env && env.KVK) || ''}|${(env && env.BTW_ID) || ''}`)).slice(0, 8);
+  return legalTag;
+}
+
+function serveStatic(request, url, en = false, env = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Methode niet toegestaan.', { status: 405, headers: { allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' } });
   }
@@ -104,13 +117,18 @@ function serveStatic(request, url, en = false) {
   const status = key ? 200 : 404;
   if (!key) key = P + '/404.html';
   const f = FILES[key];
-  const headers = new Headers({ 'content-type': f.type, etag: f.etag });
+  const isHtml = f.type.startsWith('text/html');
+  return (isHtml ? legalEtag(env) : Promise.resolve('')).then(tag => {
+  const etag = tag ? f.etag.slice(0, -1) + '-' + tag + '"' : f.etag;
+  const headers = new Headers({ 'content-type': f.type, etag });
   if (f.type.startsWith('text/html')) headers.set('cache-control', 'public, max-age=0, must-revalidate');
   if (status === 200) {
     const inm = request.headers.get('if-none-match');
-    if (inm && inm.split(',').map(x => x.trim()).includes(f.etag)) return new Response(null, { status: 304, headers });
+    if (inm && inm.split(',').map(x => x.trim()).includes(etag)) return new Response(null, { status: 304, headers });
   }
-  return new Response(request.method === 'HEAD' ? null : fileBody(key), { status, headers });
+  const body = isHtml ? fillLegal(fileBody(key), env) : fileBody(key);
+  return new Response(request.method === 'HEAD' ? null : body, { status, headers });
+  });
 }
 
 /* ------------------------------------------------------------------ headers */
@@ -407,7 +425,7 @@ async function loadOfferte(env, token) {
 
 function akkoordTemplate(content, status = 200, en = false) {
   const tpl = FILES[en ? '/en/_tpl/accept.html' : '/_tpl/akkoord.html'];
-  const page = tpl.text.replace('<!--AKKOORD-->', content);
+  const page = fillLegal(tpl.text, LEGAL_ENV).replace('<!--AKKOORD-->', content);
   return new Response(page, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 

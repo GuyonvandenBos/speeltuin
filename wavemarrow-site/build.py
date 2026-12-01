@@ -27,9 +27,11 @@ EN_NL = {v: k for k, v in NL_EN.items()}
 # Turnstile: de echte sleutel voor productie, de testsleutel (slaagt altijd) voor lokaal testen met LOKAAL=1.
 SITEKEY = '1x00000000000000000000AA' if os.environ.get('LOKAAL') else os.environ.get('TURNSTILE_SITEKEY', '0x4AAAAAAGaBJu9Cr1Q_EWHS')
 EMAIL = 'guyon@wavemarrow.nl'
-# Wettelijk verplichte bedrijfsgegevens. Alleen klein in de footer, de voorwaarden en de privacyverklaring; leeg = niet tonen.
-KVK = ''
-BTW_ID = ''
+# Wettelijk verplichte bedrijfsgegevens. Alleen klein in de footer, de voorwaarden en de privacyverklaring.
+# De echte nummers staan NIET in deze (openbare) code: de Worker vult deze plaatshouders in vanuit de
+# versleutelde Cloudflare-geheimen KVK en BTW_ID (wrangler secret put KVK / BTW_ID).
+KVK = '__WM_KVK__'
+BTW_ID = '__WM_BTW__'
 
 
 def legal_ids(lang='nl', sep=' &middot; '):
