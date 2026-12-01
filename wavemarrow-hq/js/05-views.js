@@ -512,6 +512,8 @@ function instellingenHtml() {
       ${f('domein', 'Domein', 'text', 'placeholder="bijv. wavemarrow.nl" maxlength="80"')}
       ${f('kvk', 'KVK-nummer', 'text', 'maxlength="12"')}
       ${f('werkgebied', 'Werkgebied', 'text', 'placeholder="bijv. Middelburg en omstreken" maxlength="80"')}
+      ${f('adres', 'Zakelijk adres (voor offertes)', 'text', 'placeholder="Straat 1, 4381 AB Vlissingen" maxlength="120"')}
+      ${f('btwnummer', 'Btw-nummer (btw-id)', 'text', 'placeholder="NL000099998B57" maxlength="20"')}
       <label class="field">Btw<select class="input" name="btwStatus" id="pf_btwStatus"><option value="excl" ${dv('btwStatus', p.btwStatus) === 'excl' ? 'selected' : ''}>Prijzen excl. 21% btw</option><option value="kor" ${dv('btwStatus', p.btwStatus) === 'kor' ? 'selected' : ''}>Kleineondernemersregeling (geen btw)</option></select></label>
       <label class="field full">Propositie (wat je doet en voor wie)<textarea class="input" name="propositie" id="pf_propositie" maxlength="600">${esc(dv('propositie', p.propositie))}</textarea></label>
       <label class="field full">Doelgroep<textarea class="input" name="doelgroep" id="pf_doelgroep" style="min-height:60px" maxlength="400">${esc(dv('doelgroep', p.doelgroep))}</textarea></label>

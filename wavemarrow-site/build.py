@@ -21,7 +21,7 @@ SITE = 'https://wavemarrow.nl'
 # Turnstile: de echte sleutel voor productie, de testsleutel (slaagt altijd) voor lokaal testen met LOKAAL=1.
 SITEKEY = '1x00000000000000000000AA' if os.environ.get('LOKAAL') else os.environ.get('TURNSTILE_SITEKEY', '0x4AAAAAAGaBJu9Cr1Q_EWHS')
 EMAIL = 'guyon@wavemarrow.nl'
-UPDATED = '30 november 2026'
+UPDATED = '1 december 2026'
 
 # ---------------------------------------------------------------- iconen
 ICONS = {
@@ -177,7 +177,7 @@ def footer():
 </div>
 <div class="footer-bottom">
 <span>&copy; <span data-year>2026</span> Wavemarrow &middot; Guyon van den Bos</span>
-<a href="/privacy/">Privacyverklaring</a>
+<span><a href="/voorwaarden/">Algemene voorwaarden</a> &middot; <a href="/privacy/">Privacyverklaring</a></span>
 </div>
 </div>
 </footer>
@@ -720,6 +720,82 @@ def privacy():
                 'Hoe Wavemarrow omgaat met je persoonsgegevens: welke gegevens, waarvoor, hoe lang en wat je rechten zijn.', body)
 
 
+def voorwaarden():
+    art = [
+        ('1. Wie, wat en wanneer', [
+            'Deze voorwaarden gelden voor alle offertes, opdrachten en diensten van Wavemarrow, het bedrijf van Guyon van den Bos ("ik"). "Jij" is de klant die mij een opdracht geeft.',
+            'Afspraken die afwijken van deze voorwaarden gelden alleen als we ze schriftelijk of per e-mail hebben vastgelegd. Algemene voorwaarden van de klant gelden niet.',
+        ]),
+        ('2. Offertes en totstandkoming', [
+            'Een offerte is vrijblijvend en geldig tot de datum die erop staat. Staat er geen datum, dan is hij 30 dagen geldig.',
+            'De opdracht komt tot stand zodra je akkoord geeft: online via de akkoordknop op de offertepagina, per e-mail of met je handtekening. Je naam en het tijdstip van je online akkoord gelden als bewijs.',
+            'Prijzen zijn in euro en exclusief btw, tenzij anders vermeld.',
+        ]),
+        ('3. Uitvoering en planning', [
+            'Ik voer de opdracht zo goed mogelijk uit, met de zorg die je van een vakman mag verwachten. Genoemde termijnen zijn een richtlijn en geen fatale termijn.',
+            "Jij zorgt op tijd voor wat ik nodig heb, zoals teksten, foto's, logo's en toegang tot bijvoorbeeld je domein of boekingssysteem. Komt dat later, dan schuift de planning mee.",
+            'Bij elk project horen twee feedbackrondes op het ontwerp. Extra rondes of wijzigingen buiten de offerte spreek ik vooraf met je af, tegen een vaste prijs of mijn uurtarief.',
+        ]),
+        ('4. Oplevering', [
+            'Na de laatste feedbackronde zet ik de website live. Heb je binnen 14 dagen na oplevering geen fouten gemeld, dan geldt de site als geaccepteerd.',
+            'Fouten die ik heb gemaakt en die je binnen die 14 dagen meldt, los ik kosteloos op.',
+        ]),
+        ('5. Betaling', [
+            'Je betaalt 50% bij akkoord en 50% bij oplevering, tenzij in de offerte anders staat. De betaaltermijn is 14 dagen na de factuurdatum.',
+            'Onderhoud en hosting factureer ik per maand vooraf. Ze zijn maandelijks opzegbaar, met ingang van de volgende maand.',
+            'Betaal je niet op tijd, dan stuur ik eerst een herinnering. Blijft betaling daarna uit, dan mag ik het werk en de hosting opschorten tot er betaald is, en kan ik de wettelijke rente en incassokosten in rekening brengen.',
+        ]),
+        ('6. Eigendom en gebruik', [
+            'Na volledige betaling mag je de website en het ontwerp onbeperkt gebruiken voor je eigen bedrijf, en draag ik de rechten op het maatwerk dat ik speciaal voor jou heb gemaakt aan je over.',
+            'Templates, codebibliotheken, lettertypes en afbeeldingen van derden vallen onder hun eigen licenties. Die rechten blijven bij de makers; jij krijgt het gebruiksrecht.',
+            'Ik mag het project tonen in mijn portfolio, tenzij je liever niet hebt dat ik dat doe.',
+        ]),
+        ('7. Jouw content', [
+            "Je bent zelf verantwoordelijk voor de teksten, foto's en andere materialen die je aanlevert, en ervoor dat je ze mag gebruiken. Je vrijwaart mij tegen claims van anderen daarover.",
+        ]),
+        ('8. Hosting en onderhoud', [
+            'Bij onderhoud en hosting zorg ik dat je site online, veilig en up-to-date blijft, met dagelijkse back-ups en kleine wijzigingen tot 30 minuten per maand. Grotere wijzigingen spreek ik vooraf met je af.',
+            'Ik streef naar een site die altijd bereikbaar is, maar ik kan geen ononderbroken werking garanderen, omdat ik afhankelijk ben van hostingpartijen zoals Cloudflare.',
+        ]),
+        ('9. Aansprakelijkheid', [
+            'Mijn aansprakelijkheid is beperkt tot het bedrag dat je voor de opdracht hebt betaald, met als maximum wat ik je in de laatste 12 maanden heb gefactureerd. Ik ben niet aansprakelijk voor indirecte schade, zoals gemiste omzet.',
+            'Deze beperking geldt niet bij opzet of grove nalatigheid.',
+        ]),
+        ('10. Privacy', [
+            'Als ik voor jou persoonsgegevens verwerk, bijvoorbeeld van bezoekers die een formulier op je site invullen, doe ik dat alleen in jouw opdracht en volgens de AVG. Hoe ik met je eigen gegevens omga, staat in de <a href="/privacy/">privacyverklaring</a>.',
+        ]),
+        ('11. Tussentijds stoppen en bedenktijd', [
+            'Stop je een opdracht tussentijds, dan betaal je het werk dat ik al heb gedaan en de kosten die ik al heb gemaakt.',
+            'Ben je consument (geen bedrijf) en geef je online akkoord, dan heb je 14 dagen bedenktijd. Vraag je mij in die periode al te beginnen, dan betaal je bij herroeping het deel dat ik al heb uitgevoerd.',
+        ]),
+        ('12. Recht en geschillen', [
+            'Op alle afspraken is Nederlands recht van toepassing. Komen we er samen niet uit, dan legt de bevoegde rechter in het arrondissement Zeeland-West-Brabant het geschil voor.',
+        ]),
+    ]
+    blocks = ''.join(f'<h2>{t}</h2>' + ''.join(f'<p>{x}</p>' for x in ps) for t, ps in art)
+    body = f'''<section class="page-hero" aria-labelledby="page-title">
+<div class="wrap">
+<span class="eyebrow">Afspraken</span>
+<h1 id="page-title">Algemene voorwaarden</h1>
+<p class="lead">Duidelijke afspraken, in gewone taal. Deze voorwaarden horen bij elke offerte en opdracht van Wavemarrow.</p>
+</div>
+</section>
+<section class="section" aria-label="Algemene voorwaarden">
+<div class="wrap prose">
+{blocks}
+<p class="small" style="margin-top:32px">Versie van {UPDATED}. Vragen over deze voorwaarden? Mail naar <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+</div>
+</section>'''
+    return page('/voorwaarden/', 'Algemene voorwaarden · Wavemarrow',
+                'De algemene voorwaarden van Wavemarrow: offertes, akkoord, oplevering, betaling, eigendom, onderhoud en aansprakelijkheid.', body)
+
+
+def akkoord_template():
+    """Sjabloon voor /akkoord/<token>. De Worker vult <!--AKKOORD--> met de offerte."""
+    return page('/akkoord/', 'Offerte · Wavemarrow', 'Bekijk je offerte van Wavemarrow en geef online akkoord.', '<!--AKKOORD-->',
+                '<meta name="robots" content="noindex, nofollow">\n')
+
+
 def notfound():
     body = f'''<section class="section" aria-labelledby="page-title">
 <div class="wrap notfound">
@@ -760,12 +836,14 @@ def main():
         'contact/index.html': contact(),
         'contact/bedankt/index.html': bedankt(),
         'privacy/index.html': privacy(),
+        'voorwaarden/index.html': voorwaarden(),
+        '_tpl/akkoord.html': akkoord_template(),
         '404.html': notfound(),
     }
     for rel, content in pages.items():
         assert '{' not in re.sub(r'<script type="application/ld\+json">.*?</script>', '', content, flags=re.S).replace('{{', ''), rel
         write(rel, content)
-    urls = ['/', '/werk/', '/prijzen/', '/contact/', '/privacy/']
+    urls = ['/', '/werk/', '/prijzen/', '/contact/', '/privacy/', '/voorwaarden/']
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + ''.join(f'  <url><loc>{SITE}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n')

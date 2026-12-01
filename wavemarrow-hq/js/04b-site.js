@@ -99,9 +99,11 @@ async function fetchSiteAanvragen({ auto = false } = {}) {
       const marks = ids.map(() => '?').join(',');
       await siteQuery(`UPDATE aanvragen SET status = 'in-hq', imported_at = ? WHERE id IN (${marks}) AND status = 'nieuw'`, [new Date().toISOString(), ...ids]);
     }
-    Store.put('meta', { id: 'sitesync', t: Date.now(), n });
-    if (!auto || n) toast(n ? `${n} nieuwe aanvra${n === 1 ? 'ag' : 'gen'} van de website binnengehaald.` : 'Geen nieuwe aanvragen op de website.');
-    return { n };
+    const akkoorden = await checkAkkoorden();
+    Store.put('meta', { id: 'sitesync', t: Date.now(), n, akkoorden });
+    const msg = [n ? `${n} nieuwe aanvra${n === 1 ? 'ag' : 'gen'} van de website binnengehaald.` : '', akkoorden ? `${akkoorden} offerte${akkoorden === 1 ? '' : 's'} online geaccepteerd!` : ''].filter(Boolean).join(' ');
+    if (!auto || msg) toast(msg || 'Geen nieuwe aanvragen of akkoorden op de website.');
+    return { n, akkoorden };
   } catch (e) {
     SiteSync.error = siteSyncMsg(e);
     if (!auto) toast(SiteSync.error, 'err');
@@ -119,4 +121,121 @@ function siteSyncLabel() {
   if (SiteSync.error) return SiteSync.error;
   if (!SiteSync.mcp) return 'Werkt als je HQ in Claude opent, met de Cloudflare-connector.';
   return s && s.t ? 'Laatst opgehaald ' + new Date(s.t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Nog niet opgehaald.';
+}
+
+/* ================================================================== */
+/* Offerte met online akkoord op wavemarrow.nl/akkoord/<token>         */
+/* ================================================================== */
+const AKKOORD_BASE = 'https://wavemarrow.nl/akkoord/';
+
+function newToken() {
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/* Momentopname van de offerte zoals de klant hem ziet. Latere wijzigingen in HQ veranderen die niet. */
+function quoteSnapshot(q) {
+  const p = P();
+  return {
+    nummer: q.nummer, klant: q.klant, intro: q.intro || '', notitie: q.notitie || '',
+    regels: (q.regels || []).map(r => ({ omschrijving: clip(r.omschrijving, 400), bedrag: num(r.bedrag) })),
+    onderhoud: num(q.onderhoud), btwStatus: p.btwStatus, werkwijze: p.voorwaarden || '', datum: q.datum,
+    afzender: {
+      bedrijf: p.bedrijf, naam: [p.eigenaar, p.achternaam].filter(Boolean).join(' '),
+      email: p.email || 'guyon@wavemarrow.nl', telefoon: p.telefoon || '', adres: p.adres || '',
+      kvk: p.kvk || '', btwnummer: p.btwnummer || '', domein: p.domein || ''
+    }
+  };
+}
+
+async function publishQuoteOnline(id) {
+  const q = Store.get('quotes', id);
+  if (!q || q.token && !q.ingetrokken) return;
+  if (Store.readOnly) { toast('Je kunt hier alleen meekijken.', 'err'); return; }
+  if (!SiteSync.mcp) { toast(siteSyncMsg({ code: 'not_granted' }), 'err'); return; }
+  if (q.geldigTot && q.geldigTot < today()) { toast('Deze offerte is verlopen. Maak een nieuwe met een latere geldigheidsdatum.', 'err'); return; }
+  if (!(q.regels || []).length) { toast('Deze offerte heeft nog geen regels.', 'err'); return; }
+  SiteSync.busy = true; scheduleRender();
+  const token = newToken();
+  try {
+    await siteQuery("INSERT INTO offertes (token, nummer, created_at, klant, data, geldig_tot, status) VALUES (?, ?, ?, ?, ?, ?, 'open')",
+      [token, q.nummer, new Date().toISOString(), q.klant, JSON.stringify(quoteSnapshot(q)), q.geldigTot || addDays(today(), 30)]);
+    Store.edit('quotes', id, x => { x.token = token; x.ingetrokken = false; x.onlineOp = Date.now(); });
+    if (q.status === 'concept') setQuoteStatus(id, 'verstuurd');
+    logAct('financien', `Akkoordlink gemaakt voor offerte ${q.nummer} (${q.klant})`, 'jij');
+    await copyText(AKKOORD_BASE + token, 'Akkoordlink');
+  } catch (e) {
+    toast('Akkoordlink maken lukte niet. ' + siteSyncMsg(e), 'err');
+    console.error(e);
+  } finally {
+    SiteSync.busy = false; scheduleRender();
+    viewQuote(id);
+  }
+}
+
+async function withdrawQuoteOnline(id) {
+  const q = Store.get('quotes', id);
+  if (!q || !q.token || q.ingetrokken || q.status === 'akkoord') return;
+  if (!SiteSync.mcp) { toast(siteSyncMsg({ code: 'not_granted' }), 'err'); return; }
+  try {
+    await siteQuery("UPDATE offertes SET status = 'ingetrokken' WHERE token = ? AND status = 'open'", [q.token]);
+    // Misschien gaf de klant net akkoord: lees de echte status terug.
+    const rows = await siteQuery('SELECT status, akkoord_naam, akkoord_at FROM offertes WHERE token = ?', [q.token]);
+    const r = rows[0];
+    if (r && r.status === 'akkoord') { markAkkoord(q, r); toast('Te laat: de klant had al akkoord gegeven.', 'err'); }
+    else { Store.edit('quotes', id, x => { x.ingetrokken = true; }); toast('Akkoordlink ingetrokken. De klant ziet nu dat de offerte niet meer geldig is.'); }
+  } catch (e) {
+    toast('Intrekken lukte niet. ' + siteSyncMsg(e), 'err');
+  }
+  viewQuote(id);
+}
+
+function markAkkoord(q, r) {
+  Store.edit('quotes', q.id, x => { x.akkoordNaam = clip(r.akkoord_naam, 100); x.akkoordAt = r.akkoord_at || ''; });
+  setQuoteStatus(q.id, 'akkoord');
+  const wie = clip(r.akkoord_naam, 60) || q.klant;
+  for (const t of [
+    { titel: `Plan de intake met ${q.klant}`, detail: `${wie} gaf online akkoord op offerte ${q.nummer}. Bel of mail binnen één werkdag om de intake te plannen en vraag teksten, foto's en logo op.` },
+    { titel: `Stuur de factuur voor de aanbetaling aan ${q.klant}`, detail: `50% van ${eur2(quoteTotal(q))} (excl. btw), betaaltermijn 14 dagen. Offerte ${q.nummer}.` }
+  ]) {
+    const task = newTask({ ...t, eigenaar: 'jij', afdeling: t.titel.startsWith('Stuur') ? 'financien' : 'sales', leadId: q.leadId, due: today(), bron: 'website' });
+    if (!isDuplicateTask(task)) Store.put('tasks', task);
+  }
+  logAct('financien', `${wie} gaf online akkoord op offerte ${q.nummer} (${eur(quoteTotal(q))})`);
+}
+
+/* Haalt de status op van offertes die online wachten op akkoord. Geeft het aantal nieuwe akkoorden terug. */
+async function checkAkkoorden() {
+  const open = quotes().filter(q => q.token && !q.ingetrokken && q.status !== 'akkoord');
+  if (!open.length) return 0;
+  const rows = await siteQuery(`SELECT token, status, akkoord_naam, akkoord_at FROM offertes WHERE token IN (${open.map(() => '?').join(',')})`, open.map(q => q.token));
+  let n = 0;
+  for (const r of rows) {
+    if (r.status !== 'akkoord') continue;
+    const q = open.find(x => x.token === r.token);
+    if (!q) continue;
+    markAkkoord(q, r);
+    n++;
+  }
+  return n;
+}
+
+function quoteOnlineHtml(q) {
+  const link = q.token ? AKKOORD_BASE + q.token : '';
+  const lead = leadById(q.leadId);
+  const box = inner => `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;background:var(--surface)">${inner}</div>`;
+  if (q.status === 'akkoord' && q.akkoordNaam) {
+    return box(`<div class="row" style="justify-content:space-between"><span class="pill ok">${icon('check')}Online akkoord</span><a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${icon('ext')}Bekijk</a></div>
+      <p>Akkoord gegeven door <strong>${esc(q.akkoordNaam)}</strong>${q.akkoordAt ? ' op ' + esc(new Date(q.akkoordAt).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) : ''}. De taken voor de intake en de aanbetaling staan klaar.</p>`);
+  }
+  if (!q.token || q.ingetrokken) {
+    return box(`<div><strong>Laat je klant online akkoord geven</strong><p class="small muted" style="margin-top:4px">HQ zet deze offerte op wavemarrow.nl met een persoonlijke, geheime link. Je klant leest hem, ziet je algemene voorwaarden en geeft akkoord met één klik. Jij krijgt een mail en HQ zet de lead op klant.${!P().kvk ? ' Tip: vul eerst je KVK-nummer en adres in bij Instellingen.' : ''}</p></div>
+      <div class="row"><button class="btn primary" data-act="quoteOnline" data-id="${esc(q.id)}" ${SiteSync.busy || !SiteSync.mcp || Store.readOnly ? 'disabled' : ''}>${icon('arrow')}${q.ingetrokken ? 'Nieuwe akkoordlink maken' : 'Akkoordlink maken'}</button>${!SiteSync.mcp ? `<span class="small muted">${esc(siteSyncMsg({ code: 'not_granted' }))}</span>` : ''}</div>`);
+  }
+  const subject = `Offerte ${q.nummer} van ${P().bedrijf}`;
+  const body = `Beste ${lead && lead.contactpersoon ? lead.contactpersoon : q.klant},\n\nHierbij mijn offerte. Je kunt hem bekijken en direct online akkoord geven via deze link:\n${link}\n\nVragen? Bel of mail me gerust.\n\nGroet,\n${P().eigenaar}`;
+  const mail = lead && lead.email ? `<a class="btn sm" href="mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${icon('doc')}Mail naar ${esc(lead.email)}</a>` : '';
+  return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
+    <input class="input mono" readonly value="${esc(link)}" aria-label="Akkoordlink">
+    <div class="row" style="gap:6px"><button class="btn sm primary" data-act="quoteCopyLink" data-id="${esc(q.id)}">${icon('copy')}Kopieer link</button>${mail}<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${icon('ext')}Bekijk als klant</a><button class="btn sm" data-act="quoteCheck" data-id="${esc(q.id)}" ${SiteSync.busy ? 'disabled' : ''}>Status checken</button><button class="btn sm ghost danger" data-act="quoteWithdraw" data-id="${esc(q.id)}">Intrekken</button></div>`);
 }

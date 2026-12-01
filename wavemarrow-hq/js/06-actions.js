@@ -316,6 +316,7 @@ function viewQuote(id) {
       <div class="row" style="gap:6px"><button class="btn sm" data-act="copyQuote" data-id="${esc(q.id)}">${icon('copy')}Kopieer als tekst</button><button class="btn sm" data-act="downloadQuote" data-id="${esc(q.id)}">${icon('download')}Download .html</button>
       ${ui.confirmDel === q.id ? `<button class="btn sm danger" data-act="delQuote" data-id="${esc(q.id)}">Zeker verwijderen?</button>` : `<button class="icon-btn" data-act="askDelQuote" data-id="${esc(q.id)}" aria-label="Verwijder offerte">${icon('trash')}</button>`}</div>
     </div>
+    ${quoteOnlineHtml(q)}
     ${quoteDocHtml(q)}`, { wide: true });
 }
 
@@ -337,6 +338,10 @@ function postModal(id) {
 const actions = {
   installStarter: () => installStarter(),
   fetchSite: () => fetchSiteAanvragen(),
+  quoteOnline: el => publishQuoteOnline(el.dataset.id),
+  quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
+  quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(AKKOORD_BASE + q.token, 'Akkoordlink'); },
+  quoteCheck: async el => { await fetchSiteAanvragen(); viewQuote(el.dataset.id); },
   startEmpty: () => { Store.put('meta', clone(DEFAULT_PROFILE)); Store.put('meta', { ...planState(), done: { ...planState().done, domein: true } }); toast('Leeg begonnen. Vul je gegevens in bij Instellingen.'); location.hash = 'instellingen'; },
   startRun: () => startWerkdag(),
   stopRun: () => { if (run.ctl) run.ctl.abort(); },
@@ -477,7 +482,7 @@ const forms = {
     const next = {
       ...p,
       bedrijf: clip(fd.bedrijf, 60) || p.bedrijf, slogan: clip(fd.slogan, 80), eigenaar: clip(fd.eigenaar, 40) || p.eigenaar, achternaam: clip(fd.achternaam, 60),
-      telefoon: clip(fd.telefoon, 30), email: clip(fd.email, 80), domein: clip(fd.domein, 80), kvk: clip(fd.kvk, 12), werkgebied: clip(fd.werkgebied, 80),
+      telefoon: clip(fd.telefoon, 30), email: clip(fd.email, 80), domein: clip(fd.domein, 80), kvk: clip(fd.kvk, 12), werkgebied: clip(fd.werkgebied, 80), adres: clip(fd.adres, 120), btwnummer: clip(fd.btwnummer, 20),
       btwStatus: fd.btwStatus === 'kor' ? 'kor' : 'excl', propositie: clip(fd.propositie, 600), doelgroep: clip(fd.doelgroep, 400),
       weekdoel: Math.max(1, Math.round(num(fd.weekdoel, p.weekdoel))), doelPerMaand: Math.max(1, Math.round(num(fd.doelPerMaand, p.doelPerMaand))),
       conversie: Math.min(100, Math.max(1, num(fd.conversie, p.conversie))), autonomie: fd.autonomie === 'voorstellen' ? 'voorstellen' : 'uitvoeren',

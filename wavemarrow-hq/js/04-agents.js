@@ -307,7 +307,7 @@ async function startWerkdag() {
     if (SiteSync.mcp) {
       const i = step('Nieuwe aanvragen van wavemarrow.nl ophalen…', 'busy');
       const r = await fetchSiteAanvragen({ auto: true });
-      stepDone(i, r.fout ? 'warn' : 'ok', r.fout ? 'Aanvragen ophalen lukte niet: ' + r.fout : r.n ? `${r.n} nieuwe aanvra${r.n === 1 ? 'ag' : 'gen'} van de website binnengehaald, met een taak voor jou.` : 'Geen nieuwe aanvragen op de website.');
+      stepDone(i, r.fout ? 'warn' : 'ok', r.fout ? 'Aanvragen ophalen lukte niet: ' + r.fout : [r.n ? `${r.n} nieuwe aanvra${r.n === 1 ? 'ag' : 'gen'} van de website binnengehaald, met een taak voor jou.` : 'Geen nieuwe aanvragen op de website.', r.akkoorden ? `${r.akkoorden} offerte${r.akkoorden === 1 ? '' : 's'} online geaccepteerd!` : ''].filter(Boolean).join(' '));
     }
     step(`Stand gelezen: ${m.totaalLeads} leads, ${m.dezeWeek}/${p.weekdoel} aangesproken deze week, ${tasks().filter(t => t.status !== 'klaar').length} open taken.`);
     let plan;

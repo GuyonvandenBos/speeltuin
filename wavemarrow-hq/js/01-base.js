@@ -117,6 +117,8 @@ const DEFAULT_PROFILE = {
   email: '',
   domein: 'wavemarrow.nl',
   kvk: '',
+  adres: '',
+  btwnummer: '',
   btwStatus: 'excl',
   weekdoel: 10,
   conversie: 10,

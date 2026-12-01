@@ -468,11 +468,11 @@ function quoteDocHtml(q) {
   const p = P();
   const totaal = quoteTotal(q);
   const btw = p.btwStatus === 'kor' ? 0 : Math.round(totaal * 21) / 100;
-  const afzender = [p.eigenaar + (p.achternaam ? ' ' + p.achternaam : ''), p.telefoon, p.email, p.domein].filter(Boolean).map(esc).join('<br>');
+  const afzender = [p.eigenaar + (p.achternaam ? ' ' + p.achternaam : ''), p.adres, p.telefoon, p.email, p.domein].filter(Boolean).map(esc).join('<br>');
   return `<div class="doc">
   <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start">
     <div><div style="font-family:var(--font-display);font-weight:800;font-size:28px;letter-spacing:-.03em">${esc(p.bedrijf.toLowerCase())}<span style="color:#2340E8">.</span></div><div class="muted">${esc(p.slogan)}</div></div>
-    <div style="text-align:right" class="muted">${afzender || '[jouw gegevens]'}${p.kvk ? '<br>KVK ' + esc(p.kvk) : '<br>KVK [nummer]'}</div>
+    <div style="text-align:right" class="muted">${afzender || '[jouw gegevens]'}${p.kvk ? '<br>KVK ' + esc(p.kvk) : '<br>KVK [nummer]'}${p.btwnummer ? '<br>Btw ' + esc(p.btwnummer) : ''}</div>
   </div>
   <h2 style="margin-top:28px">Offerte ${esc(q.nummer)}</h2>
   <p class="muted">Datum: ${esc(fmtDateLong(q.datum))} · Geldig tot: ${esc(fmtDateLong(q.geldigTot))}</p>
@@ -489,7 +489,8 @@ function quoteDocHtml(q) {
   ${num(q.onderhoud) > 0 ? `<p><strong>Onderhoud en hosting:</strong> ${esc(eur2(q.onderhoud))} per maand${p.btwStatus === 'kor' ? '' : ' excl. btw'}. Hosting, updates en kleine wijzigingen inbegrepen.</p>` : ''}
   ${p.voorwaarden ? `<p style="margin-top:14px;white-space:pre-wrap"><strong>Werkwijze en voorwaarden:</strong> ${esc(p.voorwaarden)}</p>` : ''}
   ${q.notitie ? `<p style="margin-top:12px;white-space:pre-wrap">${esc(q.notitie)}</p>` : ''}
-  <p style="margin-top:22px">Akkoord? Reageer op deze offerte of bel me even.</p>
+  ${q.token && !q.ingetrokken ? `<p style="margin-top:22px">Akkoord? Geef het online door via <a href="${esc(AKKOORD_BASE + q.token)}">${esc(AKKOORD_BASE + q.token)}</a>, of reageer op deze offerte.</p>` : '<p style="margin-top:22px">Akkoord? Reageer op deze offerte of bel me even.</p>'}
+  <p class="muted" style="margin-top:6px">Op deze offerte zijn de algemene voorwaarden van Wavemarrow van toepassing (wavemarrow.nl/voorwaarden).</p>
   <p class="muted" style="margin-top:6px">${esc(p.eigenaar)} · ${esc(p.bedrijf)}</p>
 </div>`;
 }
@@ -507,6 +508,7 @@ function quoteText(q) {
   if (p.btwStatus !== 'kor') lines.push(`Totaal incl. 21% btw: ${eur2(totaal * 1.21)}`);
   if (num(q.onderhoud) > 0) lines.push(`Onderhoud en hosting: ${eur2(q.onderhoud)} per maand`);
   if (q.notitie) lines.push('', q.notitie);
+  if (q.token && !q.ingetrokken) lines.push('', `Akkoord? Geef het online door via ${AKKOORD_BASE + q.token}`);
   lines.push('', `${p.eigenaar} · ${[p.telefoon, p.email].filter(Boolean).join(' · ')}`);
   return lines.join('\n');
 }

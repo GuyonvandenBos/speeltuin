@@ -467,3 +467,48 @@ fieldset.field legend { font-weight: 600; font-size: 15px; padding: 0; margin-bo
   .compare th, .compare td { padding: 12px 14px; }
   .logo-word { font-size: 22px; }
 }
+
+/* ---------- Offerte met online akkoord (/akkoord/<token>) ---------- */
+.offer-section { padding-top: 40px; }
+.offer-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+.offer-doc { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: clamp(22px, 4vw, 44px); display: grid; gap: 16px; font-size: 16px; line-height: 1.6; min-width: 0; }
+.offer-doc h2 { font-size: 20px; margin-top: 8px; }
+.offer-doc a { color: var(--ink); }
+.offer-top { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+.offer-brand { font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: -0.03em; margin: 0; }
+.offer-brand span { color: var(--lime-2); }
+.offer-from { text-align: right; color: var(--muted); font-size: 14px; }
+.offer-muted { color: var(--muted); margin: 0; }
+.offer-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.offer-table-wrap { overflow-x: auto; }
+.offer-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.offer-table th { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.offer-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.offer-table tfoot td { border-bottom: 0; padding-top: 8px; padding-bottom: 4px; }
+.offer-table .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.offer-aside { position: sticky; top: 96px; }
+.offer-sign, .offer-state { background: var(--ink); color: var(--paper); border-radius: var(--r-lg); padding: 26px; display: grid; gap: 16px; }
+.offer-sign a, .offer-state a { color: var(--lime); }
+.offer-sign .field > label { color: var(--paper); }
+.offer-sign .consent { color: var(--muted-d); }
+.offer-sign .consent input { accent-color: var(--lime); }
+.offer-sign .btn-ink { background: var(--lime); color: var(--ink); border-color: var(--lime); justify-content: center; }
+.offer-sign .small { color: var(--muted-d); font-size: 13px; }
+.offer-state-title { font-family: var(--display); font-weight: 700; font-size: 22px; margin: 0; }
+.offer-state p { margin: 0; }
+.offer-state.ok { background: var(--lime-soft); color: var(--ink); border: 1px solid var(--lime-2); }
+.offer-state.ok a { color: var(--ink); }
+.offer-state.warn { background: #FFF4E0; color: var(--ink); border: 1px solid #F2D29B; }
+.offer-state.warn a { color: var(--ink); }
+.offer-error { background: #FDECEA; color: var(--bad); border-radius: 10px; padding: 10px 12px; font-weight: 600; margin: 0; }
+@media (max-width: 920px) {
+  .offer-grid { grid-template-columns: minmax(0, 1fr); }
+  .offer-aside { position: static; }
+  .offer-from { text-align: left; }
+}
+@media print {
+  .site-header, .site-footer, .offer-sign, .page-hero .lead { display: none !important; }
+  .offer-grid { grid-template-columns: 1fr; }
+  .offer-doc { border: 0; padding: 0; }
+  .offer-state { background: none !important; border: 1px solid #999 !important; color: #000 !important; }
+}

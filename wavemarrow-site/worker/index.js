@@ -5,6 +5,8 @@
  * - Stuurt www.wavemarrow.nl, wavemarrow.com en www.wavemarrow.com door naar https://wavemarrow.nl.
  * - POST /api/aanvraag: contactformulier. Controleert invoer, Turnstile en misbruik,
  *   en slaat de aanvraag op in D1 (binding DB). Wavemarrow HQ haalt aanvragen daar op.
+ * - GET /akkoord/<token>: een offerte die de klant online kan accepteren (gemaakt in HQ).
+ *   POST /api/akkoord: legt het akkoord vast (naam, tijd, versleuteld IP) en stuurt een mail.
  *
  * Geheimen (secrets): TURNSTILE_SECRET, IP_SALT.
  * Optioneel: NOTIFY (send_email-binding) + NOTIFY_TO voor een mailtje bij elke aanvraag.
@@ -31,6 +33,8 @@ export default {
     let res;
     try {
       if (url.pathname === '/api/aanvraag') res = await handleAanvraag(request, env, ctx, url);
+      else if (url.pathname === '/api/akkoord') res = await handleAkkoordPost(request, env, ctx, url);
+      else if (url.pathname.startsWith('/akkoord/')) res = await handleAkkoordPage(request, env, url);
       else if (url.pathname === '/api/health') res = json({ ok: true });
       else if (url.pathname.startsWith('/api/')) res = json({ ok: false, error: 'Niet gevonden.' }, 404);
       else res = serveStatic(request, url);
@@ -66,6 +70,7 @@ function serveStatic(request, url) {
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { path = url.pathname; }
   let key = null;
+  if (path.startsWith('/_tpl/')) path = '/__niet-gevonden__';
   if (path.endsWith('/') && FILES[path + 'index.html']) key = path + 'index.html';
   else if (!path.endsWith('/') && FILES[path] && !path.endsWith('.html')) key = path;
   else if (!path.endsWith('/') && FILES[path + '/index.html']) {
@@ -115,10 +120,20 @@ function withHeaders(res, url) {
   if (out.status === 200 && (p.startsWith('/assets/') || /\.(png|svg|webmanifest)$/.test(p))) {
     const versioned = p.startsWith('/assets/fonts/') || p.startsWith('/assets/img/') || url.searchParams.has('v');
     h.set('Cache-Control', versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
-  } else if (p.startsWith('/api/')) {
+  } else if (p.startsWith('/api/') || p.startsWith('/akkoord/')) {
     h.set('Cache-Control', 'no-store');
   }
+  if (p.startsWith('/akkoord/')) {
+    h.set('X-Robots-Tag', 'noindex, nofollow');
+    h.set('Referrer-Policy', 'same-origin');
+  }
   return out;
+}
+
+/* Een Origin-header van een andere site? 'null' (privacy-instellingen) en ontbrekend tellen niet als vreemd. */
+function foreignOrigin(origin, url) {
+  if (!origin || origin === 'null') return false;
+  try { return new URL(origin).host !== url.host; } catch { return true; }
 }
 
 function json(body, status = 200) {
@@ -134,7 +149,7 @@ async function handleAanvraag(request, env, ctx, url) {
   const len = Number(request.headers.get('content-length') || 0);
   if (len > MAX_BODY) return fail(413, 'Je bericht is te lang. Maak het iets korter.');
   const origin = request.headers.get('origin');
-  if (origin && new URL(origin).host !== url.host) return fail(403, 'Dit formulier kan alleen vanaf de website worden verstuurd.');
+  if (foreignOrigin(origin, url)) return fail(403, 'Dit formulier kan alleen vanaf de website worden verstuurd.');
 
   let data;
   try {
@@ -264,4 +279,156 @@ function htmlError(status, msg) {
 <h1 style="font-size:clamp(30px,4vw,44px)">Je aanvraag is nog niet verstuurd</h1><p class="lead">${escapeHtml(msg)}</p>
 <div class="btn-row"><a class="btn btn-ink" href="/contact/">Terug naar het formulier</a></div></div></div></section></main></body></html>`;
   return new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
+/* ------------------------------------------------------------------ online akkoord op een offerte */
+const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
+const TZ = 'Europe/Amsterdam';
+const eur = n => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
+const vandaagNL = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date()); // JJJJ-MM-DD
+const datumNL = d => {
+  const [y, m, dd] = String(d || '').split('-').map(Number);
+  if (!y) return '';
+  return new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, dd)));
+};
+const tijdNL = iso => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
+
+async function loadOfferte(env, token) {
+  if (!TOKEN_RE.test(token)) return null;
+  const row = await env.DB.prepare('SELECT token, nummer, klant, data, geldig_tot, status, akkoord_naam, akkoord_at FROM offertes WHERE token = ?1').bind(token).first();
+  if (!row) return null;
+  let data = {};
+  try { data = JSON.parse(row.data) || {}; } catch { data = {}; }
+  return { ...row, data };
+}
+
+function akkoordTemplate(content, status = 200) {
+  const tpl = FILES['/_tpl/akkoord.html'];
+  const page = tpl.text.replace('<!--AKKOORD-->', content);
+  return new Response(page, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
+function offerteHtml(o) {
+  const d = o.data, a = d.afzender || {};
+  const regels = Array.isArray(d.regels) ? d.regels : [];
+  const totaal = regels.reduce((s, r) => s + (Number(r.bedrag) || 0), 0);
+  const kor = d.btwStatus === 'kor';
+  const btw = kor ? 0 : Math.round(totaal * 21) / 100;
+  const e = escapeHtml;
+  const afz = [a.naam, a.adres, a.telefoon, a.email].filter(Boolean).map(e).join('<br>');
+  return `<article class="offer-doc" aria-label="Offerte ${e(o.nummer)}">
+<div class="offer-top"><div><p class="offer-brand">${e((a.bedrijf || 'Wavemarrow').toLowerCase())}<span>.</span></p><p class="offer-muted">Offerte ${e(o.nummer)}</p></div>
+<div class="offer-from">${afz}${a.kvk ? '<br>KVK ' + e(a.kvk) : ''}${a.btwnummer ? '<br>Btw ' + e(a.btwnummer) : ''}</div></div>
+<p class="offer-muted">Datum: ${e(datumNL(d.datum))} · Geldig tot en met: ${e(datumNL(o.geldig_tot))}</p>
+<p><strong>Voor:</strong> ${e(o.klant)}</p>
+${d.intro ? `<p class="offer-pre">${e(d.intro)}</p>` : ''}
+<div class="offer-table-wrap"><table class="offer-table">
+<thead><tr><th>Omschrijving</th><th class="r">Bedrag</th></tr></thead>
+<tbody>${regels.map(r => `<tr><td class="offer-pre">${e(r.omschrijving || '')}</td><td class="r">${e(eur(r.bedrag))}</td></tr>`).join('')}</tbody>
+<tfoot>
+<tr><td><strong>Totaal${kor ? '' : ' excl. btw'}</strong></td><td class="r"><strong>${e(eur(totaal))}</strong></td></tr>
+${kor ? '<tr><td colspan="2" class="offer-muted">Vrijgesteld van btw op grond van de kleineondernemersregeling (KOR).</td></tr>'
+      : `<tr><td>Btw 21%</td><td class="r">${e(eur(btw))}</td></tr><tr><td><strong>Totaal incl. btw</strong></td><td class="r"><strong>${e(eur(totaal + btw))}</strong></td></tr>`}
+</tfoot></table></div>
+${Number(d.onderhoud) > 0 ? `<p><strong>Onderhoud en hosting:</strong> ${e(eur(d.onderhoud))} per maand${kor ? '' : ' excl. btw'}, maandelijks opzegbaar. Hosting, updates, back-ups en kleine wijzigingen inbegrepen.</p>` : ''}
+${d.werkwijze ? `<h2>Werkwijze en betaling</h2><p class="offer-pre">${e(d.werkwijze)}</p>` : ''}
+${d.notitie ? `<p class="offer-pre">${e(d.notitie)}</p>` : ''}
+<p class="offer-muted">Op deze offerte zijn de <a href="/voorwaarden/">algemene voorwaarden van Wavemarrow</a> van toepassing.</p>
+</article>`;
+}
+
+function akkoordError(status, msg) {
+  return akkoordTemplate(`<section class="section"><div class="wrap" style="max-width:760px"><div class="success" style="background:#FDECEA;border-color:#F6C9C5">
+<h1 style="font-size:clamp(30px,4vw,44px)">Je akkoord is nog niet verwerkt</h1><p class="lead">${escapeHtml(msg)} Lukt het niet? Mail naar <a href="mailto:guyon@wavemarrow.nl">guyon@wavemarrow.nl</a>.</p></div></div></section>`, status);
+}
+
+async function handleAkkoordPage(request, env, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Methode niet toegestaan.', { status: 405, headers: { allow: 'GET, HEAD' } });
+  const token = url.pathname.slice('/akkoord/'.length).replace(/\/$/, '');
+  const o = await loadOfferte(env, token);
+  if (!o || o.status === 'ingetrokken') {
+    return akkoordTemplate(`<section class="section"><div class="wrap" style="max-width:760px"><div class="success" style="background:#FDECEA;border-color:#F6C9C5">
+<h1 style="font-size:clamp(30px,4vw,44px)">Deze offerte is niet (meer) beschikbaar</h1>
+<p class="lead">Controleer of je de volledige link uit de mail hebt geopend. Klopt dat wel, dan is de offerte ingetrokken of vervangen. Mail gerust naar <a href="mailto:guyon@wavemarrow.nl">guyon@wavemarrow.nl</a>.</p></div></div></section>`, 404);
+  }
+  const e = escapeHtml;
+  const verlopen = o.status === 'open' && o.geldig_tot < vandaagNL();
+  let side;
+  if (o.status === 'akkoord') {
+    side = `<div class="offer-state ok" role="status"><p class="offer-state-title">Akkoord gegeven</p>
+<p>Door <strong>${e(o.akkoord_naam)}</strong> op ${e(tijdNL(o.akkoord_at))}.</p>
+<p>Bedankt voor het vertrouwen! Ik neem binnen één werkdag contact met je op voor de intake. Bewaar deze pagina, of sla hem op als pdf via Afdrukken in je browser.</p></div>`;
+  } else if (verlopen) {
+    side = `<div class="offer-state warn"><p class="offer-state-title">Deze offerte is verlopen</p>
+<p>Hij was geldig tot en met ${e(datumNL(o.geldig_tot))}. Wil je toch verder? Mail naar <a href="mailto:guyon@wavemarrow.nl">guyon@wavemarrow.nl</a>, dan stuur ik je een nieuwe.</p></div>`;
+  } else {
+    const fout = url.searchParams.get('fout');
+    side = `<form class="offer-sign" method="post" action="/api/akkoord" novalidate>
+<p class="offer-state-title">Akkoord geven</p>
+<p>Lees de offerte en de <a href="/voorwaarden/">algemene voorwaarden</a>. Akkoord? Vul je naam in en bevestig. Daarmee geef je de opdracht.</p>
+${fout ? `<p class="offer-error" role="alert">${fout === 'naam' ? 'Vul je volledige naam in.' : fout === 'vinkje' ? 'Zet het vinkje om akkoord te geven.' : 'Er ging iets mis. Probeer het opnieuw.'}</p>` : ''}
+<input type="hidden" name="token" value="${e(o.token)}">
+<div class="field"><label for="a-naam">Je volledige naam</label><input class="input" id="a-naam" name="naam" autocomplete="name" required minlength="2" maxlength="100"></div>
+<label class="consent field" for="a-ok"><input type="checkbox" id="a-ok" name="akkoord" value="ja" required><span>Ik ga akkoord met offerte ${e(o.nummer)} en de algemene voorwaarden, en geef Wavemarrow de opdracht.</span></label>
+<button class="btn btn-ink" type="submit">Akkoord geven</button>
+<p class="offer-muted small">Je naam, het tijdstip en een versleutelde code van je internetverbinding worden vastgelegd als bewijs van je akkoord.</p>
+</form>`;
+  }
+  return akkoordTemplate(`<section class="page-hero" aria-labelledby="page-title"><div class="wrap">
+<span class="eyebrow">Offerte ${e(o.nummer)}</span>
+<h1 id="page-title">Offerte voor ${e(o.klant)}</h1>
+<p class="lead">Fijn dat je er bent. Hieronder staat alles wat we hebben afgesproken. Je geeft je akkoord met één klik, onderaan of rechts.</p>
+</div></section>
+<section class="section offer-section" aria-label="Offerte"><div class="wrap offer-grid">
+${offerteHtml(o)}
+<aside class="offer-aside">${side}</aside>
+</div></section>`);
+}
+
+async function handleAkkoordPost(request, env, ctx, url) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'Methode niet toegestaan.' }, 405);
+  const origin = request.headers.get('origin');
+  if (foreignOrigin(origin, url)) return akkoordError(403, 'Akkoord geven kan alleen via de offertepagina op wavemarrow.nl.');
+  if (Number(request.headers.get('content-length') || 0) > 4096) return akkoordError(413, 'Het formulier is te groot.');
+  let fd;
+  try { fd = await request.formData(); } catch { return akkoordError(400, 'Het formulier kon niet worden gelezen.'); }
+  const s = k => (typeof fd.get(k) === 'string' ? fd.get(k) : '').trim();
+  const token = s('token');
+  const naam = s('naam').replace(/\s+/g, ' ');
+  if (!TOKEN_RE.test(token)) return akkoordError(400, 'Deze link klopt niet.');
+  const back = q => Response.redirect(new URL(`/akkoord/${token}${q ? '?fout=' + q : ''}`, url).toString(), 303);
+  if (naam.length < 2 || naam.length > 100) return back('naam');
+  if (s('akkoord') !== 'ja') return back('vinkje');
+  const o = await loadOfferte(env, token);
+  if (!o) return akkoordError(404, 'Deze offerte bestaat niet (meer).');
+  if (o.status !== 'open' || o.geldig_tot < vandaagNL()) return back('');
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  const ipHash = await sha256Hex(`${ip}|${env.IP_SALT || 'wavemarrow'}`);
+  const now = new Date().toISOString();
+  const r = await env.DB.prepare("UPDATE offertes SET status = 'akkoord', akkoord_naam = ?1, akkoord_at = ?2, akkoord_ip_hash = ?3 WHERE token = ?4 AND status = 'open'")
+    .bind(naam, now, ipHash, token).run();
+  if (r.meta && r.meta.changes === 1 && env.NOTIFY && env.NOTIFY_TO) {
+    ctx.waitUntil(notifyAkkoord(env, o, naam, now).catch(e => console.error('Mail niet verstuurd', e && e.message)));
+  }
+  return back('');
+}
+
+async function notifyAkkoord(env, o, naam, at) {
+  const regels = Array.isArray(o.data.regels) ? o.data.regels : [];
+  const totaal = regels.reduce((s, r) => s + (Number(r.bedrag) || 0), 0);
+  const subject = `Akkoord! Offerte ${o.nummer} van ${o.klant}`;
+  const text = [
+    `${naam} heeft op ${tijdNL(at)} akkoord gegeven op offerte ${o.nummer} voor ${o.klant}.`,
+    `Totaal: ${eur(totaal)}${o.data.btwStatus === 'kor' ? '' : ' excl. btw'}.`, '',
+    `Bekijk de offerte: https://${CANONICAL}/akkoord/${o.token}`, '',
+    'Wavemarrow HQ zet de lead op "klant" zodra je daar Aanvragen ophalen doet of je werkdag start.',
+  ].join('\n');
+  const from = 'website@wavemarrow.nl';
+  const raw = [
+    `From: Wavemarrow website <${from}>`, `To: <${env.NOTIFY_TO}>`,
+    `Subject: =?UTF-8?B?${b64(subject)}?=`, `Message-ID: <${crypto.randomUUID()}@wavemarrow.nl>`,
+    `Date: ${new Date().toUTCString()}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64', '', b64(text).replace(/.{1,76}/g, '$&\r\n'),
+  ].join('\r\n');
+  await env.NOTIFY.send(new EmailMessage(from, env.NOTIFY_TO, raw));
 }
