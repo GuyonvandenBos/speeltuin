@@ -158,7 +158,7 @@ function withHeaders(res, url) {
   h.set('Cross-Origin-Opener-Policy', 'same-origin');
   if (url.hostname.endsWith('.workers.dev')) h.set('X-Robots-Tag', 'noindex, nofollow');
   const p = url.pathname;
-  if (out.status === 200 && (p.startsWith('/assets/') || /\.(png|svg|webmanifest)$/.test(p))) {
+  if (out.status === 200 && (p.startsWith('/assets/') || /\.(png|jpg|svg|webmanifest)$/.test(p))) {
     const versioned = p.startsWith('/assets/fonts/') || p.startsWith('/assets/img/') || url.searchParams.has('v');
     h.set('Cache-Control', versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
   } else if (p.startsWith('/api/') || p.startsWith('/akkoord/') || p.startsWith('/accept/')) {
