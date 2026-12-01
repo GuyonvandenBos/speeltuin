@@ -27,6 +27,31 @@ EN_NL = {v: k for k, v in NL_EN.items()}
 # Turnstile: de echte sleutel voor productie, de testsleutel (slaagt altijd) voor lokaal testen met LOKAAL=1.
 SITEKEY = '1x00000000000000000000AA' if os.environ.get('LOKAAL') else os.environ.get('TURNSTILE_SITEKEY', '0x4AAAAAAGaBJu9Cr1Q_EWHS')
 EMAIL = 'guyon@wavemarrow.nl'
+# Wettelijk verplichte bedrijfsgegevens. Alleen klein in de footer, de voorwaarden en de privacyverklaring; leeg = niet tonen.
+KVK = ''
+BTW_ID = ''
+
+
+def legal_ids(lang='nl', sep=' &middot; '):
+    """'KVK 12345678 · btw NL…' (Engels: 'KVK 12345678 · VAT NL…'), of '' als er nog niets is ingevuld."""
+    parts = []
+    if KVK:
+        parts.append('KVK ' + KVK)
+    if BTW_ID:
+        parts.append(('VAT ' if lang == 'en' else 'btw ') + BTW_ID)
+    return sep.join(parts)
+
+
+def legal_sentence(lang='nl'):
+    """Zin voor de voorwaarden en privacyverklaring, of '' als er nog niets is ingevuld."""
+    parts = []
+    if KVK:
+        parts.append(f'Dutch Chamber of Commerce (KVK) number {KVK}' if lang == 'en' else f'KVK-nummer {KVK}')
+    if BTW_ID:
+        parts.append(f'VAT ID {BTW_ID}' if lang == 'en' else f'btw-identificatienummer {BTW_ID}')
+    return (' ' + ', '.join(parts) + '.') if parts else ''
+
+
 UPDATED = '1 december 2026'
 INDEXNOW_KEY = '4ed98bba08dbc908fa29ff6a3a2998dd'  # openbare sleutel voor IndexNow (Bing e.a.), staat ook als /<sleutel>.txt op de site
 LASTMOD = '2026-12-01'
@@ -218,7 +243,7 @@ def footer():
 </div>
 </div>
 <div class="footer-bottom">
-<span>&copy; <span data-year>2026</span> Wavemarrow &middot; Guyon van den Bos</span>
+<span>&copy; <span data-year>2026</span> Wavemarrow &middot; Guyon van den Bos{(' &middot; ' + legal_ids(LANG)) if legal_ids(LANG) else ''}</span>
 {bottom}
 </div>
 </div>
@@ -745,7 +770,7 @@ def privacy():
 <section class="section" aria-label="Privacyverklaring">
 <div class="wrap prose">
 <h2>Wie ben ik</h2>
-<p>Wavemarrow is het bedrijf van Guyon van den Bos. Ik ben verantwoordelijk voor de verwerking van je persoonsgegevens zoals in deze verklaring beschreven. Je bereikt me via <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<p>Wavemarrow is het bedrijf van Guyon van den Bos.{legal_sentence('nl')} Ik ben verantwoordelijk voor de verwerking van je persoonsgegevens zoals in deze verklaring beschreven. Je bereikt me via <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 <h2>Welke gegevens ik verwerk</h2>
 <p>Als je het contactformulier invult, ontvang ik de gegevens die je zelf opgeeft: je naam, e-mailadres, en als je die invult je telefoonnummer, bedrijfsnaam, je keuzes en je bericht.</p>
 <p>Om misbruik en spam tegen te gaan sla ik bij een aanvraag ook een versleutelde, niet terug te herleiden code van je IP-adres op. Het IP-adres zelf bewaar ik niet.</p>
@@ -920,7 +945,7 @@ def vakmensen():
 def voorwaarden():
     art = [
         ('1. Wie, wat en wanneer', [
-            'Deze voorwaarden gelden voor alle offertes, opdrachten en diensten van Wavemarrow, het bedrijf van Guyon van den Bos ("ik"). "Jij" is de klant die mij een opdracht geeft.',
+            'Deze voorwaarden gelden voor alle offertes, opdrachten en diensten van Wavemarrow, het bedrijf van Guyon van den Bos ("ik"), gevestigd in Vlissingen.' + legal_sentence('nl') + ' "Jij" is de klant die mij een opdracht geeft.',
             'Afspraken die afwijken van deze voorwaarden gelden alleen als we ze schriftelijk of per e-mail hebben vastgelegd. Algemene voorwaarden van de klant gelden niet.',
         ]),
         ('2. Offertes en totstandkoming', [

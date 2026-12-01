@@ -520,7 +520,7 @@ def pages(b):
 <section class="section" aria-label="Privacy policy">
 <div class="wrap prose">
 <h2>Who I am</h2>
-<p>Wavemarrow is the business of Guyon van den Bos, based in the Netherlands. I am responsible for processing your personal data as described in this policy. You can reach me at <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<p>Wavemarrow is the business of Guyon van den Bos, based in the Netherlands.{b.legal_sentence('en')} I am responsible for processing your personal data as described in this policy. You can reach me at <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 <h2>What data I process</h2>
 <p>When you fill in the contact form, I receive the details you provide yourself: your name and email address, and if you fill them in, your phone number, company name, your choices and your message.</p>
 <p>To prevent abuse and spam, I also store an encrypted code of your IP address with each enquiry that cannot be traced back. I do not store the IP address itself.</p>
@@ -551,7 +551,7 @@ def pages(b):
     def terms():
         art = [
             ('1. Who, what and when', [
-                'These terms apply to all quotes, projects and services of Wavemarrow, the business of Guyon van den Bos ("I"). "You" are the client who gives me an assignment.',
+                'These terms apply to all quotes, projects and services of Wavemarrow, the business of Guyon van den Bos ("I"), based in Vlissingen, the Netherlands.' + b.legal_sentence('en') + ' "You" are the client who gives me an assignment.',
                 'Agreements that differ from these terms only apply if we have recorded them in writing or by email. The general terms of the client do not apply.',
             ]),
             ('2. Quotes and agreement', [
