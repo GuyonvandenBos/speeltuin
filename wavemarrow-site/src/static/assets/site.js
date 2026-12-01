@@ -84,7 +84,7 @@
       $('#sumExcl').textContent = eur(excl);
       $('#sumBtw').textContent = eur(btw);
       $('#sumIncl').textContent = eur(excl + btw);
-      $('#sumMaand').textContent = onderhoud ? eur(ONDERHOUD) + ' per maand' : 'geen';
+      $('#sumMaand').textContent = onderhoud ? 'vanaf ' + eur(ONDERHOUD) + ' per maand' : 'geen';
       out.textContent = String(extraPages);
       minus.disabled = extraPages <= 0;
       plus.disabled = extraPages >= 20;

@@ -240,7 +240,7 @@ def home():
     faq = [
         ('Hoe snel staat mijn website online?', 'Een website op basis van een vaste template staat meestal binnen een week live, zodra ik je teksten, logo en foto\'s heb. Een eigen ontwerp duurt doorgaans drie tot zes weken, afhankelijk van de omvang. De planning spreken we vooraf samen af.'),
         ('Wat is het verschil tussen een template en een eigen ontwerp?', 'Een template is een beproefde opbouw die ik in jouw kleuren, lettertype en met je logo zet. Snel en voordelig. Bij een eigen ontwerp begin ik met een leeg vel en ontwerp ik alles specifiek voor jouw bedrijf. Op de <a href="/prijzen/">prijzenpagina</a> zie je precies wat bij welke keuze hoort.'),
-        ('Wat kost onderhoud en is dat verplicht?', 'Onderhoud en hosting kosten € 29 per maand, maandelijks opzegbaar. Daarin zitten hosting, beveiliging, back-ups, updates en kleine wijzigingen. Het is niet verplicht, maar wel zo prettig: je site blijft snel en veilig zonder dat jij er iets voor hoeft te doen.'),
+        ('Wat kost onderhoud en is dat verplicht?', 'Onderhoud en hosting kosten vanaf € 29 per maand, maandelijks opzegbaar. Daarin zitten hosting, beveiliging, back-ups, updates en kleine wijzigingen tot 30 minuten per maand. Heb je een groter bedrijf of verwacht je elke maand meer aanpassingen, dan spreken we een vast maandbedrag op maat af. Onderhoud is niet verplicht, maar wel zo prettig: je site blijft snel en veilig zonder dat jij er iets voor hoeft te doen.'),
         ('Ben ik eigenaar van mijn website en domeinnaam?', 'Ja. Je domeinnaam staat op jouw naam en de teksten en beelden zijn van jou. Wil je later overstappen, dan help ik je daarbij.'),
         ('Kan ik zelf teksten aanpassen?', 'Kleine wijzigingen regel ik binnen het onderhoud voor je: stuur een mail en het is snel geregeld. Wil je zelf kunnen aanpassen, dan bespreken we samen welke oplossing daarbij past.'),
         ('Werk je alleen voor bedrijven in de buurt?', 'Ik werk graag persoonlijk, en dat kan ook op afstand via een videogesprek. Waar je bedrijf ook zit, de werkwijze is hetzelfde.'),
@@ -469,7 +469,7 @@ def prijzen():
         ('Tweede taal', 'bijvoorbeeld Engels', '€ 195'),
         ('Logo opfrissen', 'strakker en scherp op elk scherm', '€ 150'),
         ('Google Bedrijfsprofiel', 'bij Start; inbegrepen bij de rest', '€ 75'),
-        ('Onderhoud en hosting', 'maandelijks opzegbaar', '€ 29 p/m'),
+        ('Onderhoud en hosting', 'maandelijks opzegbaar, meer werk op maat', 'vanaf € 29 p/m'),
     ]
     extras_html = ''.join(f'<div class="extra reveal"><b>{n}<span>{s}</span></b><span class="p">{p}</span></div>' for n, s, p in extras)
 
@@ -494,7 +494,7 @@ def prijzen():
     ]
     table = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in compare_rows)
     faq = [
-        ('Zijn er bijkomende kosten?', 'Alleen als je daar zelf voor kiest, zoals extra pagina\'s of teksten. Hosting en onderhoud zijn € 29 per maand en maandelijks opzegbaar. Je domeinnaam registreer je zelf of ik regel het op jouw naam; dat kost meestal een paar euro per jaar.'),
+        ('Zijn er bijkomende kosten?', 'Alleen als je daar zelf voor kiest, zoals extra pagina\'s of teksten. Hosting en onderhoud kosten vanaf € 29 per maand en zijn maandelijks opzegbaar. Je domeinnaam registreer je zelf of ik regel het op jouw naam; dat kost meestal een paar euro per jaar.'),
         ('Hoe gaat de betaling?', 'Je betaalt 50% bij akkoord op de offerte en 50% bij oplevering. Alle prijzen zijn exclusief 21% btw.'),
         ('Wat als ik meer wil dan in het pakket zit?', 'Dan zeg ik dat vooraf en krijg je eerst een prijs. Meerwerk doe ik nooit zonder overleg.'),
         ('Kan ik later overstappen van template naar eigen ontwerp?', 'Ja. Je teksten, beelden en domein neem je mee. Ik reken dan alleen het verschil voor het ontwerp en de extra pagina\'s.'),
@@ -548,7 +548,7 @@ def prijzen():
 {addon('optGbp', 'Google Bedrijfsprofiel inrichten', 'Zodat je goed in Google Maps staat', '+ € 75')}
 </fieldset>
 <fieldset><legend>3. Na de livegang</legend>
-{addon('optOnderhoud', 'Onderhoud en hosting', 'Hosting, updates, back-ups en kleine wijzigingen', '€ 29 p/m', True)}
+{addon('optOnderhoud', 'Onderhoud en hosting', 'Hosting, updates, back-ups en kleine wijzigingen', 'vanaf € 29 p/m', True)}
 </fieldset>
 </div>
 <aside class="summary" aria-live="polite">
@@ -559,7 +559,7 @@ def prijzen():
 <div class="row"><span>eenmalig, excl. btw</span></div>
 <div class="row"><span>Btw 21%</span><b id="sumBtw">€ 208,95</b></div>
 <div class="row"><span>Totaal incl. btw</span><b id="sumIncl">€ 1.203,95</b></div>
-<div class="row"><span>Daarna</span><b id="sumMaand">€ 29 per maand</b></div>
+<div class="row"><span>Daarna</span><b id="sumMaand">vanaf € 29 per maand</b></div>
 </div>
 <a class="btn btn-lime" id="calcCta" href="/contact/?pakket=groei">Vraag deze offerte aan {icon('arrow')}</a>
 <p class="fine">Indicatie op basis van je keuzes. De vaste prijs spreken we af na een gratis kennismaking.</p>
@@ -572,8 +572,8 @@ def prijzen():
 <div class="wrap about">
 <aside class="about-card reveal">
 <span class="badge" style="align-self:flex-start">Onderhoud en hosting</span>
-<p style="font-family:var(--display);font-weight:700;font-size:56px;letter-spacing:-0.04em;line-height:1;color:var(--lime)">€ 29<span style="font-size:18px;color:var(--muted-d);font-weight:500;letter-spacing:0"> per maand</span></p>
-<p style="color:var(--muted-d)">Maandelijks opzegbaar. Exclusief btw.</p>
+<p style="font-family:var(--display);font-weight:700;font-size:56px;letter-spacing:-0.04em;line-height:1;color:var(--lime)"><span style="font-size:18px;color:var(--muted-d);font-weight:500;letter-spacing:0">vanaf </span>€ 29<span style="font-size:18px;color:var(--muted-d);font-weight:500;letter-spacing:0"> per maand</span></p>
+<p style="color:var(--muted-d)">Maandelijks opzegbaar. Exclusief btw. Groter bedrijf of meer wijzigingen per maand? Dan een vast bedrag op maat.</p>
 <div class="card-wave">{wave_lines('#D7F75B', 0.9, 3)}</div>
 </aside>
 <div>
