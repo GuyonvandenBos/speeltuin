@@ -358,6 +358,8 @@ function postModal(id) {
 const actions = {
   installStarter: () => installStarter(),
   fetchSite: () => fetchSiteAanvragen(),
+  toggleMore: () => { ui.more = !ui.more; scheduleRender(); },
+  closeMore: () => { ui.more = false; scheduleRender(); },
   askReview: el => { const l = leadById(el.dataset.id); if (l) { copyText(reviewText(l), 'Reviewverzoek'); logAct('sales', `Reviewverzoek gekopieerd voor ${l.naam}`, 'jij'); } },
   quoteOnline: el => publishQuoteOnline(el.dataset.id),
   quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
@@ -589,6 +591,7 @@ function onRoute() {
   const h = (location.hash || '').replace('#', '');
   ui.view = VIEWS.some(v => v.id === h) ? h : 'vandaag';
   ui.confirmDel = '';
+  ui.more = false;
   if (ui.drawerLead) { ui.drawerLead = null; renderDrawer(); }
   if (modalOpen()) closeModal();
   scheduleRender();

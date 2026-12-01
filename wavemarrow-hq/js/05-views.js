@@ -40,6 +40,8 @@ function render() {
   const bm = $('#brandMark');
   if (bm) bm.innerHTML = esc(P().bedrijf.toLowerCase()) + '<i>.</i>';
   $('#nav').innerHTML = navHtml();
+  const tb = $('#tabbar'); if (tb) tb.innerHTML = tabbarHtml();
+  const ms2 = $('#moreSheet'); if (ms2) { ms2.className = 'more-sheet' + (ui.more ? ' open' : ''); ms2.innerHTML = moreSheetHtml(); }
   $('#sideFoot').innerHTML = sideFootHtml();
   const ms = $('#mobileStatus');
   ms.className = 'mobile-status pill ' + (AI.ok() ? 'ok' : '');
@@ -69,6 +71,22 @@ function navHtml() {
     financien: m.openOffertesN
   };
   return VIEWS.map(v => `<a href="#${v.id}" ${ui.view === v.id ? 'aria-current="page"' : ''}>${icon(v.id)}<span>${v.naam}</span>${counts[v.id] ? `<span class="count">${counts[v.id]}</span>` : ''}</a>`).join('');
+}
+/* Telefoon: vier hoofdonderdelen in de tabbalk, de rest onder Meer */
+const TAB_MAIN = ['vandaag', 'leads', 'cofounder', 'financien'];
+function navCounts() {
+  const m = metrics();
+  return { vandaag: tasks().filter(t => t.eigenaar === 'jij' && t.status !== 'klaar').length, leads: m.pijplijn, financien: m.openOffertesN };
+}
+function tabbarHtml() {
+  const c = navCounts();
+  const more = VIEWS.filter(v => !TAB_MAIN.includes(v.id));
+  const moreActive = more.some(v => v.id === ui.view);
+  return TAB_MAIN.map(id => VIEWS.find(v => v.id === id)).map(v => `<a href="#${v.id}" ${ui.view === v.id ? 'aria-current="page"' : ''}>${icon(v.id)}<span>${v.naam}</span>${c[v.id] ? `<span class="count">${c[v.id]}</span>` : ''}</a>`).join('')
+    + `<button type="button" data-act="toggleMore" aria-expanded="${ui.more ? 'true' : 'false'}" aria-controls="moreSheet" ${moreActive && !ui.more ? 'aria-current="page"' : ''}>${icon('instellingen')}<span>Meer</span></button>`;
+}
+function moreSheetHtml() {
+  return VIEWS.filter(v => !TAB_MAIN.includes(v.id)).map(v => `<a href="#${v.id}" ${ui.view === v.id ? 'aria-current="page"' : ''}>${icon(v.id)}<span>${v.naam}</span></a>`).join('');
 }
 function sideFootHtml() {
   const opslag = { db: 'Gedeeld opgeslagen in Claude', local: 'Opgeslagen in deze browser', memory: 'Niet opgeslagen (tijdelijk)' }[Store.mode];
@@ -388,7 +406,7 @@ function financienHtml() {
   return `
   <div class="view-head"><div><h1>Financiën</h1><p class="lead">Offertes, getekende omzet en terugkerende inkomsten. Prijzen pas je aan bij Instellingen.</p></div>
   <button class="btn primary" data-act="newQuote">${icon('plus')}Nieuwe offerte</button></div>
-  <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="kpis four">
     <div class="kpi"><span class="eyebrow">Getekend deze maand</span><span class="v">${eur(m.getekendMaand)}</span></div>
     <div class="kpi"><span class="eyebrow">Getekend totaal</span><span class="v">${eur(m.getekendTotaal)}</span></div>
     <div class="kpi"><span class="eyebrow">Open offertes</span><span class="v">${eur(m.openOffertes)}</span></div>

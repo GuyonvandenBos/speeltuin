@@ -369,6 +369,35 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .hero-run h1 { font-size: 26px; }
 }
 @media (min-width: 901px) { .side-top .mobile-status { display: none; } }
+/* ---------- Telefoon: vaste tabbalk onderin, zoals een app ---------- */
+.tabbar, .more-sheet { display: none; }
+.kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .nav { display: none; }
+  .side { padding-bottom: 10px; }
+  .main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(16, 26, 51, .06);
+    padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  }
+  .tabbar a, .tabbar button {
+    position: relative; display: grid; justify-items: center; gap: 3px; padding: 7px 2px; border-radius: 12px; border: 0; background: none;
+    color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; text-decoration: none; cursor: pointer; min-height: 52px;
+  }
+  .tabbar svg { width: 22px; height: 22px; }
+  .tabbar [aria-current="page"], .tabbar button[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+  .tabbar .count { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 10px; line-height: 17px; font-family: var(--font-mono); }
+  .more-sheet.open {
+    display: grid; gap: 4px; position: fixed; z-index: 36; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: min(260px, calc(100% - 20px)); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: var(--shadow);
+  }
+  .more-sheet a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 600; }
+  .more-sheet a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+  .more-sheet svg { width: 20px; height: 20px; }
+  .toasts { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 620px) { .kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .agents { grid-template-columns: minmax(0, 1fr); }
@@ -399,6 +428,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     <div class="view"><div class="empty"><span class="spinner"></span><p>Wavemarrow HQ wordt geladen…</p></div></div>
   </main>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="Menu"></nav>
+<div class="more-sheet" id="moreSheet"></div>
 <div id="overlay"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 

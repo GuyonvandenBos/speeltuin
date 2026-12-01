@@ -369,6 +369,35 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .hero-run h1 { font-size: 26px; }
 }
 @media (min-width: 901px) { .side-top .mobile-status { display: none; } }
+/* ---------- Telefoon: vaste tabbalk onderin, zoals een app ---------- */
+.tabbar, .more-sheet { display: none; }
+.kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .nav { display: none; }
+  .side { padding-bottom: 10px; }
+  .main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(16, 26, 51, .06);
+    padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  }
+  .tabbar a, .tabbar button {
+    position: relative; display: grid; justify-items: center; gap: 3px; padding: 7px 2px; border-radius: 12px; border: 0; background: none;
+    color: var(--muted); font: inherit; font-size: 11px; font-weight: 600; text-decoration: none; cursor: pointer; min-height: 52px;
+  }
+  .tabbar svg { width: 22px; height: 22px; }
+  .tabbar [aria-current="page"], .tabbar button[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+  .tabbar .count { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 10px; line-height: 17px; font-family: var(--font-mono); }
+  .more-sheet.open {
+    display: grid; gap: 4px; position: fixed; z-index: 36; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: min(260px, calc(100% - 20px)); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: var(--shadow);
+  }
+  .more-sheet a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 600; }
+  .more-sheet a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+  .more-sheet svg { width: 20px; height: 20px; }
+  .toasts { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 620px) { .kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .agents { grid-template-columns: minmax(0, 1fr); }
@@ -399,6 +428,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     <div class="view"><div class="empty"><span class="spinner"></span><p>Wavemarrow HQ wordt geladen…</p></div></div>
   </main>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="Menu"></nav>
+<div class="more-sheet" id="moreSheet"></div>
 <div id="overlay"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -2326,6 +2357,8 @@ function render() {
   const bm = $('#brandMark');
   if (bm) bm.innerHTML = esc(P().bedrijf.toLowerCase()) + '<i>.</i>';
   $('#nav').innerHTML = navHtml();
+  const tb = $('#tabbar'); if (tb) tb.innerHTML = tabbarHtml();
+  const ms2 = $('#moreSheet'); if (ms2) { ms2.className = 'more-sheet' + (ui.more ? ' open' : ''); ms2.innerHTML = moreSheetHtml(); }
   $('#sideFoot').innerHTML = sideFootHtml();
   const ms = $('#mobileStatus');
   ms.className = 'mobile-status pill ' + (AI.ok() ? 'ok' : '');
@@ -2355,6 +2388,22 @@ function navHtml() {
     financien: m.openOffertesN
   };
   return VIEWS.map(v => `<a href="#${v.id}" ${ui.view === v.id ? 'aria-current="page"' : ''}>${icon(v.id)}<span>${v.naam}</span>${counts[v.id] ? `<span class="count">${counts[v.id]}</span>` : ''}</a>`).join('');
+}
+/* Telefoon: vier hoofdonderdelen in de tabbalk, de rest onder Meer */
+const TAB_MAIN = ['vandaag', 'leads', 'cofounder', 'financien'];
+function navCounts() {
+  const m = metrics();
+  return { vandaag: tasks().filter(t => t.eigenaar === 'jij' && t.status !== 'klaar').length, leads: m.pijplijn, financien: m.openOffertesN };
+}
+function tabbarHtml() {
+  const c = navCounts();
+  const more = VIEWS.filter(v => !TAB_MAIN.includes(v.id));
+  const moreActive = more.some(v => v.id === ui.view);
+  return TAB_MAIN.map(id => VIEWS.find(v => v.id === id)).map(v => `<a href="#${v.id}" ${ui.view === v.id ? 'aria-current="page"' : ''}>${icon(v.id)}<span>${v.naam}</span>${c[v.id] ? `<span class="count">${c[v.id]}</span>` : ''}</a>`).join('')
+    + `<button type="button" data-act="toggleMore" aria-expanded="${ui.more ? 'true' : 'false'}" aria-controls="moreSheet" ${moreActive && !ui.more ? 'aria-current="page"' : ''}>${icon('instellingen')}<span>Meer</span></button>`;
+}
+function moreSheetHtml() {
+  return VIEWS.filter(v => !TAB_MAIN.includes(v.id)).map(v => `<a href="#${v.id}" ${ui.view === v.id ? 'aria-current="page"' : ''}>${icon(v.id)}<span>${v.naam}</span></a>`).join('');
 }
 function sideFootHtml() {
   const opslag = { db: 'Gedeeld opgeslagen in Claude', local: 'Opgeslagen in deze browser', memory: 'Niet opgeslagen (tijdelijk)' }[Store.mode];
@@ -2674,7 +2723,7 @@ function financienHtml() {
   return `
   <div class="view-head"><div><h1>Financiën</h1><p class="lead">Offertes, getekende omzet en terugkerende inkomsten. Prijzen pas je aan bij Instellingen.</p></div>
   <button class="btn primary" data-act="newQuote">${icon('plus')}Nieuwe offerte</button></div>
-  <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="kpis four">
     <div class="kpi"><span class="eyebrow">Getekend deze maand</span><span class="v">${eur(m.getekendMaand)}</span></div>
     <div class="kpi"><span class="eyebrow">Getekend totaal</span><span class="v">${eur(m.getekendTotaal)}</span></div>
     <div class="kpi"><span class="eyebrow">Open offertes</span><span class="v">${eur(m.openOffertes)}</span></div>
@@ -3217,6 +3266,8 @@ function postModal(id) {
 const actions = {
   installStarter: () => installStarter(),
   fetchSite: () => fetchSiteAanvragen(),
+  toggleMore: () => { ui.more = !ui.more; scheduleRender(); },
+  closeMore: () => { ui.more = false; scheduleRender(); },
   askReview: el => { const l = leadById(el.dataset.id); if (l) { copyText(reviewText(l), 'Reviewverzoek'); logAct('sales', `Reviewverzoek gekopieerd voor ${l.naam}`, 'jij'); } },
   quoteOnline: el => publishQuoteOnline(el.dataset.id),
   quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
@@ -3448,6 +3499,7 @@ function onRoute() {
   const h = (location.hash || '').replace('#', '');
   ui.view = VIEWS.some(v => v.id === h) ? h : 'vandaag';
   ui.confirmDel = '';
+  ui.more = false;
   if (ui.drawerLead) { ui.drawerLead = null; renderDrawer(); }
   if (modalOpen()) closeModal();
   scheduleRender();
