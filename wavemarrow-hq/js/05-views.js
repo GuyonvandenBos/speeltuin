@@ -300,6 +300,7 @@ function renderDrawer() {
       <button class="btn ai" data-act="leadPitch" data-id="${esc(l.id)}" ${busy['pitch:' + l.id] ? 'disabled' : ''}>${busy['pitch:' + l.id] ? '<span class="spinner"></span>Schrijven…' : icon('spark') + (l.pitch ? 'Nieuwe pitch' : 'Schrijf pitch')}</button>
       ${site ? `<button class="btn" data-act="previewSite" data-id="${esc(site.id)}">${icon('studio')}Bekijk demo</button>` : `<button class="btn ai" data-act="newSite" data-lead="${esc(l.id)}">${icon('studio')}Bouw demo-site</button>`}
       <button class="btn" data-act="newQuote" data-lead="${esc(l.id)}">${icon('doc')}Offerte</button>
+      ${l.fase === 'klant' && P().reviewLink ? `<button class="btn" data-act="askReview" data-id="${esc(l.id)}">${icon('copy')}Vraag om een review</button>${l.email ? `<a class="btn" href="${esc(reviewMailto(l))}">${icon('doc')}Mail reviewverzoek</a>` : ''}` : ''}
     </div>
     ${l.volgendeActie || l.volgendeDatum ? `<div class="briefing" style="margin:0;border-color:var(--accent);background:var(--accent-soft)"><div class="eyebrow" style="color:var(--accent)">Volgende stap${l.volgendeDatum ? ' · ' + esc(fmtDate(l.volgendeDatum)) : ''}</div>${esc(l.volgendeActie || 'Contact opnemen')}</div>` : ''}
     <div>
@@ -514,6 +515,7 @@ function instellingenHtml() {
       ${f('werkgebied', 'Werkgebied', 'text', 'placeholder="bijv. Middelburg en omstreken" maxlength="80"')}
       ${f('adres', 'Zakelijk adres (voor offertes)', 'text', 'placeholder="Straat 1, 4381 AB Vlissingen" maxlength="120"')}
       ${f('btwnummer', 'Btw-nummer (btw-id)', 'text', 'placeholder="NL000099998B57" maxlength="20"')}
+      ${f('reviewLink', 'Link voor Google-reviews', 'url', 'placeholder="https://search.google.com/local/writereview?placeid=…" maxlength="300"')}
       <label class="field">Btw<select class="input" name="btwStatus" id="pf_btwStatus"><option value="excl" ${dv('btwStatus', p.btwStatus) === 'excl' ? 'selected' : ''}>Prijzen excl. 21% btw</option><option value="kor" ${dv('btwStatus', p.btwStatus) === 'kor' ? 'selected' : ''}>Kleineondernemersregeling (geen btw)</option></select></label>
       <label class="field full">Propositie (wat je doet en voor wie)<textarea class="input" name="propositie" id="pf_propositie" maxlength="600">${esc(dv('propositie', p.propositie))}</textarea></label>
       <label class="field full">Doelgroep<textarea class="input" name="doelgroep" id="pf_doelgroep" style="min-height:60px" maxlength="400">${esc(dv('doelgroep', p.doelgroep))}</textarea></label>

@@ -211,6 +211,10 @@ function markAkkoord(q, r) {
     const task = newTask({ ...t, eigenaar: 'jij', afdeling: t.titel.startsWith('Stuur') ? 'financien' : 'sales', leadId: q.leadId, due: today(), bron: 'website' });
     if (!isDuplicateTask(task)) Store.put('tasks', task);
   }
+  if (P().reviewLink) {
+    const rt = newTask({ titel: `Vraag ${q.klant} om een Google-review`, detail: 'Na de oplevering: gebruik de knop "Vraag om een review" bij de lead. Reviews helpen het meest om hoger in Google Maps te komen.', eigenaar: 'jij', afdeling: 'marketing', leadId: q.leadId, due: addDays(today(), 21), bron: 'website' });
+    if (!isDuplicateTask(rt)) Store.put('tasks', rt);
+  }
   logAct('financien', `${wie} gaf online akkoord op offerte ${q.nummer} (${eur(quoteTotal(q))})`);
 }
 
@@ -251,4 +255,16 @@ function quoteOnlineHtml(q) {
   return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord${q.taal === 'en' ? ' · English' : ''}</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
     <input class="input mono" readonly value="${esc(link)}" aria-label="Akkoordlink">
     <div class="row" style="gap:6px"><button class="btn sm primary" data-act="quoteCopyLink" data-id="${esc(q.id)}">${icon('copy')}Kopieer link</button>${mail}<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${icon('ext')}Bekijk als klant</a><button class="btn sm" data-act="quoteCheck" data-id="${esc(q.id)}" ${SiteSync.busy ? 'disabled' : ''}>Status checken</button><button class="btn sm ghost danger" data-act="quoteWithdraw" data-id="${esc(q.id)}">Intrekken</button></div>`);
+}
+
+/* Reviewverzoek voor een klant, in de taal van de klant */
+function reviewText(l) {
+  const wie = l.contactpersoon || l.naam, link = P().reviewLink;
+  return l.taal === 'en'
+    ? `Hi ${wie},\n\nThank you for working with me! If you are happy with your new website, would you leave a short review on Google? It takes a minute and helps me a lot:\n${link}\n\nThanks!\n${P().eigenaar}`
+    : `Hoi ${wie},\n\nBedankt voor de fijne samenwerking! Ben je tevreden over je nieuwe website? Dan zou ik het heel fijn vinden als je een korte review achterlaat op Google. Het kost je een minuutje en helpt mij enorm:\n${link}\n\nAlvast bedankt!\n${P().eigenaar}`;
+}
+function reviewMailto(l) {
+  const subject = l.taal === 'en' ? 'Would you leave a short review?' : 'Wil je een korte review achterlaten?';
+  return `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(reviewText(l))}`;
 }

@@ -524,6 +524,7 @@ const DEFAULT_PROFILE = {
   kvk: '',
   adres: '',
   btwnummer: '',
+  reviewLink: 'https://search.google.com/local/writereview?placeid=ChIJGXhIXEMoxAoR8atzuWx9jfg',
   btwStatus: 'excl',
   weekdoel: 10,
   conversie: 10,
@@ -2225,6 +2226,10 @@ function markAkkoord(q, r) {
     const task = newTask({ ...t, eigenaar: 'jij', afdeling: t.titel.startsWith('Stuur') ? 'financien' : 'sales', leadId: q.leadId, due: today(), bron: 'website' });
     if (!isDuplicateTask(task)) Store.put('tasks', task);
   }
+  if (P().reviewLink) {
+    const rt = newTask({ titel: `Vraag ${q.klant} om een Google-review`, detail: 'Na de oplevering: gebruik de knop "Vraag om een review" bij de lead. Reviews helpen het meest om hoger in Google Maps te komen.', eigenaar: 'jij', afdeling: 'marketing', leadId: q.leadId, due: addDays(today(), 21), bron: 'website' });
+    if (!isDuplicateTask(rt)) Store.put('tasks', rt);
+  }
   logAct('financien', `${wie} gaf online akkoord op offerte ${q.nummer} (${eur(quoteTotal(q))})`);
 }
 
@@ -2265,6 +2270,18 @@ function quoteOnlineHtml(q) {
   return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord${q.taal === 'en' ? ' · English' : ''}</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
     <input class="input mono" readonly value="${esc(link)}" aria-label="Akkoordlink">
     <div class="row" style="gap:6px"><button class="btn sm primary" data-act="quoteCopyLink" data-id="${esc(q.id)}">${icon('copy')}Kopieer link</button>${mail}<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${icon('ext')}Bekijk als klant</a><button class="btn sm" data-act="quoteCheck" data-id="${esc(q.id)}" ${SiteSync.busy ? 'disabled' : ''}>Status checken</button><button class="btn sm ghost danger" data-act="quoteWithdraw" data-id="${esc(q.id)}">Intrekken</button></div>`);
+}
+
+/* Reviewverzoek voor een klant, in de taal van de klant */
+function reviewText(l) {
+  const wie = l.contactpersoon || l.naam, link = P().reviewLink;
+  return l.taal === 'en'
+    ? `Hi ${wie},\n\nThank you for working with me! If you are happy with your new website, would you leave a short review on Google? It takes a minute and helps me a lot:\n${link}\n\nThanks!\n${P().eigenaar}`
+    : `Hoi ${wie},\n\nBedankt voor de fijne samenwerking! Ben je tevreden over je nieuwe website? Dan zou ik het heel fijn vinden als je een korte review achterlaat op Google. Het kost je een minuutje en helpt mij enorm:\n${link}\n\nAlvast bedankt!\n${P().eigenaar}`;
+}
+function reviewMailto(l) {
+  const subject = l.taal === 'en' ? 'Would you leave a short review?' : 'Wil je een korte review achterlaten?';
+  return `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(reviewText(l))}`;
 }
 
 /* ================================================================== */
@@ -2569,6 +2586,7 @@ function renderDrawer() {
       <button class="btn ai" data-act="leadPitch" data-id="${esc(l.id)}" ${busy['pitch:' + l.id] ? 'disabled' : ''}>${busy['pitch:' + l.id] ? '<span class="spinner"></span>Schrijven…' : icon('spark') + (l.pitch ? 'Nieuwe pitch' : 'Schrijf pitch')}</button>
       ${site ? `<button class="btn" data-act="previewSite" data-id="${esc(site.id)}">${icon('studio')}Bekijk demo</button>` : `<button class="btn ai" data-act="newSite" data-lead="${esc(l.id)}">${icon('studio')}Bouw demo-site</button>`}
       <button class="btn" data-act="newQuote" data-lead="${esc(l.id)}">${icon('doc')}Offerte</button>
+      ${l.fase === 'klant' && P().reviewLink ? `<button class="btn" data-act="askReview" data-id="${esc(l.id)}">${icon('copy')}Vraag om een review</button>${l.email ? `<a class="btn" href="${esc(reviewMailto(l))}">${icon('doc')}Mail reviewverzoek</a>` : ''}` : ''}
     </div>
     ${l.volgendeActie || l.volgendeDatum ? `<div class="briefing" style="margin:0;border-color:var(--accent);background:var(--accent-soft)"><div class="eyebrow" style="color:var(--accent)">Volgende stap${l.volgendeDatum ? ' · ' + esc(fmtDate(l.volgendeDatum)) : ''}</div>${esc(l.volgendeActie || 'Contact opnemen')}</div>` : ''}
     <div>
@@ -2783,6 +2801,7 @@ function instellingenHtml() {
       ${f('werkgebied', 'Werkgebied', 'text', 'placeholder="bijv. Middelburg en omstreken" maxlength="80"')}
       ${f('adres', 'Zakelijk adres (voor offertes)', 'text', 'placeholder="Straat 1, 4381 AB Vlissingen" maxlength="120"')}
       ${f('btwnummer', 'Btw-nummer (btw-id)', 'text', 'placeholder="NL000099998B57" maxlength="20"')}
+      ${f('reviewLink', 'Link voor Google-reviews', 'url', 'placeholder="https://search.google.com/local/writereview?placeid=…" maxlength="300"')}
       <label class="field">Btw<select class="input" name="btwStatus" id="pf_btwStatus"><option value="excl" ${dv('btwStatus', p.btwStatus) === 'excl' ? 'selected' : ''}>Prijzen excl. 21% btw</option><option value="kor" ${dv('btwStatus', p.btwStatus) === 'kor' ? 'selected' : ''}>Kleineondernemersregeling (geen btw)</option></select></label>
       <label class="field full">Propositie (wat je doet en voor wie)<textarea class="input" name="propositie" id="pf_propositie" maxlength="600">${esc(dv('propositie', p.propositie))}</textarea></label>
       <label class="field full">Doelgroep<textarea class="input" name="doelgroep" id="pf_doelgroep" style="min-height:60px" maxlength="400">${esc(dv('doelgroep', p.doelgroep))}</textarea></label>
@@ -3198,6 +3217,7 @@ function postModal(id) {
 const actions = {
   installStarter: () => installStarter(),
   fetchSite: () => fetchSiteAanvragen(),
+  askReview: el => { const l = leadById(el.dataset.id); if (l) { copyText(reviewText(l), 'Reviewverzoek'); logAct('sales', `Reviewverzoek gekopieerd voor ${l.naam}`, 'jij'); } },
   quoteOnline: el => publishQuoteOnline(el.dataset.id),
   quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
   quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(akkoordLink(q), 'Akkoordlink'); },
@@ -3342,7 +3362,7 @@ const forms = {
     const next = {
       ...p,
       bedrijf: clip(fd.bedrijf, 60) || p.bedrijf, slogan: clip(fd.slogan, 80), eigenaar: clip(fd.eigenaar, 40) || p.eigenaar, achternaam: clip(fd.achternaam, 60),
-      telefoon: clip(fd.telefoon, 30), email: clip(fd.email, 80), domein: clip(fd.domein, 80), kvk: clip(fd.kvk, 12), werkgebied: clip(fd.werkgebied, 80), adres: clip(fd.adres, 120), btwnummer: clip(fd.btwnummer, 20),
+      telefoon: clip(fd.telefoon, 30), email: clip(fd.email, 80), domein: clip(fd.domein, 80), kvk: clip(fd.kvk, 12), werkgebied: clip(fd.werkgebied, 80), adres: clip(fd.adres, 120), btwnummer: clip(fd.btwnummer, 20), reviewLink: safeUrl(fd.reviewLink) || p.reviewLink,
       btwStatus: fd.btwStatus === 'kor' ? 'kor' : 'excl', propositie: clip(fd.propositie, 600), doelgroep: clip(fd.doelgroep, 400),
       weekdoel: Math.max(1, Math.round(num(fd.weekdoel, p.weekdoel))), doelPerMaand: Math.max(1, Math.round(num(fd.doelPerMaand, p.doelPerMaand))),
       conversie: Math.min(100, Math.max(1, num(fd.conversie, p.conversie))), autonomie: fd.autonomie === 'voorstellen' ? 'voorstellen' : 'uitvoeren',

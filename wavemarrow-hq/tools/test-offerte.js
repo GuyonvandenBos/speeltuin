@@ -70,6 +70,7 @@ const MOCK = `
   ok(after.status === 'akkoord' && after.naam === 'Jan Jansen', 'HQ: offerte op akkoord met naam');
   ok(after.fase === 'klant', 'HQ: lead is nu klant');
   ok(after.taken.some(t => /intake/.test(t)) && after.taken.some(t => /aanbetaling/.test(t)), 'HQ: taken voor intake en aanbetaling');
+  ok(await p.evaluate(() => tasks().some(t => /Google-review/.test(t.titel) && t.due === addDays(today(), 21))), 'HQ: reviewtaak over drie weken');
   ok(/Akkoord gegeven door/.test(await p.textContent('.modal')), 'HQ toont akkoord in de offerte');
   await p.click('[data-act="fetchSite"]').catch(() => {}); await p.waitForTimeout(500);
   ok((await p.evaluate(() => tasks().filter(t => /intake/.test(t.titel)).length)) === 1, 'nogmaals ophalen maakt geen dubbele taken');

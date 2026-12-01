@@ -358,6 +358,7 @@ function postModal(id) {
 const actions = {
   installStarter: () => installStarter(),
   fetchSite: () => fetchSiteAanvragen(),
+  askReview: el => { const l = leadById(el.dataset.id); if (l) { copyText(reviewText(l), 'Reviewverzoek'); logAct('sales', `Reviewverzoek gekopieerd voor ${l.naam}`, 'jij'); } },
   quoteOnline: el => publishQuoteOnline(el.dataset.id),
   quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
   quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(akkoordLink(q), 'Akkoordlink'); },
@@ -502,7 +503,7 @@ const forms = {
     const next = {
       ...p,
       bedrijf: clip(fd.bedrijf, 60) || p.bedrijf, slogan: clip(fd.slogan, 80), eigenaar: clip(fd.eigenaar, 40) || p.eigenaar, achternaam: clip(fd.achternaam, 60),
-      telefoon: clip(fd.telefoon, 30), email: clip(fd.email, 80), domein: clip(fd.domein, 80), kvk: clip(fd.kvk, 12), werkgebied: clip(fd.werkgebied, 80), adres: clip(fd.adres, 120), btwnummer: clip(fd.btwnummer, 20),
+      telefoon: clip(fd.telefoon, 30), email: clip(fd.email, 80), domein: clip(fd.domein, 80), kvk: clip(fd.kvk, 12), werkgebied: clip(fd.werkgebied, 80), adres: clip(fd.adres, 120), btwnummer: clip(fd.btwnummer, 20), reviewLink: safeUrl(fd.reviewLink) || p.reviewLink,
       btwStatus: fd.btwStatus === 'kor' ? 'kor' : 'excl', propositie: clip(fd.propositie, 600), doelgroep: clip(fd.doelgroep, 400),
       weekdoel: Math.max(1, Math.round(num(fd.weekdoel, p.weekdoel))), doelPerMaand: Math.max(1, Math.round(num(fd.doelPerMaand, p.doelPerMaand))),
       conversie: Math.min(100, Math.max(1, num(fd.conversie, p.conversie))), autonomie: fd.autonomie === 'voorstellen' ? 'voorstellen' : 'uitvoeren',

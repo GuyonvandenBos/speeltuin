@@ -119,6 +119,7 @@ const DEFAULT_PROFILE = {
   kvk: '',
   adres: '',
   btwnummer: '',
+  reviewLink: 'https://search.google.com/local/writereview?placeid=ChIJGXhIXEMoxAoR8atzuWx9jfg',
   btwStatus: 'excl',
   weekdoel: 10,
   conversie: 10,
