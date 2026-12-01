@@ -263,8 +263,8 @@ function leadsHtml() {
   const L = leads().filter(l => !q || [l.naam, l.plaats, BRANCHE_NAAM[l.branche], l.notities].join(' ').toLowerCase().includes(q));
   return `
   <div class="view-head"><div><h1>Leads</h1><p class="lead">Je pijplijn van gevonden tot klant. Open een lead voor de pitch, demo en offerte. Doel: ${esc(P().weekdoel)} bedrijven per week aanspreken.</p></div>
-  <div class="row"><button class="btn" data-act="leadfinder">${icon('map')}Leadfinder</button><button class="btn" data-act="importLeads">${icon('inbox')}Lijst plakken</button><button class="btn primary" data-act="newLead">${icon('plus')}Lead</button></div></div>
-  <div class="toolbar"><input class="input" id="leadQ" type="search" data-live="leadQ" placeholder="Zoek op naam, plaats of branche" value="${esc(ui.leadQ)}" aria-label="Zoek leads"><span class="small muted">${L.length} van ${leads().length} leads</span></div>
+  <div class="row"><button class="btn" data-act="fetchSite" ${SiteSync.busy ? 'disabled' : ''}>${icon('inbox')}Aanvragen ophalen</button><button class="btn" data-act="leadfinder">${icon('map')}Leadfinder</button><button class="btn" data-act="importLeads">${icon('inbox')}Lijst plakken</button><button class="btn primary" data-act="newLead">${icon('plus')}Lead</button></div></div>
+  <div class="toolbar"><input class="input" id="leadQ" type="search" data-live="leadQ" placeholder="Zoek op naam, plaats of branche" value="${esc(ui.leadQ)}" aria-label="Zoek leads"><span class="small muted">${L.length} van ${leads().length} leads</span><span class="small muted" id="siteSyncStatus" style="margin-left:auto">Website: ${esc(siteSyncLabel())}</span></div>
   ${leads().length ? `<div class="board-wrap"><div class="board">${FASES.map(f => {
     const items = L.filter(l => l.fase === f.id).sort((a, b) => leadScore(b) - leadScore(a));
     return `<div class="col"><div class="col-head"><span>${esc(f.naam)}</span><span class="num">${items.length}</span></div>${items.map(leadCard).join('') || '<p class="small muted" style="padding:4px">Leeg</p>'}</div>`;

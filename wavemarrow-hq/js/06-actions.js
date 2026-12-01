@@ -336,7 +336,8 @@ function postModal(id) {
 /* ================================================================== */
 const actions = {
   installStarter: () => installStarter(),
-  startEmpty: () => { Store.put('meta', clone(DEFAULT_PROFILE)); toast('Leeg begonnen. Vul je gegevens in bij Instellingen.'); location.hash = 'instellingen'; },
+  fetchSite: () => fetchSiteAanvragen(),
+  startEmpty: () => { Store.put('meta', clone(DEFAULT_PROFILE)); Store.put('meta', { ...planState(), done: { ...planState().done, domein: true } }); toast('Leeg begonnen. Vul je gegevens in bij Instellingen.'); location.hash = 'instellingen'; },
   startRun: () => startWerkdag(),
   stopRun: () => { if (run.ctl) run.ctl.abort(); },
   toggleTask: el => { const t = Store.get('tasks', el.dataset.id); if (t) completeTask(t.id, t.status !== 'klaar'); },
@@ -610,5 +611,6 @@ async function boot() {
   await Promise.all([Store.init(), AI.init(), initDownloads(), initDesktop()]);
   if (Store.mode !== 'db') pruneLog();
   scheduleRender();
+  initSiteSync();
 }
 boot();

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bouwt Webly HQ uit app.html + js/*.js.
+# Bouwt Wavemarrow HQ uit app.html + js/*.js.
 #   dist/artifact.html  -> de pagina zoals hij als Claude-artifact wordt gepubliceerd (zonder <html>-skelet)
 #   index.html          -> losse pagina voor GitHub Pages / lokaal openen
 set -euo pipefail

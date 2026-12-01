@@ -177,6 +177,8 @@ const Store = {
 const P = () => {
   const p = { ...DEFAULT_PROFILE, ...(Store.get('meta', 'profile') || {}) };
   if (!Array.isArray(p.pakketten) || !p.pakketten.length) p.pakketten = clone(DEFAULT_PROFILE.pakketten);
+  // Oud standaardpakket 'Pro' heet op de website 'Eigen ontwerp': lees het zo, zolang je het niet zelf aanpaste.
+  p.pakketten = p.pakketten.map(k => (k && k.id === 'pro' && k.naam === 'Pro' && num(k.prijs) === 1750 ? clone(DEFAULT_PROFILE.pakketten[2]) : k));
   return p;
 };
 

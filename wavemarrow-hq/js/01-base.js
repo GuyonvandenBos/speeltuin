@@ -125,9 +125,9 @@ const DEFAULT_PROFILE = {
   onderhoud: 29,
   voorwaarden: 'Na akkoord plannen we een korte intake. Binnen een week staat er een eerste versie; daarna verwerk ik je feedback en gaat de site live. Betaling: 50% bij akkoord, 50% bij oplevering. Onderhoud is maandelijks opzegbaar.',
   pakketten: [
-    { id: 'start', naam: 'Start', prijs: 495, omschrijving: 'One-page website: wie je bent, wat je doet, openingstijden, contact en route. Mobielvriendelijk en binnen een week live.' },
-    { id: 'groei', naam: 'Groei', prijs: 995, omschrijving: 'Tot 5 pagina\'s, koppeling met je boekingssysteem of WhatsApp en basis-vindbaarheid in Google.' },
-    { id: 'pro', naam: 'Pro', prijs: 1750, omschrijving: 'Uitgebreide site op maat: teksten en foto\'s geregeld, Google Bedrijfsprofiel ingericht en een uur uitleg.' }
+    { id: 'start', naam: 'Start', prijs: 495, omschrijving: 'Template-site van één pagina: wie je bent, wat je doet, openingstijden, contact en route. Mobielvriendelijk en binnen een week live.' },
+    { id: 'groei', naam: 'Groei', prijs: 995, omschrijving: 'Template-site tot 5 pagina\'s, koppeling met je boekingssysteem of WhatsApp en basis-vindbaarheid in Google.' },
+    { id: 'eigen', naam: 'Eigen ontwerp', prijs: 1750, omschrijving: 'Vanaf-prijs. Volledig eigen ontwerp op maat, Google Bedrijfsprofiel ingericht en een uur uitleg.' }
   ]
 };
 
