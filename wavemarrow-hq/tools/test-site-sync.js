@@ -6,7 +6,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FOUT ') + m); 
 const mock = ({ perm = 'granted', fail = null, failUpdateOnce = false } = {}) => `
   window.__rows = [
     { id: 1, created_at: '2026-12-01T06:16:23.169Z', naam: 'Jan Jansen', email: 'jan@example.com', telefoon: '0612345678', bedrijf: 'Bakkerij Jansen', soort: 'web-app', budget: '1000-2500', bericht: 'Ik wil <b>bestellen</b> via mijn site.', status: 'nieuw' },
-    { id: 2, created_at: '2026-12-01T07:00:00.000Z', naam: 'Sara', email: 'sara@example.com', telefoon: '', bedrijf: '', soort: 'website', budget: 'onbekend', bericht: 'Nieuwe site graag.', status: 'nieuw' }
+    { id: 2, created_at: '2026-12-01T07:00:00.000Z', naam: 'Sara', email: 'sara@example.com', telefoon: '', bedrijf: '', soort: 'website', budget: 'onbekend', bericht: 'A new site please.', pagina: 'https://wavemarrow.com/contact/', status: 'nieuw' }
   ];
   window.__calls = []; let updFail = ${failUpdateOnce};
   const mcp = { async callTool(server, tool, input) {
@@ -35,6 +35,9 @@ const mock = ({ perm = 'granted', fail = null, failUpdateOnce = false } = {}) =>
   ok(jan && jan.actie === 'Reageer binnen één werkdag' && jan.datum === st.today, 'vervolgactie vandaag');
   ok(jan && /Contactpersoon: Jan Jansen/.test(jan.notities) && /Web-app/.test(jan.notities) && /€ 1\.000 – € 2\.500/.test(jan.notities), 'notities met contact, soort en budget');
   ok(st.leads.some(l => l.sid === 2 && l.naam === 'Sara'), 'zonder bedrijf wordt de naam gebruikt');
+  ok(st.leads.some(l => l.sid === 2 && /Engels/.test(l.bron) && /ENGELSTALIG/.test(l.notities) && /Engels/.test(l.actie)), 'aanvraag via wavemarrow.com gemarkeerd als Engelstalig');
+  ok(st.tasks.some(t => /\(in het Engels\)/.test(t.titel)), 'taak zegt: antwoord in het Engels');
+  ok(!/Engels/.test(jan.bron), 'Nederlandse aanvraag niet als Engels gemarkeerd');
   ok(st.tasks.filter(t => t.eig === 'jij' && t.due === st.today && t.lead).length === 2, 'twee taken voor jou, vandaag, gekoppeld aan de lead');
   ok(st.rows.every(s => s === 'in-hq'), 'aanvragen in D1 op in-hq gezet');
   const html = await p.content();

@@ -3,10 +3,30 @@
 (function () {
   'use strict';
   var doc = document;
+  var EN = (doc.documentElement.lang || '').slice(0, 2) === 'en';
+  var T = EN ? {
+    menuOpen: 'Open menu', menuClose: 'Close menu', page: ' page', pages: ' pages', extraPage: ' extra page', extraPages: ' extra pages',
+    copy: 'Copywriting', lang2: 'Second language', logo: 'Logo refresh', gbp: 'Set up Google Business Profile', included: 'included',
+    from: 'from ', perMonth: ' per month', none: 'none', kCopy: 'copywriting', kLang: 'second language', kLogo: 'logo', kCare: 'care and hosting',
+    estimate: ' (estimate ', exVat: ' excl. VAT)', interest: 'I am interested in: ',
+    name: 'Please enter your name.', email: 'Please enter a valid email address.', msg: 'Tell me in a few words what you need help with.',
+    consent: 'Please give permission so I can reply to you.', robot: 'Please confirm you are not a robot (the box above the button).',
+    sending: 'Sending…', badReply: 'Unexpected response from the server.', failed: 'Sending failed. Please try again or email guyon@wavemarrow.com.',
+    offline: 'No connection. Check your internet and try again, or email guyon@wavemarrow.com.'
+  } : {
+    menuOpen: 'Menu openen', menuClose: 'Menu sluiten', page: ' pagina', pages: " pagina's", extraPage: ' extra pagina', extraPages: " extra pagina's",
+    copy: 'Teksten schrijven', lang2: 'Tweede taal', logo: 'Logo opfrissen', gbp: 'Google Bedrijfsprofiel inrichten', included: 'inbegrepen',
+    from: 'vanaf ', perMonth: ' per maand', none: 'geen', kCopy: 'teksten', kLang: 'tweede taal', kLogo: 'logo', kCare: 'onderhoud',
+    estimate: ' (indicatie ', exVat: ' excl. btw)', interest: 'Ik heb interesse in: ',
+    name: 'Vul je naam in.', email: 'Vul een geldig e-mailadres in.', msg: 'Vertel in een paar woorden waar je mee geholpen wilt worden.',
+    consent: 'Geef toestemming zodat ik je kan antwoorden.', robot: 'Bevestig nog even dat je geen robot bent (het vakje boven de knop).',
+    sending: 'Versturen…', badReply: 'Onverwacht antwoord van de server.', failed: 'Versturen is niet gelukt. Probeer het opnieuw of mail naar guyon@wavemarrow.nl.',
+    offline: 'Geen verbinding. Controleer je internet en probeer het opnieuw, of mail naar guyon@wavemarrow.nl.'
+  };
   var $ = function (s, r) { return (r || doc).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
   var eur = function (n) {
-    return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+    return new Intl.NumberFormat(EN ? 'en-IE' : 'nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
   };
 
   /* ---------- Menu ---------- */
@@ -16,7 +36,7 @@
     var setMenu = function (open) {
       nav.classList.toggle('open', open);
       menuBtn.setAttribute('aria-expanded', String(open));
-      menuBtn.setAttribute('aria-label', open ? 'Menu sluiten' : 'Menu openen');
+      menuBtn.setAttribute('aria-label', open ? T.menuClose : T.menuOpen);
     };
     menuBtn.addEventListener('click', function () { setMenu(!nav.classList.contains('open')); });
     $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
@@ -48,8 +68,8 @@
   if (calc) {
     var BASES = {
       start: { naam: 'Start', prijs: 495, paginas: 1, gbp: false },
-      groei: { naam: 'Groei', prijs: 995, paginas: 5, gbp: true },
-      maatwerk: { naam: 'Eigen ontwerp', prijs: 1750, paginas: 7, gbp: true }
+      groei: { naam: EN ? 'Growth' : 'Groei', prijs: 995, paginas: 5, gbp: true },
+      maatwerk: { naam: EN ? 'Custom design' : 'Eigen ontwerp', prijs: 1750, paginas: 7, gbp: true }
     };
     var EXTRA_PAGINA = 95, TEKST_PAGINA = 60, MEERTALIG = 195, LOGO = 150, GBP = 75, ONDERHOUD = 29;
     var extraPages = 0;
@@ -60,16 +80,16 @@
       var baseKey = ($('input[name="basis"]:checked', calc) || {}).value || 'groei';
       var b = BASES[baseKey];
       var paginas = b.paginas + extraPages;
-      var regels = [[b.naam + ' (' + b.paginas + (b.paginas === 1 ? ' pagina' : " pagina's") + ')', b.prijs]];
-      if (extraPages) regels.push([extraPages + (extraPages === 1 ? ' extra pagina' : " extra pagina's"), extraPages * EXTRA_PAGINA]);
-      if ($('#optTeksten', calc).checked) regels.push(['Teksten schrijven (' + paginas + 'x)', paginas * TEKST_PAGINA]);
-      if ($('#optTaal', calc).checked) regels.push(['Tweede taal', MEERTALIG]);
-      if ($('#optLogo', calc).checked) regels.push(['Logo opfrissen', LOGO]);
+      var regels = [[b.naam + ' (' + b.paginas + (b.paginas === 1 ? T.page : T.pages) + ')', b.prijs]];
+      if (extraPages) regels.push([extraPages + (extraPages === 1 ? T.extraPage : T.extraPages), extraPages * EXTRA_PAGINA]);
+      if ($('#optTeksten', calc).checked) regels.push([T.copy + ' (' + paginas + 'x)', paginas * TEKST_PAGINA]);
+      if ($('#optTaal', calc).checked) regels.push([T.lang2, MEERTALIG]);
+      if ($('#optLogo', calc).checked) regels.push([T.logo, LOGO]);
       var gbpBox = $('#optGbp', calc);
       var gbpPrice = $('#gbpPrice', calc);
       gbpBox.disabled = b.gbp;
-      if (b.gbp) { gbpBox.checked = true; gbpPrice.textContent = 'inbegrepen'; }
-      else { gbpPrice.textContent = '+ ' + eur(GBP); if (gbpBox.checked) regels.push(['Google Bedrijfsprofiel inrichten', GBP]); }
+      if (b.gbp) { gbpBox.checked = true; gbpPrice.textContent = T.included; }
+      else { gbpPrice.textContent = '+ ' + eur(GBP); if (gbpBox.checked) regels.push([T.gbp, GBP]); }
       var excl = regels.reduce(function (s, r) { return s + r[1]; }, 0);
       var btw = Math.round(excl * 21) / 100;
       var onderhoud = $('#optOnderhoud', calc).checked;
@@ -84,14 +104,14 @@
       $('#sumExcl').textContent = eur(excl);
       $('#sumBtw').textContent = eur(btw);
       $('#sumIncl').textContent = eur(excl + btw);
-      $('#sumMaand').textContent = onderhoud ? 'vanaf ' + eur(ONDERHOUD) + ' per maand' : 'geen';
+      $('#sumMaand').textContent = onderhoud ? T.from + eur(ONDERHOUD) + T.perMonth : T.none;
       out.textContent = String(extraPages);
       minus.disabled = extraPages <= 0;
       plus.disabled = extraPages >= 20;
       var keuzes = [b.naam];
-      if (extraPages) keuzes.push(extraPages + ' extra pagina' + (extraPages === 1 ? '' : "'s"));
-      [['optTeksten', 'teksten'], ['optTaal', 'tweede taal'], ['optLogo', 'logo'], ['optOnderhoud', 'onderhoud']].forEach(function (o) { if ($('#' + o[0], calc).checked) keuzes.push(o[1]); });
-      $('#calcCta').href = '/contact/?pakket=' + encodeURIComponent(baseKey) + '&keuze=' + encodeURIComponent(keuzes.join(', ') + ' (indicatie ' + eur(excl) + ' excl. btw)');
+      if (extraPages) keuzes.push(extraPages + (extraPages === 1 ? T.extraPage : T.extraPages));
+      [['optTeksten', T.kCopy], ['optTaal', T.kLang], ['optLogo', T.kLogo], ['optOnderhoud', T.kCare]].forEach(function (o) { if ($('#' + o[0], calc).checked) keuzes.push(o[1]); });
+      $('#calcCta').href = '/contact/?pakket=' + encodeURIComponent(baseKey) + '&keuze=' + encodeURIComponent(keuzes.join(', ') + T.estimate + eur(excl) + T.exVat);
     };
     calc.addEventListener('submit', function (e) { e.preventDefault(); });
     calc.addEventListener('change', render);
@@ -117,7 +137,7 @@
       if (radio) radio.checked = true;
     }
     if (keuze && !form.bericht.value) {
-      form.bericht.value = 'Ik heb interesse in: ' + keuze.slice(0, 300) + '.\n\n';
+      form.bericht.value = T.interest + keuze.slice(0, 300) + '.\n\n';
     }
 
     var statusEl = $('#formStatus');
@@ -145,10 +165,10 @@
       var naam = form.naam.value.trim();
       var email = form.email.value.trim();
       var bericht = form.bericht.value.trim();
-      if (naam.length < 2) errs.naam = 'Vul je naam in.';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errs.email = 'Vul een geldig e-mailadres in.';
-      if (bericht.length < 10) errs.bericht = 'Vertel in een paar woorden waar je mee geholpen wilt worden.';
-      if (!form.akkoord.checked) errs.akkoord = 'Geef toestemming zodat ik je kan antwoorden.';
+      if (naam.length < 2) errs.naam = T.name;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errs.email = T.email;
+      if (bericht.length < 10) errs.bericht = T.msg;
+      if (!form.akkoord.checked) errs.akkoord = T.consent;
       return errs;
     };
 
@@ -165,13 +185,13 @@
         return;
       }
       var token = form.querySelector('[name="cf-turnstile-response"]');
-      if (token && !token.value) { showErr('Bevestig nog even dat je geen robot bent (het vakje boven de knop).'); return; }
+      if (token && !token.value) { showErr(T.robot); return; }
       var btn = $('#sendBtn');
       var label = btn.innerHTML;
       btn.disabled = true;
-      btn.textContent = 'Versturen…';
+      btn.textContent = T.sending;
       fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
-        .then(function (res) { return res.json().catch(function () { return { ok: false, error: 'Onverwacht antwoord van de server.' }; }).then(function (j) { return { status: res.status, body: j }; }); })
+        .then(function (res) { return res.json().catch(function () { return { ok: false, error: T.badReply }; }).then(function (j) { return { status: res.status, body: j }; }); })
         .then(function (r) {
           if (r.body && r.body.ok) {
             var done = $('#formDone');
@@ -185,10 +205,10 @@
           }
           var b = r.body || {};
           if (b.fields) Object.keys(b.fields).forEach(function (k) { fieldError(k, b.fields[k]); });
-          showErr(b.error || 'Versturen is niet gelukt. Probeer het opnieuw of mail naar guyon@wavemarrow.nl.');
+          showErr(b.error || T.failed);
           if (window.turnstile && typeof window.turnstile.reset === 'function') { try { window.turnstile.reset(); } catch (x) { /* niets */ } }
         })
-        .catch(function () { showErr('Geen verbinding. Controleer je internet en probeer het opnieuw, of mail naar guyon@wavemarrow.nl.'); })
+        .catch(function () { showErr(T.offline); })
         .then(function () { btn.disabled = false; btn.innerHTML = label; });
     });
   }

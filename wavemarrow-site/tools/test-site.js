@@ -1,8 +1,34 @@
-// End-to-end test van de Wavemarrow-site.  Gebruik: BASE=http://127.0.0.1:8787 SHOTS=/pad node tools/test-site.js
+// End-to-end test van de Wavemarrow-site.
+// Gebruik: BASE=http://127.0.0.1:8787 SHOTS=/pad node tools/test-site.js        (Nederlands)
+//          BASE=http://en.localhost:8787 node tools/test-site.js                 (Engels, lokaal)
+//          LIVE=1 BASE=https://wavemarrow.com node tools/test-site.js            (Engels, live)
 const { chromium } = require('playwright');
+const http = require('http');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 const SHOTS = process.env.SHOTS || '';
-const PAGES = ['/', '/werk/', '/prijzen/', '/website-laten-maken-vlissingen/', '/website-voor-kappers-en-salons/', '/website-voor-klus-en-schildersbedrijven/', '/contact/', '/contact/bedankt/', '/voorwaarden/', '/privacy/', '/bestaat-niet'];
+const EN = /en\.localhost|wavemarrow\.com/.test(BASE);
+const PAGES = EN
+  ? ['/', '/work/', '/pricing/', '/contact/', '/contact/thanks/', '/terms/', '/privacy/', '/bestaat-niet']
+  : ['/', '/werk/', '/prijzen/', '/website-laten-maken-vlissingen/', '/website-voor-kappers-en-salons/', '/website-voor-klus-en-schildersbedrijven/', '/contact/', '/contact/bedankt/', '/voorwaarden/', '/privacy/', '/bestaat-niet'];
+const PRICING = EN ? '/pricing/' : '/prijzen/';
+// fetch() die ook met en.localhost werkt (Node kent *.localhost niet): via 127.0.0.1 met de juiste Host-header.
+const nodeFetch = global.fetch;
+global.fetch = (u, opts = {}) => {
+  const url = new URL(u);
+  if (url.hostname !== 'en.localhost') return nodeFetch(u, opts);
+  return new Promise((resolve, reject) => {
+    const headers = { ...(opts.headers || {}), host: url.host };
+    let body = opts.body;
+    if (body instanceof URLSearchParams) { headers['content-type'] = 'application/x-www-form-urlencoded'; body = body.toString(); }
+    const req = http.request({ host: '127.0.0.1', port: url.port, path: url.pathname + url.search, method: opts.method || 'GET', headers }, res => {
+      const chunks = []; res.on('data', c => chunks.push(c)); res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        resolve({ status: res.statusCode, headers: { get: k => res.headers[k.toLowerCase()] || null }, text: async () => text, json: async () => JSON.parse(text) });
+      });
+    });
+    req.on('error', reject); if (body) req.write(body); req.end();
+  });
+};
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!cond) failures++; };
 
@@ -32,6 +58,8 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
       }));
       info.links.forEach(l => links.add(l));
       const expected = path === '/bestaat-niet' ? 404 : 200;
+      const lang = await p.getAttribute('html', 'lang');
+      ok(lang === (EN ? 'en' : 'nl'), `${tag} ${path} taal ${lang}`);
       ok(res.status() === expected, `${tag} ${path} status ${res.status()}`);
       ok(!info.overflow, `${tag} ${path} geen horizontale scroll`);
       ok(info.badImgs.length === 0, `${tag} ${path} alle afbeeldingen laden ${info.badImgs.join(' ')}`);
@@ -57,7 +85,7 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
     await p.goto(BASE + '/');
     ok(!(await p.isVisible('#site-nav')), 'menu dicht bij start (mobiel)');
     await p.click('.menu-btn');
-    ok(await p.isVisible('#site-nav a[href="/prijzen/"]'), 'menu opent');
+    ok(await p.isVisible(`#site-nav a[href="${PRICING}"]`), 'menu opent');
     ok((await p.getAttribute('.menu-btn', 'aria-expanded')) === 'true', 'aria-expanded klopt');
     await p.keyboard.press('Escape');
     ok(!(await p.isVisible('#site-nav')), 'Escape sluit menu');
@@ -67,15 +95,16 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
   // Calculator
   {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-    await p.goto(BASE + '/prijzen/');
-    ok((await p.textContent('#sumExcl')).replace(/\s/g, ' ') === '€ 995', 'calculator start op Groei € 995');
+    await p.goto(BASE + PRICING);
+    const norm = t => t.replace(/\s/g, ' ');
+    ok(norm(await p.textContent('#sumExcl')) === (EN ? '€995' : '€ 995'), 'calculator start op Groei € 995');
     await p.check('input[name="basis"][value="maatwerk"]');
     await p.click('[data-step="1"]'); await p.click('[data-step="1"]');
     await p.check('#optTeksten');
-    const excl = (await p.textContent('#sumExcl')).replace(/\s/g, ' ');
-    const incl = (await p.textContent('#sumIncl')).replace(/\s/g, ' ');
-    ok(excl === '€ 2.480', `calculator: eigen ontwerp + 2 pagina's + teksten = € 2.480 (kreeg ${excl})`);
-    ok(incl === '€ 3.000,80', `calculator incl. btw € 3.000,80 (kreeg ${incl})`);
+    const excl = norm(await p.textContent('#sumExcl'));
+    const incl = norm(await p.textContent('#sumIncl'));
+    ok(excl === (EN ? '€2,480' : '€ 2.480'), `calculator: eigen ontwerp + 2 pagina's + teksten = € 2.480 (kreeg ${excl})`);
+    ok(incl === (EN ? '€3,000.80' : '€ 3.000,80'), `calculator incl. btw € 3.000,80 (kreeg ${incl})`);
     ok(await p.isDisabled('#optGbp') && await p.isChecked('#optGbp'), 'Google Bedrijfsprofiel inbegrepen bij eigen ontwerp');
     await p.check('input[name="basis"][value="start"]');
     ok(!(await p.isDisabled('#optGbp')), 'Google Bedrijfsprofiel kiesbaar bij Start');
@@ -83,7 +112,7 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
     ok(href.startsWith('/contact/?pakket=start'), 'offerteknop neemt keuze mee');
     await p.click('#calcCta');
     await p.waitForURL(/\/contact\//);
-    ok((await p.inputValue('#f-bericht')).startsWith('Ik heb interesse in: Start'), 'contactformulier vooraf ingevuld vanuit calculator');
+    ok((await p.inputValue('#f-bericht')).startsWith(EN ? 'I am interested in: Start' : 'Ik heb interesse in: Start'), 'contactformulier vooraf ingevuld vanuit calculator');
     await p.close();
   }
 
@@ -95,7 +124,7 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
     ok(r.status === 400 && /robot/.test(j.error), `live: zonder Turnstile-bewijs geweigerd (${r.status})`);
     r = await fetch(BASE + '/api/aanvraag', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ ...base, 'cf-turnstile-response': 'nep-token' }) });
     j = await r.json();
-    ok(r.status === 400 && /spamcontrole/.test(j.error), `live: nep-bewijs door echte Turnstile-controle geweigerd (${r.status}: ${j.error})`);
+    ok(r.status === 400 && /spam/.test(j.error), `live: nep-bewijs door echte Turnstile-controle geweigerd (${r.status}: ${j.error})`);
     const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
     await p.goto(BASE + '/contact/', { waitUntil: 'load' });
     await p.waitForTimeout(4000);
@@ -110,7 +139,7 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FOUT ') + msg); if (!
       ok(!noindex, 'live: echte domein mag geïndexeerd worden');
       const html = await (await fetch(BASE + '/', { headers: { 'user-agent': 'Mozilla/5.0 Chrome/130', accept: 'text/html' } })).text();
       ok(!/cloudflareinsights/.test(html), 'live: geen bezoekersstatistieken-script ingevoegd');
-      for (const [from, to] of [['http://wavemarrow.nl/', 'https://wavemarrow.nl/'], ['https://www.wavemarrow.nl/werk/', 'https://wavemarrow.nl/werk/'], ['https://wavemarrow.com/', 'https://wavemarrow.nl/'], ['https://www.wavemarrow.com/prijzen/', 'https://wavemarrow.nl/prijzen/']]) {
+      for (const [from, to] of [['http://wavemarrow.nl/', 'https://wavemarrow.nl/'], ['https://www.wavemarrow.nl/werk/', 'https://wavemarrow.nl/werk/'], ['http://wavemarrow.com/', 'https://wavemarrow.com/'], ['https://www.wavemarrow.com/prijzen/', 'https://wavemarrow.com/prijzen/'], ['https://wavemarrow.com/prijzen/', 'https://wavemarrow.com/pricing/'], ['https://wavemarrow.nl/en/work/', 'https://wavemarrow.com/work/'], ['https://wavemarrow.com/akkoord/abc', 'https://wavemarrow.nl/akkoord/abc']]) {
         const rr = await fetch(from, { redirect: 'manual' });
         ok([301, 308].includes(rr.status) && rr.headers.get('location') === to, `live: ${from} -> ${rr.headers.get('location')} (${rr.status})`);
       }

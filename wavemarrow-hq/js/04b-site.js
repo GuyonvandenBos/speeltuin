@@ -48,10 +48,14 @@ async function siteQuery(sql, params = []) {
   return p.rows;
 }
 
+function aanvraagIsEngels(r) { return /^https?:\/\/(www\.)?wavemarrow\.com\//.test(String(r.pagina || '')); }
+
 function leadFromAanvraag(r) {
   const contact = clip(r.naam, 80);
+  const engels = aanvraagIsEngels(r);
   const notities = [
-    `Aanvraag via wavemarrow.nl op ${fmtDateLong(String(r.created_at || '').slice(0, 10)) || 'onbekende datum'}.`,
+    ...(engels ? ['ENGELSTALIG: deze aanvraag kwam via wavemarrow.com. Antwoord in het Engels.'] : []),
+    `Aanvraag via ${engels ? 'wavemarrow.com' : 'wavemarrow.nl'} op ${fmtDateLong(String(r.created_at || '').slice(0, 10)) || 'onbekende datum'}.`,
     `Contactpersoon: ${contact}`,
     `Wil: ${SOORT_NAAM[r.soort] || r.soort || 'onbekend'} · budget: ${BUDGET_NAAM[r.budget] || r.budget || 'onbekend'}`,
     '',
@@ -60,14 +64,15 @@ function leadFromAanvraag(r) {
   const l = newLead({
     naam: r.bedrijf || contact,
     email: r.email, telefoon: r.telefoon,
-    bron: 'Website-aanvraag',
+    bron: engels ? 'Website-aanvraag (Engels)' : 'Website-aanvraag',
     notities,
-    volgendeActie: 'Reageer binnen één werkdag',
+    volgendeActie: engels ? 'Reageer binnen één werkdag, in het Engels' : 'Reageer binnen één werkdag',
     volgendeDatum: today(),
     waarde: BUDGET_WAARDE[r.budget] || 0
   });
   l.siteAanvraag = num(r.id, 0);
   l.contactpersoon = contact;
+  if (engels) l.taal = 'en';
   return l;
 }
 
@@ -77,7 +82,7 @@ async function fetchSiteAanvragen({ auto = false } = {}) {
   if (!SiteSync.mcp) { if (!auto) toast(siteSyncMsg({ code: 'not_granted' }), 'err'); return { n: 0, fout: siteSyncMsg({ code: 'not_granted' }) }; }
   SiteSync.busy = true; SiteSync.error = ''; scheduleRender();
   try {
-    const rows = await siteQuery("SELECT id, created_at, naam, email, telefoon, bedrijf, soort, budget, bericht FROM aanvragen WHERE status = 'nieuw' ORDER BY id LIMIT 50");
+    const rows = await siteQuery("SELECT id, created_at, naam, email, telefoon, bedrijf, soort, budget, bericht, pagina FROM aanvragen WHERE status = 'nieuw' ORDER BY id LIMIT 50");
     let n = 0;
     const ids = [];
     for (const r of rows) {
@@ -87,7 +92,7 @@ async function fetchSiteAanvragen({ auto = false } = {}) {
       if (leads().some(l => l.siteAanvraag === id)) continue; // al binnen, alleen nog afvinken in D1
       const l = Store.put('leads', leadFromAanvraag(r));
       const t = newTask({
-        titel: `Reageer op de aanvraag van ${l.contactpersoon || l.naam}`,
+        titel: `Reageer op de aanvraag van ${l.contactpersoon || l.naam}${l.taal === 'en' ? ' (in het Engels)' : ''}`,
         detail: `${SOORT_NAAM[r.soort] || 'Aanvraag'} via de website. Mail ${clip(r.email, 80)}${r.telefoon ? ' of bel ' + clip(r.telefoon, 40) : ''}. Bericht: ${clip(r.bericht, 400)}`,
         eigenaar: 'jij', afdeling: 'sales', leadId: l.id, due: today(), bron: 'website'
       });

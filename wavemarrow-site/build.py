@@ -18,6 +18,12 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / 'src'
 OUT = ROOT / 'dist' / 'public'
 SITE = 'https://wavemarrow.nl'
+SITE_EN = 'https://wavemarrow.com'
+LANG = 'nl'  # 'nl' voor wavemarrow.nl, 'en' voor wavemarrow.com (build_en.py zet dit tijdens het bouwen)
+EMAIL_EN = 'guyon@wavemarrow.com'
+# Pagina's die in beide talen bestaan: NL-pad -> EN-pad (voor hreflang en de taalknop).
+NL_EN = {'/': '/', '/werk/': '/work/', '/prijzen/': '/pricing/', '/contact/': '/contact/', '/privacy/': '/privacy/', '/voorwaarden/': '/terms/'}
+EN_NL = {v: k for k, v in NL_EN.items()}
 # Turnstile: de echte sleutel voor productie, de testsleutel (slaagt altijd) voor lokaal testen met LOKAAL=1.
 SITEKEY = '1x00000000000000000000AA' if os.environ.get('LOKAAL') else os.environ.get('TURNSTILE_SITEKEY', '0x4AAAAAAGaBJu9Cr1Q_EWHS')
 EMAIL = 'guyon@wavemarrow.nl'
@@ -105,28 +111,40 @@ def phone(key, alt, lazy=True):
 
 # ---------------------------------------------------------------- layout
 NAV = [('/werk/', 'Werk'), ('/prijzen/', 'Prijzen'), ('/#werkwijze', 'Werkwijze'), ('/contact/', 'Contact')]
+NAV_EN = [('/work/', 'Work'), ('/pricing/', 'Pricing'), ('/#process', 'Process'), ('/contact/', 'Contact')]
 ASSET_V = {}
 
 
+def alternates(path):
+    """hreflang-links naar dezelfde pagina in de andere taal."""
+    nl = path if LANG == 'nl' else EN_NL.get(path)
+    en = NL_EN.get(path) if LANG == 'nl' else path
+    if nl is None or en is None:
+        return ''
+    return (f'<link rel="alternate" hreflang="nl" href="{SITE}{nl}">\n<link rel="alternate" hreflang="en" href="{SITE_EN}{en}">\n'
+            f'<link rel="alternate" hreflang="x-default" href="{SITE_EN}{en}">\n')
+
+
 def head(title, desc, path, extra=''):
-    url = SITE + path
+    url = (SITE_EN if LANG == 'en' else SITE) + path
     css_v = ASSET_V['site.css']
+    locale = 'en_GB' if LANG == 'en' else 'nl_NL'
     return f'''<!doctype html>
-<html lang="nl">
+<html lang="{LANG}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{url}">
-<meta name="theme-color" content="#F6FAE4">
+{alternates(path)}<meta name="theme-color" content="#F6FAE4">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="nl_NL">
+<meta property="og:locale" content="{locale}">
 <meta property="og:site_name" content="Wavemarrow">
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/og.png">
+<meta property="og:image" content="{SITE_EN if LANG == 'en' else SITE}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -139,22 +157,30 @@ def head(title, desc, path, extra=''):
 <link rel="stylesheet" href="/assets/site.css?v={css_v}">
 {extra}</head>
 <body>
-<a class="skip" href="#main">Naar de inhoud</a>
+<a class="skip" href="#main">{'Skip to content' if LANG == 'en' else 'Naar de inhoud'}</a>
 '''
 
 
+def lang_switch(path):
+    if LANG == 'nl':
+        return f'<a class="lang" href="{SITE_EN}{NL_EN.get(path, "/")}" hreflang="en" lang="en" aria-label="English website">EN</a>'
+    return f'<a class="lang" href="{SITE}{EN_NL.get(path, "/")}" hreflang="nl" lang="nl" aria-label="Nederlandse website">NL</a>'
+
+
 def header(path):
+    en = LANG == 'en'
     links = []
-    for href, label in NAV:
+    for href, label in (NAV_EN if en else NAV):
         cur = ' aria-current="page"' if (href == path) else ''
         links.append(f'<a href="{href}"{cur}>{label}</a>')
     return f'''<header class="site-header">
 <div class="wrap">
-<a class="logo" href="/" aria-label="Wavemarrow, naar de homepage"><span class="logo-tile" aria-hidden="true">w</span><span class="logo-word">wavemarrow</span></a>
-<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu openen">{icon('menu')}</button>
-<nav class="nav" id="site-nav" aria-label="Hoofdmenu">
+<a class="logo" href="/" aria-label="{'Wavemarrow, go to the homepage' if en else 'Wavemarrow, naar de homepage'}"><span class="logo-tile" aria-hidden="true">w</span><span class="logo-word">wavemarrow</span></a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="{'Open menu' if en else 'Menu openen'}">{icon('menu')}</button>
+<nav class="nav" id="site-nav" aria-label="{'Main menu' if en else 'Hoofdmenu'}">
 {''.join(links)}
-<a class="btn btn-ink" href="/contact/">Plan een kennismaking</a>
+{lang_switch(path)}
+<a class="btn btn-ink" href="/contact/">{'Book a free intro call' if en else 'Plan een kennismaking'}</a>
 </nav>
 </div>
 </header>
@@ -163,29 +189,37 @@ def header(path):
 
 def footer():
     js_v = ASSET_V['site.js']
+    if LANG == 'en':
+        tagline = 'Websites and apps that work for your business. Designed and built by Guyon van den Bos in Vlissingen, the Netherlands, for clients anywhere.'
+        cols = [('Pages', [('/', 'Home'), ('/work/', 'Work'), ('/pricing/', 'Pricing'), ('/contact/', 'Contact')]),
+                ('Services', [('/#services', 'Websites'), ('/#services', 'Web apps'), ('/#services', 'App and UI design'), ('/pricing/#maintenance', 'Care and hosting')])]
+        contact = f'<ul><li><a href="mailto:{EMAIL_EN}">{EMAIL_EN}</a></li><li>Reply within one working day</li><li><a href="/contact/">Contact form</a></li><li><a href="{SITE}/" hreflang="nl" lang="nl">Nederlandse website</a></li></ul>'
+        bottom = '<span><a href="/terms/">Terms and conditions</a> &middot; <a href="/privacy/">Privacy policy</a></span>'
+        h_contact = 'Contact'
+    else:
+        tagline = 'Websites en apps die werken voor je bedrijf. Ontworpen en gebouwd door Guyon van den Bos, vanuit Vlissingen voor heel Nederland.'
+        cols = [("Pagina's", [('/', 'Home'), ('/werk/', 'Werk'), ('/prijzen/', 'Prijzen'), ('/contact/', 'Contact')]),
+                ('Diensten', [('/#diensten', 'Websites en web-apps'), ('/website-laten-maken-vlissingen/', 'Website laten maken in Vlissingen'), ('/website-voor-kappers-en-salons/', 'Websites voor kappers en salons'), ('/website-voor-klus-en-schildersbedrijven/', 'Websites voor klus- en schildersbedrijven'), ('/prijzen/#onderhoud', 'Onderhoud en hosting')])]
+        contact = f'<ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Reactie binnen één werkdag</li><li><a href="/contact/">Contactformulier</a></li><li><a href="{SITE_EN}/" hreflang="en" lang="en">English website</a></li></ul>'
+        bottom = '<span><a href="/voorwaarden/">Algemene voorwaarden</a> &middot; <a href="/privacy/">Privacyverklaring</a></span>'
+        h_contact = 'Contact'
+    col_html = ''.join(f'<div>\n<h4>{h}</h4>\n<ul>' + ''.join(f'<li><a href="{u}">{t}</a></li>' for u, t in items) + '</ul>\n</div>\n' for h, items in cols)
+    home_label = 'Wavemarrow, go to the homepage' if LANG == 'en' else 'Wavemarrow, naar de homepage'
     return f'''<footer class="site-footer">
 <div class="wrap">
 <div class="footer-grid">
 <div class="footer-brand">
-<a class="logo" href="/" aria-label="Wavemarrow, naar de homepage"><span class="logo-tile" aria-hidden="true">w</span><span class="logo-word">wavemarrow</span></a>
-<p>Websites en apps die werken voor je bedrijf. Ontworpen en gebouwd door Guyon van den Bos.</p>
+<a class="logo" href="/" aria-label="{home_label}"><span class="logo-tile" aria-hidden="true">w</span><span class="logo-word">wavemarrow</span></a>
+<p>{tagline}</p>
 </div>
-<div>
-<h4>Pagina's</h4>
-<ul><li><a href="/">Home</a></li><li><a href="/werk/">Werk</a></li><li><a href="/prijzen/">Prijzen</a></li><li><a href="/contact/">Contact</a></li></ul>
-</div>
-<div>
-<h4>Diensten</h4>
-<ul><li><a href="/#diensten">Websites en web-apps</a></li><li><a href="/website-laten-maken-vlissingen/">Website laten maken in Vlissingen</a></li><li><a href="/website-voor-kappers-en-salons/">Websites voor kappers en salons</a></li><li><a href="/website-voor-klus-en-schildersbedrijven/">Websites voor klus- en schildersbedrijven</a></li><li><a href="/prijzen/#onderhoud">Onderhoud en hosting</a></li></ul>
-</div>
-<div>
-<h4>Contact</h4>
-<ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Reactie binnen één werkdag</li><li><a href="/contact/">Contactformulier</a></li></ul>
+{col_html}<div>
+<h4>{h_contact}</h4>
+{contact}
 </div>
 </div>
 <div class="footer-bottom">
 <span>&copy; <span data-year>2026</span> Wavemarrow &middot; Guyon van den Bos</span>
-<span><a href="/voorwaarden/">Algemene voorwaarden</a> &middot; <a href="/privacy/">Privacyverklaring</a></span>
+{bottom}
 </div>
 </div>
 </footer>
@@ -257,7 +291,7 @@ def home():
         ('Wat kost onderhoud en is dat verplicht?', 'Onderhoud en hosting kosten vanaf € 29 per maand, maandelijks opzegbaar. Daarin zitten hosting, beveiliging, back-ups, updates en kleine wijzigingen tot 30 minuten per maand. Heb je een groter bedrijf of verwacht je elke maand meer aanpassingen, dan spreken we een vast maandbedrag op maat af. Onderhoud is niet verplicht, maar wel zo prettig: je site blijft snel en veilig zonder dat jij er iets voor hoeft te doen.'),
         ('Ben ik eigenaar van mijn website en domeinnaam?', 'Ja. Je domeinnaam staat op jouw naam en de teksten en beelden zijn van jou. Wil je later overstappen, dan help ik je daarbij.'),
         ('Kan ik zelf teksten aanpassen?', 'Kleine wijzigingen regel ik binnen het onderhoud voor je: stuur een mail en het is snel geregeld. Wil je zelf kunnen aanpassen, dan bespreken we samen welke oplossing daarbij past.'),
-        ('Werk je alleen voor bedrijven in de buurt?', 'Ik werk graag persoonlijk, en dat kan ook op afstand via een videogesprek. Waar je bedrijf ook zit, de werkwijze is hetzelfde.'),
+        ('Werk je alleen voor bedrijven in de buurt?', 'Nee. Ik zit in Vlissingen en kom in Zeeland graag langs, maar ik werk voor ondernemers in heel Nederland en daarbuiten. Op afstand gaat het via een videogesprek, en de werkwijze is precies hetzelfde. Ik werk in het Nederlands en het Engels.'),
     ]
     faq_html = ''.join(f'<details><summary>{q}</summary><div class="answer"><p>{a}</p></div></details>' for q, a in faq)
     body = f'''<section class="hero" aria-labelledby="hero-title">
@@ -265,7 +299,7 @@ def home():
 <div>
 <span class="eyebrow">Web- en app-designer</span>
 <h1 id="hero-title">Websites en apps die <span class="mark">werken</span> voor je bedrijf.</h1>
-<p class="lead">Ik ben Guyon. Ik ontwerp en bouw snelle, verzorgde websites en web-apps voor ondernemers. Jij vertelt wat je nodig hebt, ik regel de rest, en ik help je graag verder na de livegang.</p>
+<p class="lead">Ik ben Guyon. Ik ontwerp en bouw snelle, verzorgde websites en web-apps voor ondernemers, vanuit Vlissingen voor heel Nederland. Jij vertelt wat je nodig hebt, ik regel de rest, en ik help je graag verder na de livegang.</p>
 <div class="btn-row"><a class="btn btn-ink" href="/contact/">Plan een gratis kennismaking {icon('arrow')}</a><a class="btn btn-line" href="/werk/">Bekijk mijn werk</a></div>
 <ul class="hero-points"><li>{icon('check')}Eerst een gratis voorbeeld</li><li>{icon('check')}Vaste prijs vooraf</li><li>{icon('check')}Eén vast aanspreekpunt</li></ul>
 </div>
@@ -390,8 +424,8 @@ def home():
 </section>
 
 {cta()}'''
-    return page('/', 'Wavemarrow · Web- en app-designer voor ondernemers in Zeeland',
-                'Guyon van den Bos ontwerpt en bouwt snelle, verzorgde websites en web-apps voor ondernemers in Vlissingen, Middelburg en heel Zeeland. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
+    return page('/', 'Wavemarrow · Web- en app-designer voor ondernemers',
+                'Guyon van den Bos ontwerpt en bouwt snelle, verzorgde websites en web-apps voor ondernemers, vanuit Vlissingen voor heel Nederland. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
                 body, ld)
 
 
@@ -1006,6 +1040,14 @@ def main():
         '_tpl/akkoord.html': akkoord_template(),
         '404.html': notfound(),
     }
+    # Engelse versie voor wavemarrow.com (in dist/public/en/)
+    global LANG
+    import build_en
+    LANG = 'en'
+    try:
+        pages.update(build_en.pages(__import__(__name__)))
+    finally:
+        LANG = 'nl'
     for rel, content in pages.items():
         assert '{' not in re.sub(r'<script type="application/ld\+json">.*?</script>', '', content, flags=re.S).replace('{{', ''), rel
         write(rel, content)
@@ -1013,7 +1055,11 @@ def main():
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{LASTMOD}</lastmod></url>\n' for u in urls) + '</urlset>\n')
     write(f'{INDEXNOW_KEY}.txt', INDEXNOW_KEY)
-    write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /akkoord/\n\nSitemap: {SITE}/sitemap.xml\n')
+    write('en/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          + ''.join(f'  <url><loc>{SITE_EN}{u}</loc><lastmod>{LASTMOD}</lastmod></url>\n' for u in build_en.EN_URLS) + '</urlset>\n')
+    write('en/robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE_EN}/sitemap.xml\n')
+    write(f'en/{INDEXNOW_KEY}.txt', INDEXNOW_KEY)
     write('site.webmanifest', json.dumps({
         'name': 'Wavemarrow', 'short_name': 'Wavemarrow', 'start_url': '/', 'display': 'standalone',
         'background_color': '#FFFFFF', 'theme_color': '#F6FAE4',

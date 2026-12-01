@@ -2,7 +2,8 @@
  * Wavemarrow-website als Cloudflare Worker.
  *
  * - Levert de statische site uit (gebundeld in files.gen.js door build.py) met strenge beveiligingsheaders.
- * - Stuurt www.wavemarrow.nl, wavemarrow.com en www.wavemarrow.com door naar https://wavemarrow.nl.
+ * - wavemarrow.nl is de Nederlandse site, wavemarrow.com de Engelse (bestanden onder /en in de bundel).
+ *   www.wavemarrow.nl en www.wavemarrow.com sturen door naar de kale domeinen.
  * - POST /api/aanvraag: contactformulier. Controleert invoer, Turnstile en misbruik,
  *   en slaat de aanvraag op in D1 (binding DB). Wavemarrow HQ haalt aanvragen daar op.
  * - GET /akkoord/<token>: een offerte die de klant online kan accepteren (gemaakt in HQ).
@@ -15,7 +16,11 @@ import { EmailMessage } from 'cloudflare:email';
 import { FILES } from './files.gen.js';
 
 const CANONICAL = 'wavemarrow.nl';
-const REDIRECT_HOSTS = new Set(['www.wavemarrow.nl', 'wavemarrow.com', 'www.wavemarrow.com']);
+const CANONICAL_EN = 'wavemarrow.com';
+const REDIRECT_HOSTS = { 'www.wavemarrow.nl': CANONICAL, 'www.wavemarrow.com': CANONICAL_EN };
+const EN_HOSTS = new Set([CANONICAL_EN, 'en.localhost']); // en.localhost: lokaal testen van de Engelse site
+// Nederlandse adressen die op wavemarrow.com binnenkomen (oude links) -> Engelse tegenhanger.
+const NL_TO_EN = { '/werk/': '/work/', '/prijzen/': '/pricing/', '/voorwaarden/': '/terms/', '/contact/bedankt/': '/contact/thanks/' };
 const SOORTEN = new Set(['website', 'eigen-ontwerp', 'web-app', 'app-design', 'onderhoud', 'anders']);
 const BUDGETTEN = new Set(['onbekend', 'tot-1000', '1000-2500', '2500-plus']);
 const MAX_BODY = 32 * 1024;
@@ -25,9 +30,19 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (REDIRECT_HOSTS.has(url.hostname)) {
-      const target = new URL(url.pathname + url.search, `https://${CANONICAL}`);
+    if (REDIRECT_HOSTS[url.hostname]) {
+      const target = new URL(url.pathname + url.search, `https://${REDIRECT_HOSTS[url.hostname]}`);
       return Response.redirect(target.toString(), 301);
+    }
+    const en = EN_HOSTS.has(url.hostname);
+    if (en && url.pathname.startsWith('/akkoord/')) {
+      return Response.redirect(new URL(url.pathname + url.search, `https://${CANONICAL}`).toString(), 301);
+    }
+    if (en && NL_TO_EN[url.pathname]) {
+      return withHeaders(Response.redirect(new URL(NL_TO_EN[url.pathname] + url.search, url).toString(), 301), url);
+    }
+    if (!en && (url.pathname === '/en' || url.pathname.startsWith('/en/'))) {
+      return Response.redirect(new URL(url.pathname.slice(3) || '/', `https://${CANONICAL_EN}`).toString(), 301);
     }
 
     let res;
@@ -37,7 +52,7 @@ export default {
       else if (url.pathname.startsWith('/akkoord/')) res = await handleAkkoordPage(request, env, url);
       else if (url.pathname === '/api/health') res = json({ ok: true });
       else if (url.pathname.startsWith('/api/')) res = json({ ok: false, error: 'Niet gevonden.' }, 404);
-      else res = serveStatic(request, url);
+      else res = serveStatic(request, url, en);
     } catch (err) {
       console.error('Onverwachte fout', err && err.stack ? err.stack : err);
       res = url.pathname.startsWith('/api/')
@@ -63,23 +78,27 @@ function fileBody(path) {
   return decoded.get(path);
 }
 
-function serveStatic(request, url) {
+function serveStatic(request, url, en = false) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Methode niet toegestaan.', { status: 405, headers: { allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' } });
   }
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { path = url.pathname; }
   let key = null;
-  if (path.startsWith('/_tpl/')) path = '/__niet-gevonden__';
-  if (path.endsWith('/') && FILES[path + 'index.html']) key = path + 'index.html';
-  else if (!path.endsWith('/') && FILES[path] && !path.endsWith('.html')) key = path;
-  else if (!path.endsWith('/') && FILES[path + '/index.html']) {
+  if (path.startsWith('/_tpl/') || (!en && path.startsWith('/en/'))) path = '/__niet-gevonden__';
+  // Op wavemarrow.com eerst de Engelse versie; gedeelde bestanden (CSS, lettertypes, beelden, iconen) uit de root.
+  const P = en ? '/en' : '';
+  const shared = p => FILES[p] && !p.endsWith('.html') && !FILES[p].type.startsWith('text/html') && !/^\/(robots\.txt|sitemap\.xml)$/.test(p);
+  if (path.endsWith('/') && FILES[P + path + 'index.html']) key = P + path + 'index.html';
+  else if (!path.endsWith('/') && FILES[P + path] && !path.endsWith('.html')) key = P + path;
+  else if (en && !path.endsWith('/') && shared(path)) key = path;
+  else if (!path.endsWith('/') && FILES[P + path + '/index.html']) {
     return new Response(null, { status: 307, headers: { location: url.pathname + '/' + url.search } });
-  } else if (path.endsWith('/index.html') && FILES[path]) {
+  } else if (path.endsWith('/index.html') && FILES[P + path]) {
     return new Response(null, { status: 307, headers: { location: url.pathname.slice(0, -10) + url.search } });
   }
   const status = key ? 200 : 404;
-  if (!key) key = '/404.html';
+  if (!key) key = P + '/404.html';
   const f = FILES[key];
   const headers = new Headers({ 'content-type': f.type, etag: f.etag });
   if (f.type.startsWith('text/html')) headers.set('cache-control', 'public, max-age=0, must-revalidate');
@@ -144,12 +163,15 @@ function json(body, status = 200) {
 async function handleAanvraag(request, env, ctx, url) {
   if (request.method !== 'POST') return json({ ok: false, error: 'Gebruik het formulier op /contact/.' }, 405);
   const wantsJson = (request.headers.get('accept') || '').includes('application/json');
-  const fail = (status, error, fields) => (wantsJson ? json({ ok: false, error, fields }, status) : htmlError(status, error));
+  let en = EN_HOSTS.has(url.hostname);
+  const M = key => (en ? MSG_EN : MSG_NL)[key];
+  const fail = (status, error, fields) => (wantsJson ? json({ ok: false, error, fields }, status) : htmlError(status, error, en));
+  const thanks = () => Response.redirect(new URL(en ? '/contact/thanks/' : '/contact/bedankt/', url).toString(), 303);
 
   const len = Number(request.headers.get('content-length') || 0);
-  if (len > MAX_BODY) return fail(413, 'Je bericht is te lang. Maak het iets korter.');
+  if (len > MAX_BODY) return fail(413, M('tooLong'));
   const origin = request.headers.get('origin');
-  if (foreignOrigin(origin, url)) return fail(403, 'Dit formulier kan alleen vanaf de website worden verstuurd.');
+  if (foreignOrigin(origin, url)) return fail(403, M('origin'));
 
   let data;
   try {
@@ -160,12 +182,13 @@ async function handleAanvraag(request, env, ctx, url) {
       data = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === 'string'));
     }
   } catch {
-    return fail(400, 'Het formulier kon niet worden gelezen. Probeer het opnieuw.');
+    return fail(400, M('unreadable'));
   }
   const s = k => (typeof data[k] === 'string' ? data[k] : '').trim();
+  if (s('lang') === 'en') en = true;
 
   // Honeypot: echte bezoekers zien dit veld niet. Doe alsof het gelukt is.
-  if (s('website')) return wantsJson ? json({ ok: true }) : Response.redirect(new URL('/contact/bedankt/', url).toString(), 303);
+  if (s('website')) return wantsJson ? json({ ok: true }) : thanks();
 
   const v = {
     naam: s('naam').replace(/\s+/g, ' '),
@@ -178,34 +201,34 @@ async function handleAanvraag(request, env, ctx, url) {
     akkoord: s('akkoord'),
   };
   const fields = {};
-  if (v.naam.length < 2 || v.naam.length > 100) fields.naam = 'Vul je naam in.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email) || v.email.length > 160) fields.email = 'Vul een geldig e-mailadres in.';
-  if (v.telefoon.length > 40 || (v.telefoon && !/^[\d\s()+\-./]{6,40}$/.test(v.telefoon))) fields.telefoon = 'Vul een geldig telefoonnummer in, of laat het leeg.';
-  if (v.bedrijf.length > 120) fields.bedrijf = 'Gebruik maximaal 120 tekens.';
-  if (!SOORTEN.has(v.soort)) fields.soort = 'Kies waar ik je mee kan helpen.';
-  if (!BUDGETTEN.has(v.budget)) fields.budget = 'Kies een budget.';
-  if (v.bericht.length < 10) fields.bericht = 'Vertel in een paar woorden waar je mee geholpen wilt worden.';
-  if (v.bericht.length > 4000) fields.bericht = 'Je bericht is te lang (maximaal 4000 tekens).';
-  if (v.akkoord !== 'ja') fields.akkoord = 'Geef toestemming zodat ik je kan antwoorden.';
-  if (Object.keys(fields).length) return fail(400, 'Controleer de gemarkeerde velden.', fields);
+  if (v.naam.length < 2 || v.naam.length > 100) fields.naam = M('naam');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email) || v.email.length > 160) fields.email = M('email');
+  if (v.telefoon.length > 40 || (v.telefoon && !/^[\d\s()+\-./]{6,40}$/.test(v.telefoon))) fields.telefoon = M('telefoon');
+  if (v.bedrijf.length > 120) fields.bedrijf = M('bedrijf');
+  if (!SOORTEN.has(v.soort)) fields.soort = M('soort');
+  if (!BUDGETTEN.has(v.budget)) fields.budget = M('budget');
+  if (v.bericht.length < 10) fields.bericht = M('bericht');
+  if (v.bericht.length > 4000) fields.bericht = M('berichtLang');
+  if (v.akkoord !== 'ja') fields.akkoord = M('akkoord');
+  if (Object.keys(fields).length) return fail(400, M('check'), fields);
 
   // Spamcontrole met Cloudflare Turnstile.
   if (!env.TURNSTILE_SECRET) {
     console.error('TURNSTILE_SECRET ontbreekt');
-    return fail(500, 'Het formulier is tijdelijk niet beschikbaar. Mail gerust naar guyon@wavemarrow.nl.');
+    return fail(500, M('unavailable'));
   }
   const token = s('cf-turnstile-response');
-  if (!token) return fail(400, 'Bevestig nog even dat je geen robot bent (het vakje boven de knop).');
+  if (!token) return fail(400, M('robot'));
   const ip = request.headers.get('cf-connecting-ip') || '';
   const ts = await verifyTurnstile(env.TURNSTILE_SECRET, token, ip);
-  if (!ts) return fail(400, 'De spamcontrole is niet gelukt. Ververs de pagina en probeer het opnieuw.');
+  if (!ts) return fail(400, M('spam'));
 
   // Misbruik beperken: maximaal een paar aanvragen per uur per (versleuteld) IP-adres.
   const ipHash = await sha256Hex(`${ip}|${env.IP_SALT || 'wavemarrow'}`);
   const now = new Date();
   const since = new Date(now.getTime() - 3600 * 1000).toISOString();
   const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM aanvragen WHERE ip_hash = ?1 AND created_at > ?2').bind(ipHash, since).first();
-  if (recent && recent.n >= RATE_LIMIT_PER_HOUR) return fail(429, 'Je hebt net al een paar aanvragen verstuurd. Probeer het over een uur opnieuw of mail naar guyon@wavemarrow.nl.');
+  if (recent && recent.n >= RATE_LIMIT_PER_HOUR) return fail(429, M('rate'));
 
   const pagina = (request.headers.get('referer') || '').slice(0, 300);
   await env.DB.prepare(
@@ -213,9 +236,9 @@ async function handleAanvraag(request, env, ctx, url) {
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'nieuw')`
   ).bind(now.toISOString(), v.naam, v.email, v.telefoon || null, v.bedrijf || null, v.soort, v.budget, v.bericht, pagina || null, ipHash).run();
 
-  if (env.NOTIFY && env.NOTIFY_TO) ctx.waitUntil(notify(env, v).catch(e => console.error('Mail niet verstuurd', e && e.message)));
+  if (env.NOTIFY && env.NOTIFY_TO) ctx.waitUntil(notify(env, v, en).catch(e => console.error('Mail niet verstuurd', e && e.message)));
 
-  return wantsJson ? json({ ok: true }) : Response.redirect(new URL('/contact/bedankt/', url).toString(), 303);
+  return wantsJson ? json({ ok: true }) : thanks();
 }
 
 async function verifyTurnstile(secret, token, ip) {
@@ -245,9 +268,10 @@ function b64(str) {
   return btoa(bin);
 }
 
-async function notify(env, v) {
-  const subject = `Nieuwe aanvraag: ${v.naam}${v.bedrijf ? ' (' + v.bedrijf + ')' : ''}`;
+async function notify(env, v, en = false) {
+  const subject = `${en ? '[EN] ' : ''}Nieuwe aanvraag: ${v.naam}${v.bedrijf ? ' (' + v.bedrijf + ')' : ''}`;
   const text = [
+    ...(en ? ['Via de Engelse site (wavemarrow.com). Antwoord in het Engels.', ''] : []),
     `Naam: ${v.naam}`, `E-mail: ${v.email}`, `Telefoon: ${v.telefoon || '-'}`, `Bedrijf: ${v.bedrijf || '-'}`,
     `Wat: ${v.soort}`, `Budget: ${v.budget}`, '', v.bericht, '', 'Deze aanvraag staat ook klaar in Wavemarrow HQ.',
   ].join('\n');
@@ -272,12 +296,36 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function htmlError(status, msg) {
-  const body = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aanvraag niet verstuurd · Wavemarrow</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/site.css"></head>
+const MSG_NL = {
+  tooLong: 'Je bericht is te lang. Maak het iets korter.', origin: 'Dit formulier kan alleen vanaf de website worden verstuurd.',
+  unreadable: 'Het formulier kon niet worden gelezen. Probeer het opnieuw.', naam: 'Vul je naam in.', email: 'Vul een geldig e-mailadres in.',
+  telefoon: 'Vul een geldig telefoonnummer in, of laat het leeg.', bedrijf: 'Gebruik maximaal 120 tekens.', soort: 'Kies waar ik je mee kan helpen.',
+  budget: 'Kies een budget.', bericht: 'Vertel in een paar woorden waar je mee geholpen wilt worden.', berichtLang: 'Je bericht is te lang (maximaal 4000 tekens).',
+  akkoord: 'Geef toestemming zodat ik je kan antwoorden.', check: 'Controleer de gemarkeerde velden.',
+  unavailable: 'Het formulier is tijdelijk niet beschikbaar. Mail gerust naar guyon@wavemarrow.nl.',
+  robot: 'Bevestig nog even dat je geen robot bent (het vakje boven de knop).', spam: 'De spamcontrole is niet gelukt. Ververs de pagina en probeer het opnieuw.',
+  rate: 'Je hebt net al een paar aanvragen verstuurd. Probeer het over een uur opnieuw of mail naar guyon@wavemarrow.nl.',
+};
+const MSG_EN = {
+  tooLong: 'Your message is too long. Please make it a little shorter.', origin: 'This form can only be sent from the website.',
+  unreadable: 'The form could not be read. Please try again.', naam: 'Please enter your name.', email: 'Please enter a valid email address.',
+  telefoon: 'Please enter a valid phone number, or leave it empty.', bedrijf: 'Please use at most 120 characters.', soort: 'Please choose what I can help you with.',
+  budget: 'Please choose a budget.', bericht: 'Tell me in a few words what you need help with.', berichtLang: 'Your message is too long (4000 characters at most).',
+  akkoord: 'Please give permission so I can reply to you.', check: 'Please check the highlighted fields.',
+  unavailable: 'The form is temporarily unavailable. Feel free to email guyon@wavemarrow.com.',
+  robot: 'Please confirm you are not a robot (the box above the button).', spam: 'The spam check failed. Please refresh the page and try again.',
+  rate: 'You have just sent a few enquiries. Please try again in an hour or email guyon@wavemarrow.com.',
+};
+
+function htmlError(status, msg, en = false) {
+  const t = en
+    ? { lang: 'en', title: 'Enquiry not sent', h: 'Your enquiry has not been sent yet', back: 'Back to the form' }
+    : { lang: 'nl', title: 'Aanvraag niet verstuurd', h: 'Je aanvraag is nog niet verstuurd', back: 'Terug naar het formulier' };
+  const body = `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${t.title} · Wavemarrow</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/assets/site.css"></head>
 <body><main id="main"><section class="section"><div class="wrap" style="max-width:760px"><div class="success" style="background:#FDECEA;border-color:#F6C9C5">
-<h1 style="font-size:clamp(30px,4vw,44px)">Je aanvraag is nog niet verstuurd</h1><p class="lead">${escapeHtml(msg)}</p>
-<div class="btn-row"><a class="btn btn-ink" href="/contact/">Terug naar het formulier</a></div></div></div></section></main></body></html>`;
+<h1 style="font-size:clamp(30px,4vw,44px)">${t.h}</h1><p class="lead">${escapeHtml(msg)}</p>
+<div class="btn-row"><a class="btn btn-ink" href="/contact/">${t.back}</a></div></div></div></section></main></body></html>`;
   return new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 

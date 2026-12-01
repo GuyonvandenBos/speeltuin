@@ -516,3 +516,7 @@ fieldset.field legend { font-weight: 600; font-size: 15px; padding: 0; margin-bo
 /* ---------- Landingspagina's: drie kaarten op een rij ---------- */
 .services.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 920px) { .services.three { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Taalkeuze (NL / EN) ---------- */
+.nav .lang { font-weight: 700; font-size: 13px; letter-spacing: .06em; border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 11px; text-decoration: none; }
+.nav .lang:hover { border-color: var(--ink); }

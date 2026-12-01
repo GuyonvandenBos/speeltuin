@@ -14,7 +14,7 @@ function leadScore(l) {
   if (l.branche && l.branche !== 'overig') s += 15;
   if (l.telefoon || l.email || l.instagram) s += 10;
   if (/netwerk|kenni|familie|vriend|klant van|doorverwez/i.test(l.bron || '')) s += 20;
-  if (l.bron === 'Website-aanvraag') s += 40;
+  if (/^Website-aanvraag/.test(l.bron || '')) s += 40;
   if (l.siteId) s += 10;
   return Math.max(0, Math.min(100, s));
 }
