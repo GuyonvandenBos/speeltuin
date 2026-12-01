@@ -628,7 +628,13 @@ def pages(b):
 </section>'''
         return page('/404', 'Page not found · Wavemarrow', 'This page does not exist.', body, '<meta name="robots" content="noindex">\n')
 
+    def accept_template():
+        # Sjabloon voor wavemarrow.com/accept/<token>; de Worker vult <!--AKKOORD--> met de Engelse offerte.
+        return page('/accept/', 'Quote · Wavemarrow', 'View your quote from Wavemarrow and accept it online.', '<!--AKKOORD-->',
+                    '<meta name="robots" content="noindex, nofollow">\n')
+
     return {
+        'en/_tpl/accept.html': accept_template(),
         'en/index.html': home(),
         'en/work/index.html': work(),
         'en/pricing/index.html': pricing(),

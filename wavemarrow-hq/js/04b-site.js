@@ -132,6 +132,9 @@ function siteSyncLabel() {
 /* Offerte met online akkoord op wavemarrow.nl/akkoord/<token>         */
 /* ================================================================== */
 const AKKOORD_BASE = 'https://wavemarrow.nl/akkoord/';
+const ACCEPT_BASE = 'https://wavemarrow.com/accept/';
+/* Nederlandse offertes op wavemarrow.nl, Engelse op wavemarrow.com. */
+const akkoordLink = (q, token = q.token) => (q.taal === 'en' ? ACCEPT_BASE : AKKOORD_BASE) + token;
 
 function newToken() {
   const b = crypto.getRandomValues(new Uint8Array(24));
@@ -142,12 +145,14 @@ function newToken() {
 function quoteSnapshot(q) {
   const p = P();
   return {
+    taal: q.taal === 'en' ? 'en' : 'nl',
     nummer: q.nummer, klant: q.klant, intro: q.intro || '', notitie: q.notitie || '',
     regels: (q.regels || []).map(r => ({ omschrijving: clip(r.omschrijving, 400), bedrag: num(r.bedrag) })),
-    onderhoud: num(q.onderhoud), btwStatus: p.btwStatus, werkwijze: p.voorwaarden || '', datum: q.datum,
+    onderhoud: num(q.onderhoud), btwStatus: p.btwStatus, werkwijze: q.taal === 'en' ? WERKWIJZE_EN : (p.voorwaarden || ''), datum: q.datum,
     afzender: {
       bedrijf: p.bedrijf, naam: [p.eigenaar, p.achternaam].filter(Boolean).join(' '),
-      email: p.email || 'guyon@wavemarrow.nl', telefoon: p.telefoon || '', adres: p.adres || '',
+      email: q.taal === 'en' ? String(p.email || 'guyon@wavemarrow.nl').replace(/@wavemarrow\.nl$/i, '@wavemarrow.com') : (p.email || 'guyon@wavemarrow.nl'),
+      telefoon: p.telefoon || '', adres: p.adres || '',
       kvk: p.kvk || '', btwnummer: p.btwnummer || '', domein: p.domein || ''
     }
   };
@@ -168,7 +173,7 @@ async function publishQuoteOnline(id) {
     Store.edit('quotes', id, x => { x.token = token; x.ingetrokken = false; x.onlineOp = Date.now(); });
     if (q.status === 'concept') setQuoteStatus(id, 'verstuurd');
     logAct('financien', `Akkoordlink gemaakt voor offerte ${q.nummer} (${q.klant})`, 'jij');
-    await copyText(AKKOORD_BASE + token, 'Akkoordlink');
+    await copyText(akkoordLink(q, token), 'Akkoordlink');
   } catch (e) {
     toast('Akkoordlink maken lukte niet. ' + siteSyncMsg(e), 'err');
     console.error(e);
@@ -226,7 +231,7 @@ async function checkAkkoorden() {
 }
 
 function quoteOnlineHtml(q) {
-  const link = q.token ? AKKOORD_BASE + q.token : '';
+  const link = q.token ? akkoordLink(q) : '';
   const lead = leadById(q.leadId);
   const box = inner => `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;background:var(--surface)">${inner}</div>`;
   if (q.status === 'akkoord' && q.akkoordNaam) {
@@ -237,10 +242,13 @@ function quoteOnlineHtml(q) {
     return box(`<div><strong>Laat je klant online akkoord geven</strong><p class="small muted" style="margin-top:4px">HQ zet deze offerte op wavemarrow.nl met een persoonlijke, geheime link. Je klant leest hem, ziet je algemene voorwaarden en geeft akkoord met één klik. Jij krijgt een mail en HQ zet de lead op klant.${!P().kvk ? ' Tip: vul eerst je KVK-nummer en adres in bij Instellingen.' : ''}</p></div>
       <div class="row"><button class="btn primary" data-act="quoteOnline" data-id="${esc(q.id)}" ${SiteSync.busy || !SiteSync.mcp || Store.readOnly ? 'disabled' : ''}>${icon('arrow')}${q.ingetrokken ? 'Nieuwe akkoordlink maken' : 'Akkoordlink maken'}</button>${!SiteSync.mcp ? `<span class="small muted">${esc(siteSyncMsg({ code: 'not_granted' }))}</span>` : ''}</div>`);
   }
-  const subject = `Offerte ${q.nummer} van ${P().bedrijf}`;
-  const body = `Beste ${lead && lead.contactpersoon ? lead.contactpersoon : q.klant},\n\nHierbij mijn offerte. Je kunt hem bekijken en direct online akkoord geven via deze link:\n${link}\n\nVragen? Bel of mail me gerust.\n\nGroet,\n${P().eigenaar}`;
+  const wie = lead && lead.contactpersoon ? lead.contactpersoon : q.klant;
+  const subject = q.taal === 'en' ? `Quote ${q.nummer} from ${P().bedrijf}` : `Offerte ${q.nummer} van ${P().bedrijf}`;
+  const body = q.taal === 'en'
+    ? `Hi ${wie},\n\nHere is my quote. You can view it and accept it online right away through this link:\n${link}\n\nAny questions? Just call or email me.\n\nBest regards,\n${P().eigenaar}`
+    : `Beste ${wie},\n\nHierbij mijn offerte. Je kunt hem bekijken en direct online akkoord geven via deze link:\n${link}\n\nVragen? Bel of mail me gerust.\n\nGroet,\n${P().eigenaar}`;
   const mail = lead && lead.email ? `<a class="btn sm" href="mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${icon('doc')}Mail naar ${esc(lead.email)}</a>` : '';
-  return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
+  return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord${q.taal === 'en' ? ' · English' : ''}</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
     <input class="input mono" readonly value="${esc(link)}" aria-label="Akkoordlink">
     <div class="row" style="gap:6px"><button class="btn sm primary" data-act="quoteCopyLink" data-id="${esc(q.id)}">${icon('copy')}Kopieer link</button>${mail}<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${icon('ext')}Bekijk als klant</a><button class="btn sm" data-act="quoteCheck" data-id="${esc(q.id)}" ${SiteSync.busy ? 'disabled' : ''}>Status checken</button><button class="btn sm ghost danger" data-act="quoteWithdraw" data-id="${esc(q.id)}">Intrekken</button></div>`);
 }

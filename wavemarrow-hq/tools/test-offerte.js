@@ -81,6 +81,49 @@ const MOCK = `
   const w = await p.evaluate(() => ({ q: quotes().find(x => x.ingetrokken), off: window.__off[1] }));
   ok(w.q && w.off.status === 'ingetrokken', 'intrekken zet de offerte op ingetrokken');
   ok(await p.isVisible('[data-act="quoteOnline"]'), 'na intrekken kun je een nieuwe link maken');
+  // ---------- Engelse offerte voor een lead via wavemarrow.com ----------
+  await p.evaluate(() => {
+    closeModal();
+    const l = newLead({ naam: 'Harbour Coffee', email: 'anna@example.com', bron: 'Website-aanvraag (Engels)' }); l.contactpersoon = 'Anna Smith'; l.taal = 'en'; Store.put('leads', l);
+    window.__leadEn = l.id; quoteModal(l.id);
+  });
+  await p.waitForTimeout(300);
+  ok((await p.inputValue('#quoteForm select[name=taal]')) === 'en', 'EN: taal staat vanzelf op English voor een lead via .com');
+  ok((await p.inputValue('#quoteForm textarea[name=intro]')).startsWith('Dear Anna Smith'), 'EN: Engelse aanhef');
+  ok(/^Website, Start package: One-page template website/.test(await p.inputValue('#quoteRows textarea')), 'EN: Engelse pakketregel');
+  // wisselen naar Nederlands en terug vertaalt standaardtekst
+  await p.selectOption('#quoteForm select[name=taal]', 'nl'); await p.waitForTimeout(100);
+  ok((await p.inputValue('#quoteForm textarea[name=intro]')).startsWith('Beste Anna Smith') && /^Website, pakket Start/.test(await p.inputValue('#quoteRows textarea')), 'EN: wisselen naar NL vertaalt de standaardtekst');
+  await p.selectOption('#quoteForm select[name=taal]', 'en'); await p.waitForTimeout(100);
+  await p.click('#quoteForm button[type=submit]'); await p.waitForTimeout(400);
+  ok(/Quote WEB-/.test(await p.textContent('.doc')) && /Total incl\. VAT/.test(await p.textContent('.doc')), 'EN: offertedocument in HQ is Engels');
+  await p.click('[data-act="quoteOnline"]'); await p.waitForTimeout(800);
+  const en = await p.evaluate(() => { const q = quotes().find(x => x.taal === 'en'); return { token: q.token, off: window.__off.find(o => o.token === q.token) }; });
+  ok((await p.inputValue('input[aria-label="Akkoordlink"]')) === 'https://wavemarrow.com/accept/' + en.token, 'EN: link wijst naar wavemarrow.com/accept/');
+  ok(/subject=Quote/.test(await p.getAttribute('a[href^="mailto:anna"]', 'href')), 'EN: mail aan klant is Engels');
+  const snap = JSON.parse(en.off.data);
+  ok(snap.taal === 'en' && /After you accept/.test(snap.werkwijze), 'EN: momentopname met taal en Engelse werkwijze');
+  ok(snap.afzender.email === 'guyon@wavemarrow.com', 'EN: afzender met .com-adres');
+  d1(`INSERT INTO offertes (token,nummer,created_at,klant,data,geldig_tot,status) VALUES (${q(en.off.token)},${q(en.off.nummer)},${q(en.off.created_at)},${q(en.off.klant)},${q(en.off.data)},${q(en.off.geldig_tot)},'open')`);
+  const ke = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const resp = await ke.goto(`http://en.localhost:8787/accept/${en.token}`);
+  ok(resp.status() === 200 && (await ke.getAttribute('html', 'lang')) === 'en', 'EN: klantpagina op /accept/ is Engels');
+  const etxt = await ke.textContent('main');
+  ok(/Quote for Harbour Coffee/.test(etxt) && /€495\.00/.test(etxt) && /Dutch VAT 21%/.test(etxt) && /reverse|outside the EU/.test(etxt), 'EN: bedragen, btw-uitleg en Engelse teksten');
+  ok(await ke.isVisible('a[href="/terms/"]'), 'EN: link naar Engelse voorwaarden');
+  await Promise.all([ke.waitForNavigation(), ke.click('.offer-sign button[type=submit]')]);
+  ok(/Please enter your full name/.test(await ke.textContent('main')), 'EN: Engelse foutmelding');
+  await ke.fill('#a-naam', 'Anna Smith'); await ke.check('#a-ok');
+  await Promise.all([ke.waitForNavigation(), ke.click('.offer-sign button[type=submit]')]);
+  ok(/\/accept\//.test(ke.url()) && /Accepted/.test(await ke.textContent('main')) && /Anna Smith/.test(await ke.textContent('main')), 'EN: akkoord gegeven en Engelse bevestiging');
+  if (process.env.SHOTS) await ke.screenshot({ path: process.env.SHOTS + '/accept-en.png', fullPage: true });
+  // NL-adres van een Engelse offerte stuurt door naar .com
+  const red = await new Promise(res => require('http').get({ host: '127.0.0.1', port: 8787, path: '/akkoord/' + en.token }, r => res(r)));
+  ok(red.statusCode === 301 && red.headers.location === 'https://wavemarrow.com/accept/' + en.token, 'EN: wavemarrow.nl/akkoord/<engelse offerte> stuurt door naar .com');
+  const rowEn = d1(`SELECT status, akkoord_naam, akkoord_at FROM offertes WHERE token = ${q(en.token)}`)[0];
+  await p.evaluate(([t, r]) => { Object.assign(window.__off.find(o => o.token === t), r); }, [en.token, rowEn]);
+  await p.click('[data-act="quoteCheck"]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(id => leadById(id).fase === 'klant', await p.evaluate(() => window.__leadEn)), 'EN: HQ zet de Engelse lead op klant');
   ok(errs.length === 0, 'geen JS-fouten ' + errs.join(' | '));
   await b.close();
   d1("DELETE FROM offertes");

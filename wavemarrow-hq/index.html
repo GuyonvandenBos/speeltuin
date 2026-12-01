@@ -538,6 +538,15 @@ const DEFAULT_PROFILE = {
   ]
 };
 
+/* Engelse teksten voor offertes aan internationale klanten (wavemarrow.com). */
+const PAKKET_EN = {
+  start: { naam: 'Start', omschrijving: 'One-page template website: who you are, what you do, opening hours, contact and directions. Mobile-friendly and live within a week.' },
+  groei: { naam: 'Growth', omschrijving: 'Template website of up to 5 pages, connected to your booking system or WhatsApp, with basic search engine setup.' },
+  eigen: { naam: 'Custom design', omschrijving: 'Fully custom design made for your business, Google Business Profile set up and an hour of explanation.' },
+  pro: { naam: 'Custom design', omschrijving: 'Fully custom design made for your business, Google Business Profile set up and an hour of explanation.' }
+};
+const WERKWIJZE_EN = 'After you accept, we plan a short intake. Within a week there is a first version; then I process your feedback and the site goes live. Payment: 50% on acceptance, 50% on delivery. Care and hosting can be cancelled monthly.';
+
 /* Het groeiplan: van eerste klant naar volwaardig bedrijf. De structuur staat hier,
    wat af is staat in meta/plan. Mijlpalen met `auto` vinken zichzelf af op basis van de data. */
 const PLAN = [
@@ -1471,56 +1480,73 @@ function quoteNumber() {
   const n = quotes().filter(q => String(q.nummer || '').startsWith(`WEB-${y}-`)).length + 1;
   return `WEB-${y}-${String(n).padStart(3, '0')}`;
 }
+const QT = {
+  nl: { offerte: 'Offerte', datum: 'Datum', geldig: 'Geldig tot', voor: 'Voor', oms: 'Omschrijving', bedrag: 'Bedrag', totaal: 'Totaal', excl: 'excl. btw', btw: 'Btw 21%', incl: 'Totaal incl. btw',
+        kor: 'Vrijgesteld van btw op grond van de kleineondernemersregeling (KOR).', onderhoud: 'Onderhoud en hosting', pm: 'per maand', onderhoudTxt: 'Hosting, updates en kleine wijzigingen inbegrepen.',
+        werkwijze: 'Werkwijze en voorwaarden', akkoordLink: 'Akkoord? Geef het online door via', ofReageer: ', of reageer op deze offerte.', reageer: 'Akkoord? Reageer op deze offerte of bel me even.',
+        av: 'Op deze offerte zijn de algemene voorwaarden van Wavemarrow van toepassing (wavemarrow.nl/voorwaarden).', kvk: 'KVK', btwnr: 'Btw', inclTot: 'Totaal incl. 21% btw' },
+  en: { offerte: 'Quote', datum: 'Date', geldig: 'Valid until', voor: 'For', oms: 'Description', bedrag: 'Amount', totaal: 'Total', excl: 'excl. VAT', btw: 'Dutch VAT 21%', incl: 'Total incl. VAT',
+        kor: 'Exempt from VAT under the Dutch small business scheme (KOR).', onderhoud: 'Care and hosting', pm: 'per month', onderhoudTxt: 'Hosting, updates and small changes included.',
+        werkwijze: 'How we work and terms', akkoordLink: 'Happy with it? Accept online at', ofReageer: ', or reply to this quote.', reageer: 'Happy with it? Reply to this quote or give me a call.',
+        av: 'The terms and conditions of Wavemarrow apply to this quote (wavemarrow.com/terms).', kvk: 'Chamber of Commerce (KVK)', btwnr: 'VAT no.', inclTot: 'Total incl. 21% Dutch VAT' }
+};
+const qt = q => QT[q && q.taal === 'en' ? 'en' : 'nl'];
+const fmtDateQ = (q, s) => (q && q.taal === 'en' && isDate(s) ? parseD(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : fmtDateLong(s));
+const eurQ = (q, n) => (q && q.taal === 'en' ? new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(Number(n) || 0) : eur2(n));
+
 function quoteDocHtml(q) {
   const p = P();
+  const t = qt(q);
+  const werkwijze = q.taal === 'en' ? WERKWIJZE_EN : p.voorwaarden;
   const totaal = quoteTotal(q);
   const btw = p.btwStatus === 'kor' ? 0 : Math.round(totaal * 21) / 100;
   const afzender = [p.eigenaar + (p.achternaam ? ' ' + p.achternaam : ''), p.adres, p.telefoon, p.email, p.domein].filter(Boolean).map(esc).join('<br>');
   return `<div class="doc">
   <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start">
     <div><div style="font-family:var(--font-display);font-weight:800;font-size:28px;letter-spacing:-.03em">${esc(p.bedrijf.toLowerCase())}<span style="color:#2340E8">.</span></div><div class="muted">${esc(p.slogan)}</div></div>
-    <div style="text-align:right" class="muted">${afzender || '[jouw gegevens]'}${p.kvk ? '<br>KVK ' + esc(p.kvk) : '<br>KVK [nummer]'}${p.btwnummer ? '<br>Btw ' + esc(p.btwnummer) : ''}</div>
+    <div style="text-align:right" class="muted">${afzender || '[jouw gegevens]'}${p.kvk ? `<br>${t.kvk} ` + esc(p.kvk) : `<br>${t.kvk} [nummer]`}${p.btwnummer ? `<br>${t.btwnr} ` + esc(p.btwnummer) : ''}</div>
   </div>
-  <h2 style="margin-top:28px">Offerte ${esc(q.nummer)}</h2>
-  <p class="muted">Datum: ${esc(fmtDateLong(q.datum))} · Geldig tot: ${esc(fmtDateLong(q.geldigTot))}</p>
-  <p style="margin-top:14px"><strong>Voor:</strong> ${esc(q.klant)}</p>
+  <h2 style="margin-top:28px">${t.offerte} ${esc(q.nummer)}</h2>
+  <p class="muted">${t.datum}: ${esc(fmtDateQ(q, q.datum))} · ${t.geldig}: ${esc(fmtDateQ(q, q.geldigTot))}</p>
+  <p style="margin-top:14px"><strong>${t.voor}:</strong> ${esc(q.klant)}</p>
   ${q.intro ? `<p style="margin-top:12px;white-space:pre-wrap">${esc(q.intro)}</p>` : ''}
   <table>
-    <thead><tr><th>Omschrijving</th><th class="r">Bedrag</th></tr></thead>
-    <tbody>${(q.regels || []).map(r => `<tr><td style="white-space:pre-wrap">${esc(r.omschrijving)}</td><td class="r">${esc(eur2(r.bedrag))}</td></tr>`).join('')}</tbody>
+    <thead><tr><th>${t.oms}</th><th class="r">${t.bedrag}</th></tr></thead>
+    <tbody>${(q.regels || []).map(r => `<tr><td style="white-space:pre-wrap">${esc(r.omschrijving)}</td><td class="r">${esc(eurQ(q, r.bedrag))}</td></tr>`).join('')}</tbody>
     <tfoot>
-      <tr><td><strong>Totaal ${p.btwStatus === 'kor' ? '' : 'excl. btw'}</strong></td><td class="r"><strong>${esc(eur2(totaal))}</strong></td></tr>
-      ${p.btwStatus === 'kor' ? '<tr><td colspan="2" class="muted">Vrijgesteld van btw op grond van de kleineondernemersregeling (KOR).</td></tr>' : `<tr><td>Btw 21%</td><td class="r">${esc(eur2(btw))}</td></tr><tr><td><strong>Totaal incl. btw</strong></td><td class="r"><strong>${esc(eur2(totaal + btw))}</strong></td></tr>`}
+      <tr><td><strong>${t.totaal} ${p.btwStatus === 'kor' ? '' : t.excl}</strong></td><td class="r"><strong>${esc(eurQ(q, totaal))}</strong></td></tr>
+      ${p.btwStatus === 'kor' ? `<tr><td colspan="2" class="muted">${t.kor}</td></tr>` : `<tr><td>${t.btw}</td><td class="r">${esc(eurQ(q, btw))}</td></tr><tr><td><strong>${t.incl}</strong></td><td class="r"><strong>${esc(eurQ(q, totaal + btw))}</strong></td></tr>`}
     </tfoot>
   </table>
-  ${num(q.onderhoud) > 0 ? `<p><strong>Onderhoud en hosting:</strong> ${esc(eur2(q.onderhoud))} per maand${p.btwStatus === 'kor' ? '' : ' excl. btw'}. Hosting, updates en kleine wijzigingen inbegrepen.</p>` : ''}
-  ${p.voorwaarden ? `<p style="margin-top:14px;white-space:pre-wrap"><strong>Werkwijze en voorwaarden:</strong> ${esc(p.voorwaarden)}</p>` : ''}
+  ${num(q.onderhoud) > 0 ? `<p><strong>${t.onderhoud}:</strong> ${esc(eurQ(q, q.onderhoud))} ${t.pm}${p.btwStatus === 'kor' ? '' : ' ' + t.excl}. ${t.onderhoudTxt}</p>` : ''}
+  ${werkwijze ? `<p style="margin-top:14px;white-space:pre-wrap"><strong>${t.werkwijze}:</strong> ${esc(werkwijze)}</p>` : ''}
   ${q.notitie ? `<p style="margin-top:12px;white-space:pre-wrap">${esc(q.notitie)}</p>` : ''}
-  ${q.token && !q.ingetrokken ? `<p style="margin-top:22px">Akkoord? Geef het online door via <a href="${esc(AKKOORD_BASE + q.token)}">${esc(AKKOORD_BASE + q.token)}</a>, of reageer op deze offerte.</p>` : '<p style="margin-top:22px">Akkoord? Reageer op deze offerte of bel me even.</p>'}
-  <p class="muted" style="margin-top:6px">Op deze offerte zijn de algemene voorwaarden van Wavemarrow van toepassing (wavemarrow.nl/voorwaarden).</p>
+  ${q.token && !q.ingetrokken ? `<p style="margin-top:22px">${t.akkoordLink} <a href="${esc(akkoordLink(q))}">${esc(akkoordLink(q))}</a>${t.ofReageer}</p>` : `<p style="margin-top:22px">${t.reageer}</p>`}
+  <p class="muted" style="margin-top:6px">${t.av}</p>
   <p class="muted" style="margin-top:6px">${esc(p.eigenaar)} · ${esc(p.bedrijf)}</p>
 </div>`;
 }
 function quoteText(q) {
   const p = P();
+  const t = qt(q);
   const totaal = quoteTotal(q);
   const lines = [
-    `${p.bedrijf} · Offerte ${q.nummer}`,
-    `Datum: ${fmtDateLong(q.datum)} · Geldig tot: ${fmtDateLong(q.geldigTot)}`,
-    `Voor: ${q.klant}`, ''
+    `${p.bedrijf} · ${t.offerte} ${q.nummer}`,
+    `${t.datum}: ${fmtDateQ(q, q.datum)} · ${t.geldig}: ${fmtDateQ(q, q.geldigTot)}`,
+    `${t.voor}: ${q.klant}`, ''
   ];
   if (q.intro) lines.push(q.intro, '');
-  for (const r of q.regels || []) lines.push(`- ${r.omschrijving}: ${eur2(r.bedrag)}`);
-  lines.push('', `Totaal${p.btwStatus === 'kor' ? ' (vrijgesteld van btw, KOR)' : ' excl. btw'}: ${eur2(totaal)}`);
-  if (p.btwStatus !== 'kor') lines.push(`Totaal incl. 21% btw: ${eur2(totaal * 1.21)}`);
-  if (num(q.onderhoud) > 0) lines.push(`Onderhoud en hosting: ${eur2(q.onderhoud)} per maand`);
+  for (const r of q.regels || []) lines.push(`- ${r.omschrijving}: ${eurQ(q, r.bedrag)}`);
+  lines.push('', `${t.totaal}${p.btwStatus === 'kor' ? ' (KOR)' : ' ' + t.excl}: ${eurQ(q, totaal)}`);
+  if (p.btwStatus !== 'kor') lines.push(`${t.inclTot}: ${eurQ(q, Math.round(totaal * 121) / 100)}`);
+  if (num(q.onderhoud) > 0) lines.push(`${t.onderhoud}: ${eurQ(q, q.onderhoud)} ${t.pm}`);
   if (q.notitie) lines.push('', q.notitie);
-  if (q.token && !q.ingetrokken) lines.push('', `Akkoord? Geef het online door via ${AKKOORD_BASE + q.token}`);
+  if (q.token && !q.ingetrokken) lines.push('', `${t.akkoordLink} ${akkoordLink(q)}`);
   lines.push('', `${p.eigenaar} · ${[p.telefoon, p.email].filter(Boolean).join(' · ')}`);
   return lines.join('\n');
 }
 function quoteFileHtml(q) {
-  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offerte ${esc(q.nummer)}</title>
+  return `<!doctype html><html lang="${q.taal === 'en' ? 'en' : 'nl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${qt(q).offerte} ${esc(q.nummer)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Inter:wght@400;600&display=swap">
 <style>:root{--font-display:'Bricolage Grotesque',sans-serif}body{margin:0;background:#EEF1F6;font-family:Inter,system-ui,sans-serif;padding:32px 16px}.doc{max-width:760px;margin:0 auto;background:#fff;color:#16203A;padding:44px;border-radius:12px;font-size:14px;line-height:1.55}.doc h2{font-family:var(--font-display)}table{width:100%;border-collapse:collapse;margin:14px 0}td,th{padding:8px 6px;border-bottom:1px solid #E2E6EE;text-align:left}.r{text-align:right}.muted{color:#5F6B85}@media print{body{background:#fff;padding:0}.doc{padding:0}}</style>
 </head><body>${quoteDocHtml(q)}</body></html>`;
@@ -2120,6 +2146,9 @@ function siteSyncLabel() {
 /* Offerte met online akkoord op wavemarrow.nl/akkoord/<token>         */
 /* ================================================================== */
 const AKKOORD_BASE = 'https://wavemarrow.nl/akkoord/';
+const ACCEPT_BASE = 'https://wavemarrow.com/accept/';
+/* Nederlandse offertes op wavemarrow.nl, Engelse op wavemarrow.com. */
+const akkoordLink = (q, token = q.token) => (q.taal === 'en' ? ACCEPT_BASE : AKKOORD_BASE) + token;
 
 function newToken() {
   const b = crypto.getRandomValues(new Uint8Array(24));
@@ -2130,12 +2159,14 @@ function newToken() {
 function quoteSnapshot(q) {
   const p = P();
   return {
+    taal: q.taal === 'en' ? 'en' : 'nl',
     nummer: q.nummer, klant: q.klant, intro: q.intro || '', notitie: q.notitie || '',
     regels: (q.regels || []).map(r => ({ omschrijving: clip(r.omschrijving, 400), bedrag: num(r.bedrag) })),
-    onderhoud: num(q.onderhoud), btwStatus: p.btwStatus, werkwijze: p.voorwaarden || '', datum: q.datum,
+    onderhoud: num(q.onderhoud), btwStatus: p.btwStatus, werkwijze: q.taal === 'en' ? WERKWIJZE_EN : (p.voorwaarden || ''), datum: q.datum,
     afzender: {
       bedrijf: p.bedrijf, naam: [p.eigenaar, p.achternaam].filter(Boolean).join(' '),
-      email: p.email || 'guyon@wavemarrow.nl', telefoon: p.telefoon || '', adres: p.adres || '',
+      email: q.taal === 'en' ? String(p.email || 'guyon@wavemarrow.nl').replace(/@wavemarrow\.nl$/i, '@wavemarrow.com') : (p.email || 'guyon@wavemarrow.nl'),
+      telefoon: p.telefoon || '', adres: p.adres || '',
       kvk: p.kvk || '', btwnummer: p.btwnummer || '', domein: p.domein || ''
     }
   };
@@ -2156,7 +2187,7 @@ async function publishQuoteOnline(id) {
     Store.edit('quotes', id, x => { x.token = token; x.ingetrokken = false; x.onlineOp = Date.now(); });
     if (q.status === 'concept') setQuoteStatus(id, 'verstuurd');
     logAct('financien', `Akkoordlink gemaakt voor offerte ${q.nummer} (${q.klant})`, 'jij');
-    await copyText(AKKOORD_BASE + token, 'Akkoordlink');
+    await copyText(akkoordLink(q, token), 'Akkoordlink');
   } catch (e) {
     toast('Akkoordlink maken lukte niet. ' + siteSyncMsg(e), 'err');
     console.error(e);
@@ -2214,7 +2245,7 @@ async function checkAkkoorden() {
 }
 
 function quoteOnlineHtml(q) {
-  const link = q.token ? AKKOORD_BASE + q.token : '';
+  const link = q.token ? akkoordLink(q) : '';
   const lead = leadById(q.leadId);
   const box = inner => `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;background:var(--surface)">${inner}</div>`;
   if (q.status === 'akkoord' && q.akkoordNaam) {
@@ -2225,10 +2256,13 @@ function quoteOnlineHtml(q) {
     return box(`<div><strong>Laat je klant online akkoord geven</strong><p class="small muted" style="margin-top:4px">HQ zet deze offerte op wavemarrow.nl met een persoonlijke, geheime link. Je klant leest hem, ziet je algemene voorwaarden en geeft akkoord met één klik. Jij krijgt een mail en HQ zet de lead op klant.${!P().kvk ? ' Tip: vul eerst je KVK-nummer en adres in bij Instellingen.' : ''}</p></div>
       <div class="row"><button class="btn primary" data-act="quoteOnline" data-id="${esc(q.id)}" ${SiteSync.busy || !SiteSync.mcp || Store.readOnly ? 'disabled' : ''}>${icon('arrow')}${q.ingetrokken ? 'Nieuwe akkoordlink maken' : 'Akkoordlink maken'}</button>${!SiteSync.mcp ? `<span class="small muted">${esc(siteSyncMsg({ code: 'not_granted' }))}</span>` : ''}</div>`);
   }
-  const subject = `Offerte ${q.nummer} van ${P().bedrijf}`;
-  const body = `Beste ${lead && lead.contactpersoon ? lead.contactpersoon : q.klant},\n\nHierbij mijn offerte. Je kunt hem bekijken en direct online akkoord geven via deze link:\n${link}\n\nVragen? Bel of mail me gerust.\n\nGroet,\n${P().eigenaar}`;
+  const wie = lead && lead.contactpersoon ? lead.contactpersoon : q.klant;
+  const subject = q.taal === 'en' ? `Quote ${q.nummer} from ${P().bedrijf}` : `Offerte ${q.nummer} van ${P().bedrijf}`;
+  const body = q.taal === 'en'
+    ? `Hi ${wie},\n\nHere is my quote. You can view it and accept it online right away through this link:\n${link}\n\nAny questions? Just call or email me.\n\nBest regards,\n${P().eigenaar}`
+    : `Beste ${wie},\n\nHierbij mijn offerte. Je kunt hem bekijken en direct online akkoord geven via deze link:\n${link}\n\nVragen? Bel of mail me gerust.\n\nGroet,\n${P().eigenaar}`;
   const mail = lead && lead.email ? `<a class="btn sm" href="mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${icon('doc')}Mail naar ${esc(lead.email)}</a>` : '';
-  return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
+  return box(`<div class="row" style="justify-content:space-between"><span class="pill warn">Wacht op akkoord${q.taal === 'en' ? ' · English' : ''}</span><span class="small muted">Geldig t/m ${esc(fmtDateLong(q.geldigTot))}</span></div>
     <input class="input mono" readonly value="${esc(link)}" aria-label="Akkoordlink">
     <div class="row" style="gap:6px"><button class="btn sm primary" data-act="quoteCopyLink" data-id="${esc(q.id)}">${icon('copy')}Kopieer link</button>${mail}<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${icon('ext')}Bekijk als klant</a><button class="btn sm" data-act="quoteCheck" data-id="${esc(q.id)}" ${SiteSync.busy ? 'disabled' : ''}>Status checken</button><button class="btn sm ghost danger" data-act="quoteWithdraw" data-id="${esc(q.id)}">Intrekken</button></div>`);
 }
@@ -3047,11 +3081,29 @@ function previewSite(id) {
 }
 
 /* ---------- Offerte ---------- */
+/* Teksten voor een offerte in het Nederlands of Engels */
+function quoteIntro(l, taal) {
+  if (!l) return '';
+  const wie = l.contactpersoon || l.naam;
+  return taal === 'en'
+    ? `Dear ${wie},\n\nThank you for the pleasant conversation. As discussed, here is my quote for a new website.`
+    : `Beste ${wie},\n\nBedankt voor het fijne gesprek. Zoals besproken stuur ik je hierbij een offerte voor een nieuwe website.`;
+}
+function pakketRegel(k, taal) {
+  if (taal === 'en') {
+    const e = PAKKET_EN[k.id];
+    return e ? `Website, ${e.naam} package: ${e.omschrijving}` : `Website, ${k.naam} package: ${k.omschrijving}`;
+  }
+  return `Website, pakket ${k.naam}: ${k.omschrijving}`;
+}
+function quoteFormTaal() { const f = $('#quoteForm'); return f && f.elements.taal ? f.elements.taal.value : 'nl'; }
+
 function quoteModal(leadId) {
   const p = P();
   const l = leadById(leadId);
   const pk = p.pakketten[l && l.waarde >= 1500 ? 2 : l && l.waarde >= 900 ? 1 : 0] || p.pakketten[0];
-  const intro = l ? `Beste ${l.naam},\n\nBedankt voor het fijne gesprek. Zoals besproken stuur ik je hierbij een offerte voor een nieuwe website.` : '';
+  const taal = l && l.taal === 'en' ? 'en' : 'nl';
+  const intro = quoteIntro(l, taal);
   openModal(`${head('Nieuwe offerte', 'Kies een pakket als basis en pas regels aan. Bedragen ' + (p.btwStatus === 'kor' ? 'zonder btw (KOR).' : 'exclusief btw.'))}
   <form data-form="quote" class="grid" id="quoteForm">
     <div class="form-grid">
@@ -3059,6 +3111,7 @@ function quoteModal(leadId) {
       <label class="field">Klantnaam *<input class="input" name="klant" required maxlength="100" value="${esc(l ? l.naam : '')}"></label>
       <label class="field">Pakket<select class="input" name="pakket" data-change="quotePakket">${p.pakketten.map((k, i) => opt(i, `${k.naam} · ${eur(k.prijs)}`, p.pakketten.indexOf(pk))).join('')}</select></label>
       <label class="field">Geldig (dagen)<input class="input" type="number" name="geldig" min="7" max="120" value="30"></label>
+      <label class="field">Taal van de offerte<select class="input" name="taal" data-change="quoteTaal">${opt('nl', 'Nederlands (wavemarrow.nl)', taal)}${opt('en', 'English (wavemarrow.com)', taal)}</select></label>
     </div>
     <label class="field">Aanhef / introductie<textarea class="input" name="intro" style="min-height:80px" maxlength="1200">${esc(intro)}</textarea></label>
     <div><p class="eyebrow" style="margin-bottom:6px">Regels</p><div id="quoteRows" class="grid" style="gap:8px"></div><button class="btn sm" type="button" data-act="addQuoteRow" style="margin-top:8px">${icon('plus')}Regel</button></div>
@@ -3069,7 +3122,7 @@ function quoteModal(leadId) {
     <label class="field">Extra opmerking (optioneel)<textarea class="input" name="notitie" style="min-height:56px" maxlength="800"></textarea></label>
     <div class="row" style="justify-content:space-between"><span class="small muted" id="quoteSum"></span><div class="row"><button class="btn" type="button" data-act="closeModal">Annuleer</button><button class="btn primary" type="submit">Offerte opslaan</button></div></div>
   </form>`);
-  setQuoteRows([{ omschrijving: `Website, pakket ${pk.naam}: ${pk.omschrijving}`, bedrag: pk.prijs }]);
+  setQuoteRows([{ omschrijving: pakketRegel(pk, taal), bedrag: pk.prijs }]);
 }
 function quoteRowHtml(r) {
   return `<div class="qrow" style="display:grid;grid-template-columns:minmax(0,1fr) 120px 32px;gap:8px;align-items:start"><textarea class="input" name="r_oms" style="min-height:40px" maxlength="400" aria-label="Omschrijving">${esc(r.omschrijving)}</textarea><input class="input num" type="number" name="r_bedrag" step="1" value="${esc(r.bedrag)}" aria-label="Bedrag in euro" data-live="quoteSum"><button class="icon-btn" type="button" data-act="delQuoteRow" aria-label="Regel verwijderen">${icon('trash')}</button></div>`;
@@ -3093,6 +3146,7 @@ function submitQuote(form) {
     onderhoud: fd.get('metOnderhoud') ? num(fd.get('onderhoud')) : 0,
     intro: clip(fd.get('intro'), 1200), notitie: clip(fd.get('notitie'), 800),
     datum, geldigTot: addDays(datum, Math.max(7, Math.min(120, num(fd.get('geldig'), 30)))),
+    taal: fd.get('taal') === 'en' ? 'en' : 'nl',
     status: 'concept', aangemaakt: Date.now()
   };
   Store.put('quotes', q);
@@ -3146,7 +3200,7 @@ const actions = {
   fetchSite: () => fetchSiteAanvragen(),
   quoteOnline: el => publishQuoteOnline(el.dataset.id),
   quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
-  quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(AKKOORD_BASE + q.token, 'Akkoordlink'); },
+  quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(akkoordLink(q), 'Akkoordlink'); },
   quoteCheck: async el => { await fetchSiteAanvragen(); viewQuote(el.dataset.id); },
   startEmpty: () => { Store.put('meta', clone(DEFAULT_PROFILE)); Store.put('meta', { ...planState(), done: { ...planState().done, domein: true } }); toast('Leeg begonnen. Vul je gegevens in bij Instellingen.'); location.hash = 'instellingen'; },
   startRun: () => startWerkdag(),
@@ -3326,8 +3380,23 @@ const changes = {
   quoteStatus: el => setQuoteStatus(el.dataset.id, el.value),
   quoteStatusModal: el => { setQuoteStatus(el.dataset.id, el.value); viewQuote(el.dataset.id); },
   siteLead: el => fillSiteFromLead(el),
-  quoteLead: el => { const l = leadById(el.value); const f = $('#quoteForm'); if (l && f) { f.elements.klant.value = l.naam; if (!f.elements.intro.value) f.elements.intro.value = `Beste ${l.naam},\n\nBedankt voor het fijne gesprek. Zoals besproken stuur ik je hierbij een offerte voor een nieuwe website.`; } },
-  quotePakket: el => { const p = P(); const k = p.pakketten[Number(el.value)]; if (!k) return; const first = $('#quoteRows .qrow'); if (first) { first.querySelector('textarea').value = `Website, pakket ${k.naam}: ${k.omschrijving}`; first.querySelector('input').value = k.prijs; } else setQuoteRows([{ omschrijving: `Website, pakket ${k.naam}: ${k.omschrijving}`, bedrag: k.prijs }]); updateQuoteSum(); },
+  quoteLead: el => {
+    const l = leadById(el.value); const f = $('#quoteForm'); if (!l || !f) return;
+    f.elements.klant.value = l.naam;
+    if (l.taal === 'en' && f.elements.taal.value !== 'en') { f.elements.taal.value = 'en'; changes.quoteTaal(f.elements.taal); }
+    if (!f.elements.intro.value) f.elements.intro.value = quoteIntro(l, f.elements.taal.value);
+  },
+  quotePakket: el => { const p = P(); const k = p.pakketten[Number(el.value)]; if (!k) return; const txt = pakketRegel(k, quoteFormTaal()); const first = $('#quoteRows .qrow'); if (first) { first.querySelector('textarea').value = txt; first.querySelector('input').value = k.prijs; } else setQuoteRows([{ omschrijving: txt, bedrag: k.prijs }]); updateQuoteSum(); },
+  quoteTaal: el => {
+    // Vertaal wat nog standaardtekst is; eigen tekst laat ik staan.
+    const f = $('#quoteForm'); if (!f) return;
+    const nieuw = el.value === 'en' ? 'en' : 'nl', oud = nieuw === 'en' ? 'nl' : 'en';
+    const l = leadById(f.elements.leadId.value);
+    if (!f.elements.intro.value || f.elements.intro.value === quoteIntro(l, oud)) f.elements.intro.value = quoteIntro(l, nieuw);
+    const k = P().pakketten[Number(f.elements.pakket.value)];
+    const first = $('#quoteRows .qrow textarea');
+    if (k && first && first.value === pakketRegel(k, oud)) first.value = pakketRegel(k, nieuw);
+  },
   importFile: async el => {
     const file = el.files && el.files[0];
     el.value = '';

@@ -1058,7 +1058,7 @@ def main():
     write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /akkoord/\n\nSitemap: {SITE}/sitemap.xml\n')
     write('en/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + ''.join(f'  <url><loc>{SITE_EN}{u}</loc><lastmod>{LASTMOD}</lastmod></url>\n' for u in build_en.EN_URLS) + '</urlset>\n')
-    write('en/robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE_EN}/sitemap.xml\n')
+    write('en/robots.txt', f'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /accept/\n\nSitemap: {SITE_EN}/sitemap.xml\n')
     write(f'en/{INDEXNOW_KEY}.txt', INDEXNOW_KEY)
     write('site.webmanifest', json.dumps({
         'name': 'Wavemarrow', 'short_name': 'Wavemarrow', 'start_url': '/', 'display': 'standalone',

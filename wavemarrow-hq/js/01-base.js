@@ -133,6 +133,15 @@ const DEFAULT_PROFILE = {
   ]
 };
 
+/* Engelse teksten voor offertes aan internationale klanten (wavemarrow.com). */
+const PAKKET_EN = {
+  start: { naam: 'Start', omschrijving: 'One-page template website: who you are, what you do, opening hours, contact and directions. Mobile-friendly and live within a week.' },
+  groei: { naam: 'Growth', omschrijving: 'Template website of up to 5 pages, connected to your booking system or WhatsApp, with basic search engine setup.' },
+  eigen: { naam: 'Custom design', omschrijving: 'Fully custom design made for your business, Google Business Profile set up and an hour of explanation.' },
+  pro: { naam: 'Custom design', omschrijving: 'Fully custom design made for your business, Google Business Profile set up and an hour of explanation.' }
+};
+const WERKWIJZE_EN = 'After you accept, we plan a short intake. Within a week there is a first version; then I process your feedback and the site goes live. Payment: 50% on acceptance, 50% on delivery. Care and hosting can be cancelled monthly.';
+
 /* Het groeiplan: van eerste klant naar volwaardig bedrijf. De structuur staat hier,
    wat af is staat in meta/plan. Mijlpalen met `auto` vinken zichzelf af op basis van de data. */
 const PLAN = [

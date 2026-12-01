@@ -241,11 +241,29 @@ function previewSite(id) {
 }
 
 /* ---------- Offerte ---------- */
+/* Teksten voor een offerte in het Nederlands of Engels */
+function quoteIntro(l, taal) {
+  if (!l) return '';
+  const wie = l.contactpersoon || l.naam;
+  return taal === 'en'
+    ? `Dear ${wie},\n\nThank you for the pleasant conversation. As discussed, here is my quote for a new website.`
+    : `Beste ${wie},\n\nBedankt voor het fijne gesprek. Zoals besproken stuur ik je hierbij een offerte voor een nieuwe website.`;
+}
+function pakketRegel(k, taal) {
+  if (taal === 'en') {
+    const e = PAKKET_EN[k.id];
+    return e ? `Website, ${e.naam} package: ${e.omschrijving}` : `Website, ${k.naam} package: ${k.omschrijving}`;
+  }
+  return `Website, pakket ${k.naam}: ${k.omschrijving}`;
+}
+function quoteFormTaal() { const f = $('#quoteForm'); return f && f.elements.taal ? f.elements.taal.value : 'nl'; }
+
 function quoteModal(leadId) {
   const p = P();
   const l = leadById(leadId);
   const pk = p.pakketten[l && l.waarde >= 1500 ? 2 : l && l.waarde >= 900 ? 1 : 0] || p.pakketten[0];
-  const intro = l ? `Beste ${l.naam},\n\nBedankt voor het fijne gesprek. Zoals besproken stuur ik je hierbij een offerte voor een nieuwe website.` : '';
+  const taal = l && l.taal === 'en' ? 'en' : 'nl';
+  const intro = quoteIntro(l, taal);
   openModal(`${head('Nieuwe offerte', 'Kies een pakket als basis en pas regels aan. Bedragen ' + (p.btwStatus === 'kor' ? 'zonder btw (KOR).' : 'exclusief btw.'))}
   <form data-form="quote" class="grid" id="quoteForm">
     <div class="form-grid">
@@ -253,6 +271,7 @@ function quoteModal(leadId) {
       <label class="field">Klantnaam *<input class="input" name="klant" required maxlength="100" value="${esc(l ? l.naam : '')}"></label>
       <label class="field">Pakket<select class="input" name="pakket" data-change="quotePakket">${p.pakketten.map((k, i) => opt(i, `${k.naam} · ${eur(k.prijs)}`, p.pakketten.indexOf(pk))).join('')}</select></label>
       <label class="field">Geldig (dagen)<input class="input" type="number" name="geldig" min="7" max="120" value="30"></label>
+      <label class="field">Taal van de offerte<select class="input" name="taal" data-change="quoteTaal">${opt('nl', 'Nederlands (wavemarrow.nl)', taal)}${opt('en', 'English (wavemarrow.com)', taal)}</select></label>
     </div>
     <label class="field">Aanhef / introductie<textarea class="input" name="intro" style="min-height:80px" maxlength="1200">${esc(intro)}</textarea></label>
     <div><p class="eyebrow" style="margin-bottom:6px">Regels</p><div id="quoteRows" class="grid" style="gap:8px"></div><button class="btn sm" type="button" data-act="addQuoteRow" style="margin-top:8px">${icon('plus')}Regel</button></div>
@@ -263,7 +282,7 @@ function quoteModal(leadId) {
     <label class="field">Extra opmerking (optioneel)<textarea class="input" name="notitie" style="min-height:56px" maxlength="800"></textarea></label>
     <div class="row" style="justify-content:space-between"><span class="small muted" id="quoteSum"></span><div class="row"><button class="btn" type="button" data-act="closeModal">Annuleer</button><button class="btn primary" type="submit">Offerte opslaan</button></div></div>
   </form>`);
-  setQuoteRows([{ omschrijving: `Website, pakket ${pk.naam}: ${pk.omschrijving}`, bedrag: pk.prijs }]);
+  setQuoteRows([{ omschrijving: pakketRegel(pk, taal), bedrag: pk.prijs }]);
 }
 function quoteRowHtml(r) {
   return `<div class="qrow" style="display:grid;grid-template-columns:minmax(0,1fr) 120px 32px;gap:8px;align-items:start"><textarea class="input" name="r_oms" style="min-height:40px" maxlength="400" aria-label="Omschrijving">${esc(r.omschrijving)}</textarea><input class="input num" type="number" name="r_bedrag" step="1" value="${esc(r.bedrag)}" aria-label="Bedrag in euro" data-live="quoteSum"><button class="icon-btn" type="button" data-act="delQuoteRow" aria-label="Regel verwijderen">${icon('trash')}</button></div>`;
@@ -287,6 +306,7 @@ function submitQuote(form) {
     onderhoud: fd.get('metOnderhoud') ? num(fd.get('onderhoud')) : 0,
     intro: clip(fd.get('intro'), 1200), notitie: clip(fd.get('notitie'), 800),
     datum, geldigTot: addDays(datum, Math.max(7, Math.min(120, num(fd.get('geldig'), 30)))),
+    taal: fd.get('taal') === 'en' ? 'en' : 'nl',
     status: 'concept', aangemaakt: Date.now()
   };
   Store.put('quotes', q);
@@ -340,7 +360,7 @@ const actions = {
   fetchSite: () => fetchSiteAanvragen(),
   quoteOnline: el => publishQuoteOnline(el.dataset.id),
   quoteWithdraw: el => withdrawQuoteOnline(el.dataset.id),
-  quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(AKKOORD_BASE + q.token, 'Akkoordlink'); },
+  quoteCopyLink: el => { const q = Store.get('quotes', el.dataset.id); if (q && q.token) copyText(akkoordLink(q), 'Akkoordlink'); },
   quoteCheck: async el => { await fetchSiteAanvragen(); viewQuote(el.dataset.id); },
   startEmpty: () => { Store.put('meta', clone(DEFAULT_PROFILE)); Store.put('meta', { ...planState(), done: { ...planState().done, domein: true } }); toast('Leeg begonnen. Vul je gegevens in bij Instellingen.'); location.hash = 'instellingen'; },
   startRun: () => startWerkdag(),
@@ -520,8 +540,23 @@ const changes = {
   quoteStatus: el => setQuoteStatus(el.dataset.id, el.value),
   quoteStatusModal: el => { setQuoteStatus(el.dataset.id, el.value); viewQuote(el.dataset.id); },
   siteLead: el => fillSiteFromLead(el),
-  quoteLead: el => { const l = leadById(el.value); const f = $('#quoteForm'); if (l && f) { f.elements.klant.value = l.naam; if (!f.elements.intro.value) f.elements.intro.value = `Beste ${l.naam},\n\nBedankt voor het fijne gesprek. Zoals besproken stuur ik je hierbij een offerte voor een nieuwe website.`; } },
-  quotePakket: el => { const p = P(); const k = p.pakketten[Number(el.value)]; if (!k) return; const first = $('#quoteRows .qrow'); if (first) { first.querySelector('textarea').value = `Website, pakket ${k.naam}: ${k.omschrijving}`; first.querySelector('input').value = k.prijs; } else setQuoteRows([{ omschrijving: `Website, pakket ${k.naam}: ${k.omschrijving}`, bedrag: k.prijs }]); updateQuoteSum(); },
+  quoteLead: el => {
+    const l = leadById(el.value); const f = $('#quoteForm'); if (!l || !f) return;
+    f.elements.klant.value = l.naam;
+    if (l.taal === 'en' && f.elements.taal.value !== 'en') { f.elements.taal.value = 'en'; changes.quoteTaal(f.elements.taal); }
+    if (!f.elements.intro.value) f.elements.intro.value = quoteIntro(l, f.elements.taal.value);
+  },
+  quotePakket: el => { const p = P(); const k = p.pakketten[Number(el.value)]; if (!k) return; const txt = pakketRegel(k, quoteFormTaal()); const first = $('#quoteRows .qrow'); if (first) { first.querySelector('textarea').value = txt; first.querySelector('input').value = k.prijs; } else setQuoteRows([{ omschrijving: txt, bedrag: k.prijs }]); updateQuoteSum(); },
+  quoteTaal: el => {
+    // Vertaal wat nog standaardtekst is; eigen tekst laat ik staan.
+    const f = $('#quoteForm'); if (!f) return;
+    const nieuw = el.value === 'en' ? 'en' : 'nl', oud = nieuw === 'en' ? 'nl' : 'en';
+    const l = leadById(f.elements.leadId.value);
+    if (!f.elements.intro.value || f.elements.intro.value === quoteIntro(l, oud)) f.elements.intro.value = quoteIntro(l, nieuw);
+    const k = P().pakketten[Number(f.elements.pakket.value)];
+    const first = $('#quoteRows .qrow textarea');
+    if (k && first && first.value === pakketRegel(k, oud)) first.value = pakketRegel(k, nieuw);
+  },
   importFile: async el => {
     const file = el.files && el.files[0];
     el.value = '';
