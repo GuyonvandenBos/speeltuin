@@ -54,7 +54,7 @@ def legal_sentence(lang='nl'):
     return (' ' + ', '.join(parts) + '.') if parts else ''
 
 
-UPDATED = '1 december 2026'
+UPDATED = '2 december 2026'
 INDEXNOW_KEY = '4ed98bba08dbc908fa29ff6a3a2998dd'  # openbare sleutel voor IndexNow (Bing e.a.), staat ook als /<sleutel>.txt op de site
 LASTMOD = '2026-12-01'
 
@@ -221,14 +221,14 @@ def footer():
         cols = [('Pages', [('/', 'Home'), ('/work/', 'Work'), ('/pricing/', 'Pricing'), ('/contact/', 'Contact')]),
                 ('Services', [('/#services', 'Websites'), ('/#services', 'Web apps'), ('/#services', 'App and UI design'), ('/pricing/#maintenance', 'Care and hosting')])]
         contact = f'<ul><li><a href="mailto:{EMAIL_EN}">{EMAIL_EN}</a></li><li>Reply within one working day</li><li><a href="/contact/">Contact form</a></li><li><a href="{SITE}/" hreflang="nl" lang="nl">Nederlandse website</a></li></ul>'
-        bottom = '<span><a href="/terms/">Terms and conditions</a> &middot; <a href="/privacy/">Privacy policy</a></span>'
+        bottom = '<span><a href="/terms/">Terms and conditions</a> &middot; <a href="/privacy/">Privacy policy</a> &middot; <button type="button" class="linklike" data-cookie-settings>Cookie settings</button></span>'
         h_contact = 'Contact'
     else:
         tagline = 'Websites en apps die werken voor je bedrijf. Ontworpen en gebouwd door Guyon van den Bos, vanuit Vlissingen voor heel Nederland.'
         cols = [("Pagina's", [('/', 'Home'), ('/werk/', 'Werk'), ('/prijzen/', 'Prijzen'), ('/contact/', 'Contact')]),
                 ('Diensten', [('/#diensten', 'Websites en web-apps'), ('/website-laten-maken-vlissingen/', 'Website laten maken in Vlissingen'), ('/website-voor-kappers-en-salons/', 'Websites voor kappers en salons'), ('/website-voor-klus-en-schildersbedrijven/', 'Websites voor klus- en schildersbedrijven'), ('/prijzen/#onderhoud', 'Onderhoud en hosting')])]
         contact = f'<ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Reactie binnen één werkdag</li><li><a href="/contact/">Contactformulier</a></li><li><a href="{SITE_EN}/" hreflang="en" lang="en">English website</a></li></ul>'
-        bottom = '<span><a href="/voorwaarden/">Algemene voorwaarden</a> &middot; <a href="/privacy/">Privacyverklaring</a></span>'
+        bottom = '<span><a href="/voorwaarden/">Algemene voorwaarden</a> &middot; <a href="/privacy/">Privacyverklaring</a> &middot; <button type="button" class="linklike" data-cookie-settings>Cookie-instellingen</button></span>'
         h_contact = 'Contact'
     col_html = ''.join(f'<div>\n<h4>{h}</h4>\n<ul>' + ''.join(f'<li><a href="{u}">{t}</a></li>' for u, t in items) + '</ul>\n</div>\n' for h, items in cols)
     home_label = 'Wavemarrow, go to the homepage' if LANG == 'en' else 'Wavemarrow, naar de homepage'
@@ -251,6 +251,7 @@ def footer():
 </div>
 </footer>
 <script src="/assets/site.js?v={js_v}" defer></script>
+<script src="/assets/consent.js?v={ASSET_V['consent.js']}" defer></script>
 </body>
 </html>
 '''
@@ -766,7 +767,7 @@ def privacy():
 <div class="wrap">
 <span class="eyebrow">Privacy</span>
 <h1 id="page-title">Privacyverklaring</h1>
-<p class="lead">Hoe Wavemarrow omgaat met je gegevens. Kort samengevat: ik gebruik alleen wat nodig is om je te helpen, en ik volg je niet.</p>
+<p class="lead">Hoe Wavemarrow omgaat met je gegevens. Kort samengevat: ik gebruik alleen wat nodig is om je te helpen, en ik meet alleen met je toestemming.</p>
 </div>
 </section>
 <section class="section" aria-label="Privacyverklaring">
@@ -783,13 +784,15 @@ def privacy():
 </ul>
 <p>Ik gebruik je gegevens niet voor nieuwsbrieven of reclame, en ik verkoop ze nooit aan anderen.</p>
 <h2>Grondslag</h2>
-<p>Ik verwerk je gegevens op basis van je toestemming (het vinkje in het formulier) en, als we samenwerken, omdat dat nodig is voor het voorbereiden en uitvoeren van de overeenkomst.</p>
+<p>Ik verwerk je gegevens op basis van je toestemming (het vinkje in het formulier, en voor advertentiecookies je keuze in de cookiemelding) en, als we samenwerken, omdat dat nodig is voor het voorbereiden en uitvoeren van de overeenkomst.</p>
 <h2>Hoe lang ik ze bewaar</h2>
 <p>Aanvragen die niet tot een opdracht leiden, bewaar ik maximaal twee jaar na het laatste contact. Gegevens die nodig zijn voor de administratie, zoals facturen, bewaar ik zeven jaar, omdat de wet dat verplicht.</p>
 <h2>Wie ze nog meer verwerkt</h2>
 <p>Deze website draait bij Cloudflare. Cloudflare host de site, beschermt hem tegen aanvallen, controleert met Turnstile of een formulier door een mens is ingevuld en bewaart de aanvragen in een database. Cloudflare verwerkt deze gegevens alleen in mijn opdracht.</p>
-<h2>Cookies en statistieken</h2>
-<p>Ik gebruik geen tracking- of advertentiecookies en geen bezoekersstatistieken die je volgen. De spamcontrole van Turnstile gebruikt technische gegevens van je browser alleen om te bepalen of je een mens bent.</p>
+<h2 id="cookies">Cookies en advertenties</h2>
+<p>Ik adverteer via Google Ads. Alleen als je in de cookiemelding op <em>Accepteren</em> klikt, laadt deze site de Google-tag. Google plaatst dan cookies waarmee ik kan meten of iemand via een advertentie op de site kwam en daarna een aanvraag verstuurde. Ik zie daarin geen namen of e-mailadressen, alleen aantallen. Ik gebruik geen persoonlijke advertenties (remarketing) en geen bezoekersstatistieken die je volgen.</p>
+<p>Klik je op <em>Weigeren</em>, of maak je geen keuze, dan gaat er niets naar Google. Je keuze bewaar ik in je eigen browser. Je kunt hem altijd wijzigen via <button type="button" class="linklike" data-cookie-settings>Cookie-instellingen</button>, ook onderaan elke pagina. Google verwerkt deze gegevens volgens het <a href="https://policies.google.com/privacy?hl=nl" target="_blank" rel="noopener">privacybeleid van Google</a>; de cookies verlopen na maximaal 90 dagen.</p>
+<p>De spamcontrole van Turnstile gebruikt technische gegevens van je browser alleen om te bepalen of je een mens bent.</p>
 <h2>Je rechten</h2>
 <p>Je mag je gegevens altijd inzien, laten corrigeren of laten verwijderen, en je kunt bezwaar maken tegen het gebruik ervan. Ook kun je je toestemming intrekken. Stuur daarvoor een mail naar <a href="mailto:{EMAIL}">{EMAIL}</a>; ik reageer binnen een maand.</p>
 <p>Ben je niet tevreden over hoe ik met je gegevens omga, dan kun je een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl" target="_blank" rel="noopener">Autoriteit Persoonsgegevens</a>.</p>
@@ -1050,7 +1053,7 @@ def main():
             dst = OUT / p.relative_to(static)
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, dst)
-    for name in ('site.css', 'site.js'):
+    for name in ('site.css', 'site.js', 'consent.js'):
         ASSET_V[name] = hashlib.sha256((static / 'assets' / name).read_bytes()).hexdigest()[:10]
     prepare_images()
     pages = {

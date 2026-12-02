@@ -514,7 +514,7 @@ def pages(b):
 <div class="wrap">
 <span class="eyebrow">Privacy</span>
 <h1 id="page-title">Privacy policy</h1>
-<p class="lead">How Wavemarrow handles your data. In short: I only use what I need to help you, and I do not track you.</p>
+<p class="lead">How Wavemarrow handles your data. In short: I only use what I need to help you, and I only measure with your permission.</p>
 </div>
 </section>
 <section class="section" aria-label="Privacy policy">
@@ -531,18 +531,20 @@ def pages(b):
 </ul>
 <p>I do not use your data for newsletters or advertising, and I never sell it to anyone.</p>
 <h2>Legal basis</h2>
-<p>I process your data based on your consent (the checkbox in the form) and, if we work together, because it is necessary to prepare and perform our agreement, in line with the EU General Data Protection Regulation (GDPR).</p>
+<p>I process your data based on your consent (the checkbox in the form, and for advertising cookies your choice in the cookie notice) and, if we work together, because it is necessary to prepare and perform our agreement, in line with the EU General Data Protection Regulation (GDPR).</p>
 <h2>How long I keep it</h2>
 <p>Enquiries that do not lead to a project are kept for at most two years after our last contact. Data needed for my administration, such as invoices, is kept for seven years, as Dutch law requires.</p>
 <h2>Who else processes it</h2>
 <p>This website runs on Cloudflare. Cloudflare hosts the site, protects it against attacks, checks with Turnstile whether a form was filled in by a human and stores enquiries in a database. Cloudflare processes this data only on my behalf.</p>
-<h2>Cookies and analytics</h2>
-<p>I use no tracking or advertising cookies and no visitor analytics that follow you. Turnstile's spam check uses technical data from your browser only to determine whether you are human.</p>
+<h2 id="cookies">Cookies and advertising</h2>
+<p>I advertise through Google Ads. Only if you click <em>Accept</em> in the cookie notice does this site load the Google tag. Google then sets cookies that let me measure whether someone came to the site through an ad and then sent an enquiry. I see no names or email addresses in this, only numbers. I do not use personalised advertising (remarketing) or visitor analytics that follow you.</p>
+<p>If you click <em>Decline</em>, or make no choice, nothing is sent to Google. Your choice is stored in your own browser. You can change it any time via <button type="button" class="linklike" data-cookie-settings>Cookie settings</button>, also at the bottom of every page. Google processes this data under the <a href="https://policies.google.com/privacy?hl=en" target="_blank" rel="noopener">Google privacy policy</a>; the cookies expire after at most 90 days.</p>
+<p>Turnstile's spam check uses technical data from your browser only to determine whether you are human.</p>
 <h2>Your rights</h2>
 <p>You can always access, correct or delete your data, and object to its use. You can also withdraw your consent. Just email <a href="mailto:{EMAIL}">{EMAIL}</a>; I reply within a month.</p>
 <p>If you are not happy with how I handle your data, you can file a complaint with the Dutch Data Protection Authority, the <a href="https://autoriteitpersoonsgegevens.nl/en" target="_blank" rel="noopener">Autoriteit Persoonsgegevens</a>, or with the supervisory authority in your own country.</p>
 <h2>Changes</h2>
-<p>This policy may change as the site changes. The latest version is always on this page. Last updated: 1 December 2026.</p>
+<p>This policy may change as the site changes. The latest version is always on this page. Last updated: 2 December 2026.</p>
 </div>
 </section>'''
         return page('/privacy/', 'Privacy policy · Wavemarrow',

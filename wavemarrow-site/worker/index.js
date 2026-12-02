@@ -138,10 +138,11 @@ function withHeaders(res, url) {
   const https = url.protocol === 'https:';
   h.set('Content-Security-Policy', [
     "default-src 'self'",
-    "script-src 'self' https://challenges.cloudflare.com",
-    "frame-src https://challenges.cloudflare.com",
-    "connect-src 'self' https://challenges.cloudflare.com",
-    "img-src 'self' data:",
+    // Google-hosts alleen voor de Google Ads-tag, die pas laadt na toestemming (assets/consent.js).
+    "script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com",
+    "frame-src https://challenges.cloudflare.com https://td.doubleclick.net https://bid.g.doubleclick.net https://www.googletagmanager.com",
+    "connect-src 'self' https://challenges.cloudflare.com https://www.google.com https://www.google.nl https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.googletagmanager.com",
+    "img-src 'self' data: https://www.google.com https://www.google.nl https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "form-action 'self'",
