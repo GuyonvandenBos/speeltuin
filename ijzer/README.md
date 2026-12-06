@@ -6,16 +6,29 @@ een pushmelding met een motivatiebericht.
 
 ## Wat de app doet
 
-- **Trainen:** start een lege training of een schema (Push, Pull, Benen of je eigen). Per oefening sets met kg en herhalingen (of seconden bij bijvoorbeeld plank, of extra kg bij pull-ups en dips). Wat je vorige keer deed staat ernaast; tik op het vinkje en lege velden nemen de suggestie over. Opwarmsets, notities, sets dupliceren, oefeningen verplaatsen of vervangen. Een lopende training overleeft herladen en het scherm blijft aan.
+- **Trainen:** start een lege training of een schema uit je programma (of een eigen schema). Per oefening sets met kg en herhalingen (of seconden bij bijvoorbeeld plank, of extra kg bij pull-ups en dips). Wat je vorige keer deed staat ernaast; tik op het vinkje en lege velden nemen de suggestie over. Opwarmsets, notities, sets dupliceren, oefeningen verplaatsen of vervangen. Een lopende training overleeft herladen en het scherm blijft aan.
 - **Rusttimer:** start automatisch na een set, met −15/+15, geluid en trillen.
 - **Records:** zwaarste gewicht, geschatte 1RM (Epley), meeste volume, meeste herhalingen, langste tijd. Een trofee verschijnt zodra je tijdens de training een record zet; na afloop zie je een overzicht.
 - **Historie:** kalender per maand, trainingen per week tegenover je weekdoel, elke training terug te kijken, te bewerken, te herhalen of te verwijderen.
-- **Oefeningen:** 70 standaardoefeningen in het Nederlands per spiergroep, eigen oefeningen toevoegen. Per oefening je records, een grafiek van je verloop (1RM, zwaarste set of volume) en alle sets.
+- **Oefeningen:** 73 standaardoefeningen in het Nederlands per spiergroep, eigen oefeningen toevoegen. Per oefening je records, een grafiek van je verloop (1RM, zwaarste set of volume) en alle sets.
 - **Schijvencalculator:** welke schijven per kant voor een gewicht.
 - **Planning en meldingen:** kies per weekdag of je traint, hoe laat en welk schema. Op die dag krijg je een herinnering (standaard om 08:00, met schema en tijd) en vlak voor de training een motivatiebericht (standaard een uur ervoor). Heb je die dag al getraind, dan komen er geen meldingen meer.
 - **Motivatie:** 200 verschillende berichten die rouleren als een geschud kaartspel: je krijgt pas een bericht opnieuw als ze allemaal een keer langs zijn geweest. Op een trainingsdag staat het bericht van de dag ook bovenaan in de app.
 - **Data:** alles staat op je toestel. Export als JSON of CSV (voor Excel), import van JSON, en optioneel een reservekopie in de cloud die je met je sync-code op een nieuw toestel terugzet.
 - **Offline:** werkt zonder internet (behalve meldingen en reservekopie).
+
+## Programma
+
+De app start met dit programma (in `public/js/store.js`, `PROGRAMMA`), gekoppeld aan de dagen:
+
+| Dag | Schema | Oefeningen |
+| --- | --- | --- |
+| Zondag | Full body A | Leg press 3×10, lat pulldown 3×10, chest press (licht, of incline push-ups) 3×10, seated cable row 3×10, plank 3×30 s |
+| Maandag | Benen | Leg press 3×10, Roemeense deadlift (lichte dumbbells) 3×10, walking lunges 3×10 per been, leg curl 3×12, calf raises 3×15 |
+| Dinsdag | Rug en armen | Seated cable row 3×10, lat pulldown 3×10, face pulls 3×15, dumbbell curl 3×12, triceps pushdown 3×12 |
+| Donderdag | Full body B | Leg press 3×10, chest press (licht) 3×10, dumbbell row 3×10 per arm, shoulder press (zittend, licht) 3×10, dead bug 3×10 |
+
+Goblet squats zijn vervangen door leg press. Op een toestel dat de app al eerder had, wordt het programma eenmalig geladen: de oude voorbeeldschema's (Push, Pull, Benen) verdwijnen als je er nog niet mee getraind hebt, en eigen schema's, dagen en tijden blijven staan.
 
 ## Installeren op je telefoon
 

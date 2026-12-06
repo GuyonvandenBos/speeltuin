@@ -417,3 +417,4 @@ body.resting .toast { bottom: calc(var(--tabs-h) + var(--safe-b) + 90px); }
 @media (min-width: 700px) {
   .statgrid { grid-template-columns: repeat(4, 1fr); }
 }
+.rnote { margin-top: 8px; font-size: 0.92rem; min-height: 40px; }

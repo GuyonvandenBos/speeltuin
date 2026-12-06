@@ -399,7 +399,7 @@ const VIEWS = {
       tab: 'training',
       actions: `<button class="icon-btn" data-a="newRoutine" aria-label="Nieuw schema">${icon('plus')}</button>`,
       html: `<p class="muted small">Een schema is een vaste training met oefeningen, sets en herhalingen. Koppel schema's aan dagen in je planning.</p>
-        ${state.routines.map((r) => `<a class="card link" href="#/schema/${r.id}"><strong>${esc(r.name)}</strong><p class="muted small">${r.items.length} oefeningen · ${esc(r.items.map((i) => exById(i.exId)?.name).filter(Boolean).join(', '))}</p></a>`).join('') || '<p class="muted">Nog geen schema\'s.</p>'}
+        ${state.routines.map((r) => `<a class="card link" href="#/schema/${r.id}"><strong>${esc(r.name)}</strong>${(() => { const d = DAY_ORDER.filter((k) => state.schedule.days[k].on && state.schedule.days[k].routineId === r.id); return d.length ? ` <span class="muted small">· ${d.map((k) => DAGEN[k]).join(', ')}</span>` : ''; })()}<p class="muted small">${r.items.length} oefeningen · ${esc(r.items.map((i) => exById(i.exId)?.name).filter(Boolean).join(', '))}</p></a>`).join('') || '<p class="muted">Nog geen schema\'s.</p>'}
         <button class="btn" data-a="newRoutine">${icon('plus')} Nieuw schema</button>`,
     };
   },
@@ -420,6 +420,7 @@ const VIEWS = {
           <label class="mini">Sets <input inputmode="numeric" data-in="rSets" data-i="${i}" value="${it.sets}"></label>
           <label class="mini">${ex && ex.type === 'tijd' ? 'Seconden' : 'Herhalingen'} <input inputmode="numeric" data-in="rReps" data-i="${i}" value="${esc(it.reps)}"></label>
         </div>
+        <input class="rnote" data-in="rNote" data-i="${i}" value="${esc(it.note || '')}" placeholder="Notitie (bijv. licht, per been)" maxlength="80" aria-label="Notitie">
       </div>`;
     }).join('');
     return {
@@ -954,6 +955,7 @@ const ACTIONS = {
     if (!r) return ACTIONS.startEmpty();
     const items = r.items.filter((i) => exById(i.exId)).map((i) => {
       const it = newItem(i.exId, { sets: i.sets, reps: Number(i.reps) || null });
+      it.note = i.note || '';
       fillItemFromHistory(it, i.sets);
       return it;
     });
@@ -1212,6 +1214,7 @@ const INPUTS = {
   exq: (el) => { exFilter.q = el.value; $('#exList').innerHTML = exerciseList(); },
   rName: (el) => { routineById(route().id).name = el.value || 'Schema'; save(); sync.syncSchedule(); },
   rSets: (el) => { const n = Math.round(num(el.value)); if (n > 0 && n < 21) { routineById(route().id).items[el.dataset.i].sets = n; save(); } },
+  rNote: (el) => { routineById(route().id).items[el.dataset.i].note = el.value.trim(); save(); },
   rReps: (el) => { const n = num(el.value); if (n > 0) { routineById(route().id).items[el.dataset.i].reps = n; save(); } },
 };
 const CHANGES = {

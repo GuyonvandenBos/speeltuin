@@ -18,14 +18,41 @@ const state = async () => { await page.waitForTimeout(350); return page.evaluate
 await page.goto(BASE + '/');
 await page.waitForSelector('.hero');
 assert.match(await page.textContent('.greet'), /Goe/);
+// Nieuw toestel: het eigen programma staat er meteen in, gekoppeld aan zo/ma/di/do.
+let s0 = await page.evaluate(async () => { const { state } = await import('/js/store.js'); return JSON.parse(JSON.stringify(state)); });
+assert.deepEqual(s0.routines.map((r) => r.name), ['Full body A', 'Benen', 'Rug en armen', 'Full body B']);
+assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((d) => s0.schedule.days[d].on), [true, true, true, false, true, false, false]);
+assert.equal(s0.routines[0].items[0].exId, 'leg-press', 'goblet squat vervangen door leg press');
+assert.ok(!JSON.stringify(s0.routines).includes('goblet'), 'nergens meer goblet squats');
+assert.equal(s0.routines[0].items[4].reps, 30, 'plank 30 seconden');
+ok('eigen programma geladen op nieuw toestel');
+
+// Bestaand toestel met de oude voorbeeldschema's: eenmalig omgezet.
+await page.evaluate(async () => {
+  const { wipe } = await import('/js/store.js');
+  wipe(); // voorkomt dat de pagina bij het sluiten de oude data terugschrijft
+  const old = { v: 1, workouts: [], routines: [{ id: 'a', name: 'Push', items: [] }, { id: 'b', name: 'Pull', items: [] }, { id: 'c', name: 'Benen', items: [] }, { id: 'd', name: 'Mijn eigen', items: [] }],
+    schedule: { days: { 3: { on: true, time: '07:00', routineId: 'd' }, 1: { on: false, time: '19:30', routineId: 'a' } }, remindOn: true, remindAt: '08:00', preOn: true, preMin: 60 } };
+  localStorage.setItem('ijzer.v1', JSON.stringify(old));
+});
+await page.goto('about:blank'); await page.goto(BASE + '/');
+await page.waitForSelector('.hero');
+s0 = await page.evaluate(async () => { const { state } = await import('/js/store.js'); return JSON.parse(JSON.stringify(state)); });
+assert.deepEqual(s0.routines.map((r) => r.name), ['Mijn eigen', 'Full body A', 'Benen', 'Rug en armen', 'Full body B']);
+assert.equal(s0.schedule.days[1].time, '19:30', 'eigen tijd blijft');
+assert.equal(s0.schedule.days[3].routineId, 'd', 'eigen dag blijft');
+assert.equal(s0.routines.find((r) => r.id === s0.schedule.days[1].routineId).name, 'Benen');
+ok('bestaand toestel: oude voorbeeldschema\'s vervangen, eigen instellingen blijven');
+await page.evaluate(async () => { const { wipe } = await import('/js/store.js'); wipe(); });
+await page.goto('about:blank'); await page.goto(BASE + '/'); await page.waitForSelector('.hero');
 await shot('01-vandaag');
 ok('Vandaag laadt');
 
 // Planning: vandaag als trainingsdag met schema Push.
 await page.click('.tabs a[data-tab="planning"]');
 const dow = await page.evaluate(() => new Date().getDay());
-await page.check(`[data-in="dayOn"][data-d="${dow}"]`, { force: true });
-await page.selectOption(`[data-in="dayRoutine"][data-d="${dow}"]`, { label: 'Push' });
+if (!(await page.isChecked(`[data-in="dayOn"][data-d="${dow}"]`))) await page.check(`[data-in="dayOn"][data-d="${dow}"]`, { force: true });
+await page.selectOption(`[data-in="dayRoutine"][data-d="${dow}"]`, { label: 'Full body A' });
 await page.fill(`[data-in="dayTime"][data-d="${dow}"]`, '23:30');
 await page.dispatchEvent(`[data-in="dayTime"][data-d="${dow}"]`, 'change');
 let s = await state();
@@ -50,7 +77,8 @@ ok('motivatiebericht van de dag + shuffle');
 await page.click('.hero [data-a="startRoutine"]');
 await page.waitForSelector('.exblock');
 assert.equal(await page.locator('.exblock').count(), 5);
-assert.equal(await page.locator('.exblock').first().locator('.setrow').count(), 4);
+assert.equal(await page.locator('.exblock').first().locator('.setrow').count(), 3);
+assert.match(await page.locator('.exblock').nth(2).textContent(), /Licht, of incline push-ups/, 'notitie uit schema');
 // Eerste set: 60 kg x 8
 const first = page.locator('.exblock').first();
 await first.locator('[data-f="w"]').first().fill('60');
@@ -118,8 +146,8 @@ await page.evaluate(async () => {
 await page.goto(BASE + '/#/training');
 await page.click('[data-a="startEmpty"]');
 await page.click('[data-a="addItem"]');
-await page.fill('#pickQ', 'bankdrukken (barbell)');
-await page.click('[data-pick="bankdrukken-barbell"]');
+await page.fill('#pickQ', 'leg press');
+await page.click('[data-pick="leg-press"]');
 await page.click('#pickDone');
 await page.waitForTimeout(300);
 const b = page.locator('.exblock').first();
@@ -149,7 +177,7 @@ assert.equal(await page.textContent('#title'), 'Bankdag');
 ok('historie, detail en bewerken');
 
 // Oefeningdetail met grafiek en tooltip.
-await page.goto(BASE + '/#/oefening/bankdrukken-barbell');
+await page.goto(BASE + '/#/oefening/leg-press');
 await page.waitForSelector('.chart svg path.line');
 const box = await page.locator('.chart svg').boundingBox();
 await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2);
@@ -188,7 +216,7 @@ const json = JSON.parse(await (await import('node:fs')).promises.readFile(await 
 assert.equal(json.workouts.length, 2);
 assert.equal(json.sync.device, undefined, 'apparaatsleutel niet in export');
 const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('[data-a="exportCsv"]')]);
-assert.match(await (await import('node:fs')).promises.readFile(await dl2.path(), 'utf8'), /Bankdrukken \(barbell\);Borst;1;nee;65;8/);
+assert.match(await (await import('node:fs')).promises.readFile(await dl2.path(), 'utf8'), /Leg press;Benen;1;nee;65;8/);
 await shot('08-instellingen');
 ok('export JSON en CSV');
 
