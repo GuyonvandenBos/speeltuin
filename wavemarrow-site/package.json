@@ -1,0 +1,11 @@
+{
+  "name": "wavemarrow-site",
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py",
+    "dev": "wrangler dev --port 8787"
+  },
+  "devDependencies": {
+    "wrangler": "4.150.0"
+  }
+}
