@@ -331,8 +331,8 @@ def home():
 <div class="btn-row"><a class="btn btn-ink" href="/contact/">Plan een gratis kennismaking {icon('arrow')}</a><a class="btn btn-line" href="/werk/">Bekijk mijn werk</a></div>
 <ul class="hero-points"><li>{icon('check')}Eerst een gratis voorbeeld</li><li>{icon('check')}Vaste prijs vooraf</li><li>{icon('check')}Eén vast aanspreekpunt</li></ul>
 </div>
-<div class="stage" role="img" aria-label="Twee projecten van Wavemarrow: de website voor Kapsalon Vertigo op een laptop en EZsnacks op een telefoon">
-{browser('vertigo', '', 'kapsalon-vertigo', lazy=False)}
+<div class="stage" role="img" aria-label="Twee projecten van Wavemarrow: de website voor We Wok op een laptop en EZsnacks op een telefoon">
+{browser('wewok', '', 'ezsnacks.nl/sites/wewok', lazy=False)}
 {phone('ezsnacks-m', '', lazy=False)}
 <span class="stage-tag">Ontworpen en gebouwd door Guyon</span>
 </div>
@@ -357,10 +357,10 @@ def home():
 <p class="lead">Een greep uit mijn werk: websites voor lokale ondernemers, web-apps en eigen producten. <a class="link-arrow" href="/werk/">Alle projecten {icon('arrow')}</a></p>
 </div>
 <div class="work-grid">
-<a class="work-card wide reveal" href="/werk/#vertigo">
-<div class="frame">{img('vertigo', 'Website-ontwerp voor Kapsalon Vertigo', sizes='(max-width: 920px) 100vw, 1200px')}<span class="badge">Website</span></div>
-<div class="work-meta"><h3>Kapsalon Vertigo</h3><span>Herontwerp van de website · ontwerpvoorstel</span></div>
-<p>Een warme, persoonlijke site voor een kapsalon, met de volledige prijslijst, online boeken en een vaste belknop op de telefoon.</p>
+<a class="work-card wide reveal" href="/werk/#wewok">
+<div class="frame">{img('wewok', 'Website-ontwerp voor We Wok in Stellendam', sizes='(max-width: 920px) 100vw, 1200px')}<span class="badge">Website</span></div>
+<div class="work-meta"><h3>We Wok</h3><span>Website voor een afhaalchinees · ontwerpvoorstel</span></div>
+<p>Een site voor een Chinees afhaalcentrum met snackbar: je ziet meteen of ze nu open zijn, bekijkt de hele menukaart en belt in één tik.</p>
 </a>
 <a class="work-card reveal" href="/werk/#ezsnacks">
 <div class="frame">{img('ezsnacks', 'EZsnacks: welke snackbars nu open zijn', sizes='(max-width: 920px) 100vw, 600px')}<span class="badge">Web-app</span></div>
@@ -474,12 +474,12 @@ def werk():
                 'Deze website. Ontworpen in een eigen stijl met limegroen en een golfmotief, en gebouwd zonder zware frameworks, zodat hij snel laadt. Achter de schermen draait een Cloudflare Worker: het contactformulier is beschermd tegen spam en zet aanvragen direct in Wavemarrow HQ, en klanten geven online akkoord op hun offerte via een persoonlijke link.',
                 [('Rol', 'Idee, ontwerp en bouw'), ('Status', 'Live'), ('Techniek', 'Cloudflare Workers, D1, Turnstile')],
                 [], 'De offerte op de telefoon is een voorbeeld.'),
-        project('vertigo', False,
-                browser('vertigo', 'Homepage van het ontwerp voor Kapsalon Vertigo', 'kapsalon-vertigo') + phone('vertigo-m', 'Het ontwerp voor Kapsalon Vertigo op de telefoon'),
-                'Website', 'Kapsalon Vertigo',
-                'Een nieuwe website voor een kapsalon in Vlissingen. Warm en persoonlijk, en gebouwd om afspraken te laten maken: de volledige prijslijst per behandeling, online boeken bij elke prijs en een vaste balk met bellen, appen en afspraak maken op de telefoon.',
+        project('wewok', False,
+                browser('wewok', 'Homepage van het ontwerp voor We Wok', 'ezsnacks.nl/sites/wewok') + phone('wewok-m', 'Het ontwerp voor We Wok op de telefoon'),
+                'Website', 'We Wok',
+                'Een website voor We Wok, een Chinees afhaalcentrum met snackbar in Stellendam. Gebouwd om te laten bellen: bovenaan staat live of de zaak nu open is, de hele menukaart staat erop met dezelfde nummers als aan de toonbank, en op de telefoon blijft een balk met bellen en route in beeld. Zonder cookies of tracking, en de eigenaar ziet per week hoeveel mensen de site bekeken, belden of een route planden.',
                 [('Rol', 'Ontwerp en bouw'), ('Status', 'Ontwerpvoorstel'), ('Techniek', 'HTML, CSS, JavaScript, Cloudflare')],
-                [('Bekijk het ontwerp', 'https://kapsalon-vertigo.guyonvdbos.workers.dev/')]),
+                [('Bekijk het ontwerp', 'https://ezsnacks.nl/sites/wewok/')]),
         project('ezsnacks', True,
                 browser('ezsnacks', 'EZsnacks op de computer', 'ezsnacks.nl') + phone('ezsnacks-m', 'EZsnacks op de telefoon'),
                 'Web-app', 'EZsnacks',
@@ -520,7 +520,7 @@ def werk():
 </section>
 {cta('Zal ik ook iets voor jou maken?')}'''
     return page('/werk/', 'Eerder werk · Wavemarrow',
-                'Websites, web-apps en VR-projecten ontworpen en gebouwd door Guyon van den Bos: wavemarrow.nl, Kapsalon Vertigo, EZsnacks, Wavemarrow HQ, Lightstrings en instrumenten in VR.',
+                'Websites, web-apps en VR-projecten ontworpen en gebouwd door Guyon van den Bos: wavemarrow.nl, We Wok, EZsnacks, Wavemarrow HQ, Lightstrings en instrumenten in VR.',
                 body)
 
 
@@ -885,9 +885,9 @@ def lokaal():
         [('chat', 'Persoonlijk contact', 'Je spreekt mij, geen accountmanager of callcenter. Liever face-to-face? Dan spreken we af bij jou in de zaak of ergens op Walcheren.'),
          ('pin', 'Lokaal vindbaar', 'Klanten zoeken op "kapper Vlissingen" of "schilder Middelburg". Ik richt je site en je Google Bedrijfsprofiel daarop in, zodat je in die zoekresultaten opduikt.'),
          ('bolt', 'Snel online', 'Met een vast pakket staat je site meestal binnen een week live. Eerst zie je een gratis voorbeeld, zodat je weet waar je aan begint.')],
-        (browser('vertigo', 'Het ontwerp voor Kapsalon Vertigo in Vlissingen', 'kapsalon-vertigo') + phone('ezsnacks-m', 'EZsnacks op de telefoon'),
-         'Gemaakt in de buurt', 'Voor Vlissingen en Middelburg',
-         'Voor Kapsalon Vertigo in de Scheldestraat ontwierp ik een site waar je bij elke prijs direct een afspraak boekt. En met EZsnacks zie je in één oogopslag welke snackbars in Vlissingen en Middelburg nu open zijn.',
+        (browser('wewok', 'Het ontwerp voor We Wok in Stellendam', 'ezsnacks.nl/sites/wewok') + phone('ezsnacks-m', 'EZsnacks op de telefoon'),
+         'Gemaakt in de buurt', 'Voor ondernemers in de regio',
+         'Voor We Wok in Stellendam ontwierp ik een site waar je meteen ziet of de zaak open is en in één tik belt. En met EZsnacks zie je in één oogopslag welke snackbars in Vlissingen en Middelburg nu open zijn.',
          ('Bekijk al mijn werk', '/werk/')),
         'Een vaste prijs, vooraf duidelijk',
         'Een website laten maken hoeft niet duur te zijn. Je kiest een vaste template of een eigen ontwerp, en je weet vooraf precies wat het kost.',
@@ -911,10 +911,10 @@ def kappers():
         [('calendar', 'Direct boeken', 'Bij elke behandeling een knop naar je boekingssysteem. Klanten boeken \'s avonds op de bank, jij hoeft niet op te nemen.'),
          ('list', 'Je prijslijst, overzichtelijk', 'Alle behandelingen met prijzen, netjes per categorie. Geen vragen meer over wat een kleuring kost.'),
          ('phone', 'Gemaakt voor de telefoon', 'Een vaste balk onderin met bellen, WhatsApp en afspraak maken, want de meeste klanten bekijken je site op hun telefoon.')],
-        (browser('vertigo', 'Het ontwerp voor Kapsalon Vertigo', 'kapsalon-vertigo') + phone('vertigo-m', 'Het ontwerp voor Kapsalon Vertigo op de telefoon'),
-         'Voorbeeld', 'Kapsalon Vertigo',
-         'Een ontwerp voor een kapsalon in Vlissingen: warm en persoonlijk, met de volledige prijslijst per behandeling, online boeken bij elke prijs en een vaste belbalk op de telefoon.',
-         ('Bekijk het project', '/werk/#vertigo')),
+        (browser('wewok', 'Het ontwerp voor We Wok', 'ezsnacks.nl/sites/wewok') + phone('wewok-m', 'Het ontwerp voor We Wok op de telefoon'),
+         'Voorbeeld', 'We Wok',
+         'Geen salon, wel hetzelfde idee: een ontwerp voor een afhaalchinees in Stellendam met de volledige prijslijst, live zien of de zaak open is en een vaste belbalk op de telefoon. Voor jouw salon komt daar online boeken bij elke behandeling bij.',
+         ('Bekijk het project', '/werk/#wewok')),
         'Voor elke salon een passend pakket',
         'Voor een kleine salon of thuisstudio is Start vaak genoeg. Wil je je behandelingen per pagina uitleggen en je boekingssysteem gekoppeld hebben, dan past Groei.',
         [('Ik sta al op Fresha of Treatwell. Heb ik dan nog een website nodig?', 'Een boekingsplatform is handig, maar daar sta je tussen andere salons. Met een eigen site vinden klanten jou onder je eigen naam, zie je er professioneler uit en houd je de regie. Je boekingsknop blijft gewoon werken.'),

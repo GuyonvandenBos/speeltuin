@@ -80,8 +80,8 @@ def pages(b):
 <div class="btn-row"><a class="btn btn-ink" href="/contact/">Book a free intro call {icon('arrow')}</a><a class="btn btn-line" href="/work/">See my work</a></div>
 <ul class="hero-points"><li>{icon('check')}A free first design</li><li>{icon('check')}Fixed price up front</li><li>{icon('check')}One point of contact</li></ul>
 </div>
-<div class="stage" role="img" aria-label="Two Wavemarrow projects: the website for Kapsalon Vertigo on a laptop and EZsnacks on a phone">
-{browser('vertigo', '', 'kapsalon-vertigo', lazy=False)}
+<div class="stage" role="img" aria-label="Two Wavemarrow projects: the website for We Wok on a laptop and EZsnacks on a phone">
+{browser('wewok', '', 'ezsnacks.nl/sites/wewok', lazy=False)}
 {phone('ezsnacks-m', '', lazy=False)}
 <span class="stage-tag">Designed and built by Guyon</span>
 </div>
@@ -106,10 +106,10 @@ def pages(b):
 <p class="lead">A selection: websites for local businesses, web apps and products of my own. <a class="link-arrow" href="/work/">All projects {icon('arrow')}</a></p>
 </div>
 <div class="work-grid">
-<a class="work-card wide reveal" href="/work/#vertigo">
-<div class="frame">{img('vertigo', 'Website design for Kapsalon Vertigo', sizes='(max-width: 920px) 100vw, 1200px')}<span class="badge">Website</span></div>
-<div class="work-meta"><h3>Kapsalon Vertigo</h3><span>Website redesign · design proposal</span></div>
-<p>A warm, personal site for a hair salon, with the full price list, online booking and a call button that stays in view on phones.</p>
+<a class="work-card wide reveal" href="/work/#wewok">
+<div class="frame">{img('wewok', 'Website design for We Wok in Stellendam', sizes='(max-width: 920px) 100vw, 1200px')}<span class="badge">Website</span></div>
+<div class="work-meta"><h3>We Wok</h3><span>Website for a Chinese takeaway · design proposal</span></div>
+<p>A site for a Chinese takeaway and snack bar: see straight away whether they're open, browse the full menu and call in one tap.</p>
 </a>
 <a class="work-card reveal" href="/work/#ezsnacks">
 <div class="frame">{img('ezsnacks', 'EZsnacks: which snack bars are open right now', sizes='(max-width: 920px) 100vw, 600px')}<span class="badge">Web app</span></div>
@@ -223,12 +223,12 @@ def pages(b):
                     'This website, in Dutch and English. Designed in its own style with lime green and a wave motif, and built without heavy frameworks so it loads fast. Behind the scenes a Cloudflare Worker protects the contact form against spam, sends enquiries straight into Wavemarrow HQ, and lets clients accept their quote online through a personal link.',
                     [('Role', 'Idea, design and build'), ('Status', 'Live'), ('Tech', 'Cloudflare Workers, D1, Turnstile')],
                     [], 'The quote on the phone is an example (in Dutch).'),
-            project('vertigo', False,
-                    browser('vertigo', 'Homepage of the design for Kapsalon Vertigo', 'kapsalon-vertigo') + phone('vertigo-m', 'The design for Kapsalon Vertigo on a phone'),
-                    'Website', 'Kapsalon Vertigo',
-                    'A new website for a hair salon in Vlissingen. Warm and personal, and built to get appointments booked: the full price list per treatment, online booking next to every price, and a bar with call, WhatsApp and booking buttons that stays in view on phones.',
+            project('wewok', False,
+                    browser('wewok', 'Homepage of the design for We Wok', 'ezsnacks.nl/sites/wewok') + phone('wewok-m', 'The design for We Wok on a phone'),
+                    'Website', 'We Wok',
+                    'A website for We Wok, a Chinese takeaway and snack bar in Stellendam, the Netherlands. Built to get people calling: the top of the page shows live whether it is open right now, the full menu uses the same numbers as at the counter, and on phones a bar with call and directions buttons stays in view. No cookies or tracking, and the owner sees each week how many people viewed the site, called or asked for directions.',
                     [('Role', 'Design and build'), ('Status', 'Design proposal'), ('Tech', 'HTML, CSS, JavaScript, Cloudflare')],
-                    [('View the design', 'https://kapsalon-vertigo.guyonvdbos.workers.dev/')]),
+                    [('View the design (in Dutch)', 'https://ezsnacks.nl/sites/wewok/')]),
             project('ezsnacks', True,
                     browser('ezsnacks', 'EZsnacks on a computer', 'ezsnacks.nl') + phone('ezsnacks-m', 'EZsnacks on a phone'),
                     'Web app', 'EZsnacks',
@@ -269,7 +269,7 @@ def pages(b):
 </section>
 {cta('Shall I make something for you too?')}'''
         return page('/work/', 'Work · Wavemarrow',
-                    'Websites, web apps and VR projects designed and built by Guyon van den Bos: Wavemarrow, Kapsalon Vertigo, EZsnacks, Wavemarrow HQ, Lightstrings and instruments in VR.',
+                    'Websites, web apps and VR projects designed and built by Guyon van den Bos: Wavemarrow, We Wok, EZsnacks, Wavemarrow HQ, Lightstrings and instruments in VR.',
                     body)
 
     # ------------------------------------------------------------ pricing
