@@ -10,7 +10,7 @@ een pushmelding met een motivatiebericht.
 - **Rusttimer:** start automatisch na een set, met −15/+15, geluid en trillen.
 - **Records:** zwaarste gewicht, geschatte 1RM (Epley), meeste volume, meeste herhalingen, langste tijd. Een trofee verschijnt zodra je tijdens de training een record zet; na afloop zie je een overzicht.
 - **Historie:** kalender per maand, trainingen per week tegenover je weekdoel, elke training terug te kijken, te bewerken, te herhalen of te verwijderen.
-- **Oefeningen:** 73 standaardoefeningen in het Nederlands per spiergroep, eigen oefeningen toevoegen. Per oefening je records, een grafiek van je verloop (1RM, zwaarste set of volume) en alle sets.
+- **Oefeningen:** 72 standaardoefeningen in het Nederlands per spiergroep, eigen oefeningen toevoegen. Per oefening je records, een grafiek van je verloop (1RM, zwaarste set of volume) en alle sets.
 - **Schijvencalculator:** welke schijven per kant voor een gewicht.
 - **Planning en meldingen:** kies per weekdag of je traint, hoe laat en welk schema. Op die dag krijg je een herinnering (standaard om 08:00, met schema en tijd) en vlak voor de training een motivatiebericht (standaard een uur ervoor). Heb je die dag al getraind, dan komen er geen meldingen meer.
 - **Motivatie:** 200 verschillende berichten die rouleren als een geschud kaartspel: je krijgt pas een bericht opnieuw als ze allemaal een keer langs zijn geweest. Op een trainingsdag staat het bericht van de dag ook bovenaan in de app.
