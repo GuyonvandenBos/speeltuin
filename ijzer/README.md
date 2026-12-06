@@ -20,7 +20,7 @@ een pushmelding met een motivatiebericht.
 
 ## Programma
 
-De app start met dit programma (in `public/js/store.js`, `PROGRAMMA`), gekoppeld aan de dagen:
+De app start met dit programma (in `public/js/store.js`, `PROGRAMMA`), gekoppeld aan de dagen, telkens om 19:00:
 
 | Dag | Schema | Oefeningen |
 | --- | --- | --- |

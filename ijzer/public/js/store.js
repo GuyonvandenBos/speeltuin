@@ -120,6 +120,7 @@ export const PROGRAMMA = [
 ];
 
 const OUDE_STANDAARD = ['Push', 'Pull', 'Benen'];
+export const TRAININGSTIJD = '19:00';
 
 function programRoutines() {
   return PROGRAMMA.map((p) => ({
@@ -145,7 +146,7 @@ export function loadProgram(s) {
 
 export function defaultState() {
   const days = {};
-  for (let d = 0; d < 7; d++) days[d] = { on: false, time: '18:00', routineId: null };
+  for (let d = 0; d < 7; d++) days[d] = { on: false, time: TRAININGSTIJD, routineId: null };
   const st = {
     v: 1,
     exercises: STANDAARD.map(([name, group, type]) => ({ id: slug(name), name, group, type, custom: false })),
@@ -158,7 +159,7 @@ export function defaultState() {
     motd: null,
     sync: { secret: null, device: null, pushOn: false, autoBackup: false, lastBackup: null },
     created: Date.now(),
-    program: 1,
+    program: 2,
   };
   loadProgram(st);
   return st;
@@ -187,6 +188,11 @@ export function migrate(data) {
     for (const d of Object.values(s.schedule.days)) if (d.routineId && !s.routines.some((r) => r.id === d.routineId)) d.routineId = null;
     loadProgram(s);
     s.program = 1;
+  }
+  if (s.program < 2) {
+    // Trainingstijd van het programma naar 19:00 (een tijd die je zelf al anders had gezet, blijft staan).
+    for (const p of PROGRAMMA) if (s.schedule.days[p.dag].time === '18:00') s.schedule.days[p.dag].time = TRAININGSTIJD;
+    s.program = 2;
   }
   return s;
 }
