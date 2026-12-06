@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ijzer",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "account_id": "f44ba17e96046fe47c68be4d7ac76f20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "kv_namespaces": [
+    { "binding": "KV", "id": "f9e6e416cef643ffbc62152f31e724e4" }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BD_65n1H_RcyNrdihPwOZDZbd15OOqXvgH-gAQOypJrCXCsF32uFBhHAJze_TSJfavI4jCBRhf8UQ5M93JuH-y8",
+    "VAPID_SUBJECT": "https://ijzer.guyonvdbos.workers.dev"
+  },
+  "observability": { "enabled": true }
+}

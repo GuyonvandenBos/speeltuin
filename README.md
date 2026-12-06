@@ -10,3 +10,4 @@ A place for small experiments and side projects. Each project lives in its own f
 | [vr-instrumenten/gitaar](vr-instrumenten/gitaar/) | Step 2: a guitar in VR. Fretting hand picks chords on the neck, the other hand strums. ([play](https://guyonvandenbos.github.io/speeltuin/vr-instrumenten/gitaar/)) |
 | [vr-instrumenten/piano](vr-instrumenten/piano/) | Step 3: a three-octave piano in VR, played with all ten fingers. ([play](https://guyonvandenbos.github.io/speeltuin/vr-instrumenten/piano/)) |
 | [wavemarrow-hq](wavemarrow-hq/) | Wavemarrow HQ: het hoofdkwartier van Wavemarrow, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt. ([open](https://guyonvandenbos.github.io/speeltuin/wavemarrow-hq/)) |
+| [ijzer](ijzer/) | IJzer: workout-tracker (PWA) voor oefeningen, gewichten en herhalingen, met pushmeldingen en wisselende motivatieberichten op je trainingsdagen. ([open](https://ijzer.guyonvdbos.workers.dev)) |
