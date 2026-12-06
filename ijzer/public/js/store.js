@@ -120,7 +120,7 @@ export const PROGRAMMA = [
 ];
 
 const OUDE_STANDAARD = ['Push', 'Pull', 'Benen'];
-export const TRAININGSTIJD = '19:00';
+export const TRAININGSTIJD = '22:00';
 
 function programRoutines() {
   return PROGRAMMA.map((p) => ({
@@ -159,7 +159,7 @@ export function defaultState() {
     motd: null,
     sync: { secret: null, device: null, pushOn: false, autoBackup: false, lastBackup: null },
     created: Date.now(),
-    program: 2,
+    program: 3,
   };
   loadProgram(st);
   return st;
@@ -190,9 +190,14 @@ export function migrate(data) {
     s.program = 1;
   }
   if (s.program < 2) {
-    // Trainingstijd van het programma naar 19:00 (een tijd die je zelf al anders had gezet, blijft staan).
-    for (const p of PROGRAMMA) if (s.schedule.days[p.dag].time === '18:00') s.schedule.days[p.dag].time = TRAININGSTIJD;
+    // Was: 18:00 naar 19:00 (een tijd die je zelf al anders had gezet, blijft staan).
+    for (const p of PROGRAMMA) if (s.schedule.days[p.dag].time === '18:00') s.schedule.days[p.dag].time = '19:00';
     s.program = 2;
+  }
+  if (s.program < 3) {
+    // Trainingstijd naar 22:00. Alleen de eerdere standaardtijden worden aangepast.
+    for (const p of PROGRAMMA) if (['18:00', '19:00'].includes(s.schedule.days[p.dag].time)) s.schedule.days[p.dag].time = TRAININGSTIJD;
+    s.program = 3;
   }
   return s;
 }

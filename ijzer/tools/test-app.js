@@ -25,7 +25,7 @@ assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((d) => s0.schedule.days[d].on), [true
 assert.equal(s0.routines[0].items[0].exId, 'leg-press', 'goblet squat vervangen door leg press');
 assert.ok(!JSON.stringify(s0.routines).includes('goblet'), 'nergens meer goblet squats');
 assert.equal(s0.routines[0].items[4].reps, 30, 'plank 30 seconden');
-assert.deepEqual([0, 1, 2, 4].map((d) => s0.schedule.days[d].time), ['19:00', '19:00', '19:00', '19:00'], 'trainingen om 19:00');
+assert.deepEqual([0, 1, 2, 4].map((d) => s0.schedule.days[d].time), ['22:00', '22:00', '22:00', '22:00'], 'trainingen om 22:00');
 ok('eigen programma geladen op nieuw toestel');
 
 // Bestaand toestel met de oude voorbeeldschema's: eenmalig omgezet.
@@ -48,14 +48,14 @@ ok('bestaand toestel: oude voorbeeldschema\'s vervangen, eigen instellingen blij
 await page.evaluate(async () => {
   const { wipe, state } = await import('/js/store.js');
   const v1 = JSON.parse(JSON.stringify(state));
-  v1.program = 1; v1.schedule.days[0].time = '18:00'; v1.schedule.days[2].time = '18:00'; v1.schedule.days[4].time = '20:15';
+  v1.program = 1; v1.schedule.days[0].time = '18:00'; v1.schedule.days[1].time = '19:00'; v1.schedule.days[2].time = '18:00'; v1.schedule.days[4].time = '20:15';
   wipe(); localStorage.setItem('ijzer.v1', JSON.stringify(v1));
 });
 await page.goto('about:blank'); await page.goto(BASE + '/'); await page.waitForSelector('.hero');
 s0 = await page.evaluate(async () => { const { state } = await import('/js/store.js'); return JSON.parse(JSON.stringify(state)); });
-assert.deepEqual([0, 2, 4].map((d) => s0.schedule.days[d].time), ['19:00', '19:00', '20:15']);
-assert.equal(s0.program, 2);
-ok('bestaand programma: 18:00 wordt 19:00, eigen tijden blijven');
+assert.deepEqual([0, 1, 2, 4].map((d) => s0.schedule.days[d].time), ['22:00', '22:00', '22:00', '20:15']);
+assert.equal(s0.program, 3);
+ok('bestaand programma: 18:00 en 19:00 worden 22:00, eigen tijden blijven');
 await page.evaluate(async () => { const { wipe } = await import('/js/store.js'); wipe(); });
 await page.goto('about:blank'); await page.goto(BASE + '/'); await page.waitForSelector('.hero');
 await shot('01-vandaag');
