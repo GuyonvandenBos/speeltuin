@@ -1,0 +1,15 @@
+{
+  "name": "ijzer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.js",
+    "dev": "node tools/build.js && wrangler dev --port 8788",
+    "deploy": "node tools/build.js && wrangler deploy",
+    "test": "node tools/test-push.js && node tools/test-schedule.js"
+  },
+  "devDependencies": {
+    "http_ece": "1.2.0",
+    "wrangler": "4.171.0"
+  }
+}
