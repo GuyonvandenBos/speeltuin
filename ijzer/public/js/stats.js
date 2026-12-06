@@ -179,6 +179,24 @@ export function lastItem(exId, excludeWorkoutId) {
   return null;
 }
 
+// Laatst gebruikt: zwaarste werkset van de laatste training met deze oefening.
+export function lastUsed(exId) {
+  const li = lastItem(exId);
+  if (!li) return null;
+  let best = null;
+  for (const s of li.item.sets.filter(isWorkSet)) if (!best || (s.w || 0) > (best.w || 0) || ((s.w || 0) === (best.w || 0) && (s.r || 0) > (best.r || 0))) best = s;
+  return best ? { ...best, date: li.workout.start } : null;
+}
+
+// "3×10 · 60 kg" voor een schema-onderdeel: het laatst gebruikte gewicht, anders het gewicht in het schema.
+export function planLabel(item, type) {
+  const used = lastUsed(item.exId);
+  const reps = type === 'tijd' ? `${item.sets}×${item.reps} s` : `${item.sets}×${item.reps}`;
+  const w = used && used.w ? used.w : item.w;
+  if (type === 'tijd' || !w) return reps;
+  return `${reps} · ${type === 'bw' ? '+' : ''}${fmtKg(w)} kg`;
+}
+
 export function setLabel(s, type) {
   if (type === 'tijd') return fmtSec(s.t || 0) + (s.w ? ` @ ${fmtKg(s.w)} kg` : '');
   if (type === 'bw') return `${s.r || 0}×${s.w ? ` +${fmtKg(s.w)} kg` : ''}`;

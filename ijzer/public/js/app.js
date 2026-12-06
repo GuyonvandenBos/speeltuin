@@ -2,7 +2,7 @@ import { state, save, uid, exById, routineById, addExercise, replaceState, wipe,
 import {
   DAGEN, DAGEN_KORT, MAANDEN, pad, dateKey, fmtDate, fmtShort, fmtTime, fmtDuration, fmtSec, fmtKg, fmtVolume,
   e1rm, isWorkSet, workoutVolume, workSetCount, itemSummary, exerciseHistory, records, findPRs, weekStart,
-  plannedPerWeek, weekCounts, weekStreak, trainedOn, nextTraining, lastItem, setLabel, plates,
+  plannedPerWeek, weekCounts, weekStreak, trainedOn, nextTraining, lastItem, lastUsed, planLabel, setLabel, plates,
 } from './stats.js';
 import { MOTIVATIE, volgende } from './messages.js';
 import { lineChart, barChart, bindCharts } from './charts.js';
@@ -183,6 +183,7 @@ const VIEWS = {
         <div class="eyebrow">${icon('fire')} Vandaag is trainingsdag</div>
         <h2>${esc(routine ? routine.name : 'Training')} <span class="muted">om ${esc(day.time)}</span></h2>
         <blockquote class="motd" id="motd">${esc(motd())}</blockquote>
+        ${routine && routine.items.length ? `<ul class="plan">${routine.items.map((ri) => { const ex = exById(ri.exId); return ex ? `<li><span>${esc(ex.name)}</span><b>${esc(planLabel(ri, ex.type))}</b></li>` : ''; }).join('')}</ul>` : ''}
         <div class="row gap">
           ${state.active ? '' : `<button class="btn primary grow" data-a="startRoutine" data-id="${routine ? routine.id : ''}">${icon('dumbbell')} Start ${esc(routine ? routine.name : 'training')}</button>`}
           <button class="btn ghost icon-btn" data-a="newMotd" aria-label="Ander motivatiebericht">${icon('shuffle')}</button>
@@ -399,7 +400,7 @@ const VIEWS = {
       tab: 'training',
       actions: `<button class="icon-btn" data-a="newRoutine" aria-label="Nieuw schema">${icon('plus')}</button>`,
       html: `<p class="muted small">Een schema is een vaste training met oefeningen, sets en herhalingen. Koppel schema's aan dagen in je planning.</p>
-        ${state.routines.map((r) => `<a class="card link" href="#/schema/${r.id}"><strong>${esc(r.name)}</strong>${(() => { const d = DAY_ORDER.filter((k) => state.schedule.days[k].on && state.schedule.days[k].routineId === r.id); return d.length ? ` <span class="muted small">· ${d.map((k) => DAGEN[k]).join(', ')}</span>` : ''; })()}<p class="muted small">${r.items.length} oefeningen · ${esc(r.items.map((i) => exById(i.exId)?.name).filter(Boolean).join(', '))}</p></a>`).join('') || '<p class="muted">Nog geen schema\'s.</p>'}
+        ${state.routines.map((r) => `<a class="card link" href="#/schema/${r.id}"><strong>${esc(r.name)}</strong>${(() => { const d = DAY_ORDER.filter((k) => state.schedule.days[k].on && state.schedule.days[k].routineId === r.id); return d.length ? ` <span class="muted small">· ${d.map((k) => DAGEN[k]).join(', ')}</span>` : ''; })()}<ul class="plan">${r.items.map((i) => { const ex = exById(i.exId); return ex ? `<li><span>${esc(ex.name)}</span><b>${esc(planLabel(i, ex.type))}</b></li>` : ''; }).join('')}</ul></a>`).join('') || '<p class="muted">Nog geen schema\'s.</p>'}
         <button class="btn" data-a="newRoutine">${icon('plus')} Nieuw schema</button>`,
     };
   },
@@ -419,7 +420,9 @@ const VIEWS = {
         <div class="row gap center-y">
           <label class="mini">Sets <input inputmode="numeric" data-in="rSets" data-i="${i}" value="${it.sets}"></label>
           <label class="mini">${ex && ex.type === 'tijd' ? 'Seconden' : 'Herhalingen'} <input inputmode="numeric" data-in="rReps" data-i="${i}" value="${esc(it.reps)}"></label>
+          ${ex && ex.type !== 'tijd' ? `<label class="mini">${ex.type === 'bw' ? '+kg' : 'Kg'} <input inputmode="decimal" data-in="rW" data-i="${i}" value="${it.w ?? ''}" placeholder="–"></label>` : ''}
         </div>
+        ${(() => { const u = ex ? lastUsed(it.exId) : null; return u && ex.type !== 'tijd' ? `<p class="muted tiny">Laatst: ${esc(setLabel(u, ex.type))} op ${fmtShort(u.date)}</p>` : ''; })()}
         <input class="rnote" data-in="rNote" data-i="${i}" value="${esc(it.note || '')}" placeholder="Notitie (bijv. licht, per been)" maxlength="80" aria-label="Notitie">
       </div>`;
     }).join('');
@@ -621,7 +624,7 @@ function suggestion(w, it, j, prevSets) {
   }
   const p = prevSets[j] || prevSets[prevSets.length - 1];
   if (p) return { w: p.w, r: p.r, t: p.t };
-  if (it.target) return { w: null, r: it.target.reps, t: it.target.reps };
+  if (it.target) return { w: it.target.w ?? null, r: it.target.reps, t: it.target.reps };
   return { w: null, r: null, t: null };
 }
 
@@ -721,8 +724,8 @@ function exerciseList() {
   const usage = {};
   for (const w of state.workouts) for (const it of w.items) usage[it.exId] = (usage[it.exId] || 0) + 1;
   return `<div class="card flush">${list.map((e) => {
-    const rec = usage[e.id] ? records(e.id) : null;
-    const best = rec ? (e.type === 'kg' ? `${fmtKg(rec.maxW)} kg` : e.type === 'bw' ? `${rec.maxR}×` : fmtSec(rec.maxT)) : '';
+    const u = usage[e.id] ? lastUsed(e.id) : null;
+    const best = u ? `laatst ${setLabel(u, e.type)}` : '';
     return `<a class="exrow link" href="#/oefening/${e.id}"><div><strong>${esc(e.name)}</strong><span class="muted small">${esc(e.group)}${usage[e.id] ? ` · ${usage[e.id]}×` : ''}</span></div><span class="muted small">${best}</span></a>`;
   }).join('')}</div>`;
 }
@@ -921,6 +924,15 @@ function finishWorkout() {
     w.items = w.items.filter((it) => it.sets.length);
     if (!w.name) w.name = 'Training';
     state.workouts.push(w);
+    // Het gebruikte gewicht onthouden in het schema, zodat het de volgende keer klaarstaat.
+    const rt = w.routineId ? routineById(w.routineId) : null;
+    if (rt) {
+      for (const ri of rt.items) {
+        const it = w.items.find((x) => x.exId === ri.exId);
+        const work = it ? it.sets.filter(isWorkSet) : [];
+        if (work.length) ri.w = Math.max(...work.map((x) => x.w || 0)) || ri.w || null;
+      }
+    }
     state.active = null;
     save(true);
     runRest();
@@ -954,7 +966,7 @@ const ACTIONS = {
     const r = routineById(el.dataset.id);
     if (!r) return ACTIONS.startEmpty();
     const items = r.items.filter((i) => exById(i.exId)).map((i) => {
-      const it = newItem(i.exId, { sets: i.sets, reps: Number(i.reps) || null });
+      const it = newItem(i.exId, { sets: i.sets, reps: Number(i.reps) || null, w: i.w ?? null });
       it.note = i.note || '';
       fillItemFromHistory(it, i.sets);
       return it;
@@ -1215,6 +1227,7 @@ const INPUTS = {
   rName: (el) => { routineById(route().id).name = el.value || 'Schema'; save(); sync.syncSchedule(); },
   rSets: (el) => { const n = Math.round(num(el.value)); if (n > 0 && n < 21) { routineById(route().id).items[el.dataset.i].sets = n; save(); } },
   rNote: (el) => { routineById(route().id).items[el.dataset.i].note = el.value.trim(); save(); },
+  rW: (el) => { const n = num(el.value); routineById(route().id).items[el.dataset.i].w = n != null && n >= 0 ? n : null; save(); },
   rReps: (el) => { const n = num(el.value); if (n > 0) { routineById(route().id).items[el.dataset.i].reps = n; save(); } },
 };
 const CHANGES = {

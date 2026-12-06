@@ -418,3 +418,7 @@ body.resting .toast { bottom: calc(var(--tabs-h) + var(--safe-b) + 90px); }
   .statgrid { grid-template-columns: repeat(4, 1fr); }
 }
 .rnote { margin-top: 8px; font-size: 0.92rem; min-height: 40px; }
+.plan { list-style: none; margin: 8px 0 12px; padding: 0; }
+.plan li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+.plan li:first-child { border-top: 0; }
+.plan li b { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }

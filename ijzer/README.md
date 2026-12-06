@@ -7,6 +7,7 @@ een pushmelding met een motivatiebericht.
 ## Wat de app doet
 
 - **Trainen:** start een lege training of een schema uit je programma (of een eigen schema). Per oefening sets met kg en herhalingen (of seconden bij bijvoorbeeld plank, of extra kg bij pull-ups en dips). Wat je vorige keer deed staat ernaast; tik op het vinkje en lege velden nemen de suggestie over. Opwarmsets, notities, sets dupliceren, oefeningen verplaatsen of vervangen. Een lopende training overleeft herladen en het scherm blijft aan.
+- **Gewicht bij je reps:** elk schema onthoudt per oefening het gewicht dat je de laatste keer gebruikte (de zwaarste werkset). Je ziet het naast sets × reps op Vandaag en bij Schema's, en het staat als suggestie klaar in je volgende training. Bij een oefening die je nog niet gedaan hebt, vul je het gewicht zelf in bij het schema. In de oefeningenlijst zie je per oefening je laatste set (bijv. "laatst 60 kg × 10").
 - **Rusttimer:** start automatisch na een set, met −15/+15, geluid en trillen.
 - **Records:** zwaarste gewicht, geschatte 1RM (Epley), meeste volume, meeste herhalingen, langste tijd. Een trofee verschijnt zodra je tijdens de training een record zet; na afloop zie je een overzicht.
 - **Historie:** kalender per maand, trainingen per week tegenover je weekdoel, elke training terug te kijken, te bewerken, te herhalen of te verwijderen.

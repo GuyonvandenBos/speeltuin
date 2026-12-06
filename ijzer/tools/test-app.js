@@ -136,6 +136,22 @@ const w = s.workouts[0];
 assert.equal(w.items.length, 2, 'alleen oefeningen met afgevinkte sets');
 assert.equal(w.notes, 'Goeie sessie');
 ok('afronden slaat training op');
+// Gebruikt gewicht wordt in het schema onthouden en overal naast de reps getoond.
+const fbA = s.routines.find((r) => r.name === 'Full body A');
+assert.equal(fbA.items.find((i) => i.exId === 'leg-press').w, 60, 'schema onthoudt 60 kg');
+await page.goto(BASE + '/#/schemas');
+assert.match(await page.textContent('.view'), /Leg press\s*3×10 · 60 kg/);
+await page.goto(BASE + '/#/oefeningen');
+await page.fill('.search', 'leg press');
+assert.match(await page.textContent('#exList'), /laatst 60 kg × 8/);
+// Gewicht in het schema zelf aanpassen voor een oefening die je nog niet gedaan hebt.
+await page.goto(BASE + `/#/schema/${fbA.id}`);
+await page.fill('[data-in="rW"][data-i="1"]', '45');
+assert.match(await page.textContent('.view'), /Laatst: 60 kg × 8/);
+await page.waitForTimeout(350);
+await page.evaluate(async () => { const { state } = await import('/js/store.js'); return state; });
+assert.equal((await state()).routines.find((r) => r.name === 'Full body A').items[1].w, 45);
+ok('gebruikt gewicht onthouden in schema, zichtbaar bij schema\'s en oefeningen');
 
 // Tweede (oudere) training invoegen om records te testen: zet de eerste een week terug.
 await page.evaluate(async () => {
