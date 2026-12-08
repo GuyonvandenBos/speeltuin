@@ -299,7 +299,7 @@ function pitchTemplate(l) {
   const p = P();
   const ik = p.eigenaar + (p.achternaam ? ' ' + p.achternaam : '');
   const contact = [p.telefoon, p.email, p.domein].filter(Boolean).join(' · ') || '[06-nummer] · [e-mail]';
-  const demo = l.siteId ? 'Ik heb alvast een voorbeeld gemaakt van hoe jullie site eruit kan zien.' : 'Ik maak graag vrijblijvend een voorbeeld van hoe jullie site eruit kan zien.';
+  const demo = leadHeeftDemo(l) ? 'Ik heb alvast een voorbeeld gemaakt van hoe jullie site eruit kan zien.' : 'Ik maak graag vrijblijvend een voorbeeld van hoe jullie site eruit kan zien.';
   return {
     bezoek: `Hoi! Ik ben ${p.eigenaar}, ik maak websites voor ondernemers hier in de buurt onder de naam ${p.bedrijf}.\n\nIk zag dat ${situatieZin(l)}. ${demo} Mag ik het je even laten zien? Het duurt twee minuten.\n\n(Laat de demo zien op je telefoon.)\n\nAls je het wat vindt, zet ik hem binnen een week live. Daarna regel ik ook de updates, dus je hebt er geen omkijken naar. Zal ik je kaartje achterlaten, dan kun je er rustig over nadenken?`,
     dm: `Hoi ${l.naam}! Ik ben ${p.eigenaar} van ${p.bedrijf}, ik maak websites voor lokale ondernemers. Ik zag dat ${situatieZin(l)}. ${demo} Zal ik je de link sturen? Geheel vrijblijvend.`,

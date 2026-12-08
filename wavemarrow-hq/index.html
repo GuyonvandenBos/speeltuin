@@ -1347,7 +1347,7 @@ function pitchTemplate(l) {
   const p = P();
   const ik = p.eigenaar + (p.achternaam ? ' ' + p.achternaam : '');
   const contact = [p.telefoon, p.email, p.domein].filter(Boolean).join(' · ') || '[06-nummer] · [e-mail]';
-  const demo = l.siteId ? 'Ik heb alvast een voorbeeld gemaakt van hoe jullie site eruit kan zien.' : 'Ik maak graag vrijblijvend een voorbeeld van hoe jullie site eruit kan zien.';
+  const demo = leadHeeftDemo(l) ? 'Ik heb alvast een voorbeeld gemaakt van hoe jullie site eruit kan zien.' : 'Ik maak graag vrijblijvend een voorbeeld van hoe jullie site eruit kan zien.';
   return {
     bezoek: `Hoi! Ik ben ${p.eigenaar}, ik maak websites voor ondernemers hier in de buurt onder de naam ${p.bedrijf}.\n\nIk zag dat ${situatieZin(l)}. ${demo} Mag ik het je even laten zien? Het duurt twee minuten.\n\n(Laat de demo zien op je telefoon.)\n\nAls je het wat vindt, zet ik hem binnen een week live. Daarna regel ik ook de updates, dus je hebt er geen omkijken naar. Zal ik je kaartje achterlaten, dan kun je er rustig over nadenken?`,
     dm: `Hoi ${l.naam}! Ik ben ${p.eigenaar} van ${p.bedrijf}, ik maak websites voor lokale ondernemers. Ik zag dat ${situatieZin(l)}. ${demo} Zal ik je de link sturen? Geheel vrijblijvend.`,
@@ -1611,7 +1611,7 @@ ${companyContext()}
 
 LEAD:
 ${leadBrief(lead)}
-${lead.siteId ? 'Er is al een demo-site voor deze lead gebouwd; verwijs ernaar ("ik heb al iets voor jullie gemaakt").' : 'Er is nog geen demo; bied aan er vrijblijvend een te maken.'}
+${leadHeeftDemo(lead) ? 'Er is al een demo-site voor deze lead gebouwd; verwijs ernaar ("ik heb al iets voor jullie gemaakt").' : 'Er is nog geen demo; bied aan er vrijblijvend een te maken.'}
 
 ${STYLE_RULES}
 
@@ -1678,7 +1678,7 @@ Antwoord met alleen het HTML-document, beginnend met <!doctype html>.`;
   }, () => ({ html: siteTemplate(input) }), opts);
 }
 function siteInputFromLead(l, extra = {}) {
-  return { naam: l.naam, branche: l.branche, plaats: l.plaats, telefoon: l.telefoon, email: l.email, adres: l.adres, boekingslink: l.boekingslink, diensten: '', stijl: 'licht', extra: '', ...extra };
+  return { naam: l.naam, branche: l.branche, plaats: l.plaats, telefoon: l.telefoon, email: l.email, adres: l.adres, boekingslink: l.boekingslink, website: l.website, instagram: l.instagram, notities: l.notities, diensten: '', stijl: 'licht', extra: '', ...extra };
 }
 async function runSite(input, leadId, opts = {}) {
   const r = await genSite(input, opts);
@@ -1689,6 +1689,63 @@ async function runSite(input, leadId, opts = {}) {
   Store.put('sites', site);
   if (site.leadId) Store.edit('leads', site.leadId, x => { x.siteId = site.id; x.bijgewerkt = Date.now(); });
   logAct('studio', `Demo-site gebouwd voor ${site.naam}${r.bron === 'sjabloon' ? ' (sjabloon)' : ''}`);
+  return site;
+}
+
+/* ---------- Studio via Claude Code ---------- */
+/* Claude Code bouwt de demo in de repo (demos/<slug>/index.html) en opent een PR.
+   Na het mergen staat hij live op GitHub Pages. HQ maakt de opdracht en de startlink. */
+const DEMO_REPO = 'GuyonvandenBos/speeltuin';
+const DEMO_PAGES = 'https://guyonvandenbos.github.io/speeltuin/demos/';
+const siteKlaar = s => !!s && (s.bouw !== 'code' || s.status === 'klaar');
+const leadHeeftDemo = l => !!(l && l.siteId && siteKlaar(Store.get('sites', l.siteId)));
+function demoSlug(naam, plaats) {
+  const base = slug([naam, plaats].filter(Boolean).join(' ')).slice(0, 48).replace(/-$/, '') || 'demo';
+  const taken = new Set(sites().map(s => s.slug).filter(Boolean));
+  let s = base, i = 2;
+  while (taken.has(s)) s = `${base}-${i++}`;
+  return s;
+}
+function codeBrief(input, slugNaam) {
+  const b = BRANCHE_CONTENT[input.branche] || BRANCHE_CONTENT.overig;
+  const stijl = { licht: 'licht en vriendelijk: witte basis, één warme accentkleur', donker: 'donker en strak: bijna zwarte basis, gebroken wit, gouden accent', fel: 'fel en opvallend: limegroen vlak in de hero, zwart en wit' }[input.stijl] || 'licht en vriendelijk';
+  const regels = [
+    `Bouw een demo-website voor een lead van ${P().bedrijf}. Volg demos/README.md in deze repo.`,
+    '',
+    `Map: demos/${slugNaam}/ (index.html plus eventuele assets)`,
+    `Live na merge: ${DEMO_PAGES}${slugNaam}/`,
+    '',
+    'GEGEVENS',
+    `Bedrijfsnaam: ${input.naam}`,
+    `Branche: ${BRANCHE_NAAM[input.branche] || input.branche}`,
+    input.plaats ? `Plaats: ${input.plaats}` : null,
+    `Telefoon: ${input.telefoon || 'onbekend, gebruik [telefoonnummer]'}`,
+    input.email ? `E-mail: ${input.email}` : null,
+    input.adres ? `Adres: ${input.adres}` : null,
+    input.website ? `Huidige website (bekijk voor echte gegevens): ${input.website}` : null,
+    input.instagram ? `Instagram: ${input.instagram}` : null,
+    safeUrl(input.boekingslink) ? `Boekingssysteem (alle afspraakknoppen linken hierheen): ${safeUrl(input.boekingslink)}` : null,
+    `Diensten: ${input.diensten ? String(input.diensten).split(/\n+/).map(x => x.trim()).filter(Boolean).join(', ') : 'kies passende diensten, zoals ' + b.diensten.map(d => d[0]).join(', ')}`,
+    `Stijl: ${stijl}`,
+    input.extra ? `Extra wensen: ${input.extra}` : null,
+    input.notities ? `Notities over de lead: ${clip(String(input.notities).replace(/\s+/g, ' '), 500)}` : null,
+    '',
+    'Zoek eerst online naar het bedrijf (Google Maps, socials) voor echte openingstijden, adres en sfeer. Verzin geen reviews, jaartallen of prijzen; gebruik [vierkante haken] voor wat ontbreekt.',
+    'Werk op een nieuwe branch en open een draft-PR. Zet in je laatste bericht de live-URL.'
+  ];
+  return regels.filter(x => x !== null).join('\n');
+}
+const codeLink = prompt => `https://claude.ai/code?prompt=${encodeURIComponent(prompt)}&repositories=${encodeURIComponent(DEMO_REPO)}`;
+function prepareCodeSite(input, leadId) {
+  const s = demoSlug(input.naam, input.plaats);
+  const site = {
+    id: uid('s'), leadId: leadId && leadById(leadId) ? leadId : null, naam: clip(input.naam, 80), branche: input.branche,
+    stijl: input.stijl, html: '', bron: 'code', bouw: 'code', status: 'wacht', slug: s, url: `${DEMO_PAGES}${s}/`,
+    prompt: codeBrief(input, s), aangemaakt: Date.now()
+  };
+  Store.put('sites', site);
+  if (site.leadId) Store.edit('leads', site.leadId, x => { x.siteId = site.id; x.bijgewerkt = Date.now(); });
+  logAct('studio', `Opdracht voor Claude Code klaargezet: demo voor ${site.naam}`);
   return site;
 }
 
@@ -1777,7 +1834,8 @@ async function executeTask(id, opts = {}) {
       else { await runPitch(l.id, opts); output = `Pitch klaar voor ${l.naam}: bezoek-script, DM en e-mail staan bij de lead.`; }
     } else if (t.type === 'demo') {
       if (!l) { ok = false; output = 'De lead bestaat niet meer.'; }
-      else { const s = await runSite(siteInputFromLead(l), l.id, opts); output = `Demo-site voor ${l.naam} staat in de Studio (${s.bron === 'ai' ? 'door Claude ontworpen' : 'sjabloon'}).`; }
+      else if (l.siteId && Store.get('sites', l.siteId)) { output = `${l.naam} heeft al een demo in de Studio.`; }
+      else { prepareCodeSite(siteInputFromLead(l), l.id); output = `Opdracht voor Claude Code staat klaar in de Studio. Klik daar op "Start in Claude Code" om de demo voor ${l.naam} te laten bouwen.`; }
     } else if (t.type === 'post') {
       const items = await runPosts(3, opts);
       output = `${items.length} posts klaar in Content: ${items.map(i => i.thema).join(', ')}.`;
@@ -1927,7 +1985,7 @@ async function startWerkdag() {
     if (p.autonomie === 'uitvoeren') {
       for (const t of open) {
         if (signal.aborted) throw { code: 'cancelled' };
-        const label = { pitch: 'Pitch schrijven', demo: 'Demo-site bouwen', post: 'Content schrijven', advies: 'Advies schrijven' }[t.type] || 'Taak uitvoeren';
+        const label = { pitch: 'Pitch schrijven', demo: 'Demo-opdracht voor Claude Code', post: 'Content schrijven', advies: 'Advies schrijven' }[t.type] || 'Taak uitvoeren';
         const i = step(`${label}: ${t.titel}…`, 'busy');
         const ok = await executeTask(t.id, { signal, onFallbackMsg: false });
         const after = Store.get('tasks', t.id);
@@ -2672,21 +2730,25 @@ function renderDrawer() {
 function studioHtml() {
   const S = sites().sort((a, b) => b.aangemaakt - a.aangemaakt);
   return `
-  <div class="view-head"><div><h1>Studio</h1><p class="lead">Demo-sites om mee te nemen naar een gesprek. "Ik heb al iets voor jullie gemaakt" werkt beter dan een visitekaartje.</p></div>
+  <div class="view-head"><div><h1>Studio</h1><p class="lead">Demo-sites om mee te nemen naar een gesprek, gebouwd door Claude Code. "Ik heb al iets voor jullie gemaakt" werkt beter dan een visitekaartje.</p></div>
   <button class="btn primary" data-act="newSite">${icon('plus')}Nieuwe demo-site</button></div>
   ${S.length ? `<div class="sites">${S.map(s => {
     const l = leadById(s.leadId);
     return `<article class="site-card">
-      <div class="site-thumb"><iframe title="Voorbeeld van ${esc(s.naam)}" sandbox="" loading="lazy" tabindex="-1" srcdoc="${esc(s.html)}"></iframe></div>
+      <div class="site-thumb">${s.bouw === 'code'
+        ? (s.status === 'klaar' ? `<iframe title="Voorbeeld van ${esc(s.naam)}" sandbox="allow-scripts" loading="lazy" tabindex="-1" src="${esc(s.url)}"></iframe>` : `<div class="empty" style="height:100%;margin:0">${icon('spark')}<p>Wacht op Claude Code</p></div>`)
+        : `<iframe title="Voorbeeld van ${esc(s.naam)}" sandbox="" loading="lazy" tabindex="-1" srcdoc="${esc(s.html)}"></iframe>`}</div>
       <div class="site-info">
-        <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(s.naam)}</strong><span class="pill ${s.bron === 'ai' ? 'ai' : ''}">${s.bron === 'ai' ? 'Claude' : 'Sjabloon'}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(s.naam)}</strong><span class="pill ${s.bron === 'sjabloon' ? '' : 'ai'}">${s.bouw === 'code' ? (s.status === 'klaar' ? 'Claude Code · live' : 'Claude Code · bezig') : s.bron === 'ai' ? 'Schets' : 'Sjabloon'}</span></div>
         <span class="small muted">${esc(BRANCHE_NAAM[s.branche] || '')} · stijl ${esc(s.stijl || 'licht')} · ${esc(fmtDate(dstr(new Date(s.aangemaakt))))}${l ? ` · lead <button class="btn ghost sm" style="padding:0 2px;min-height:0" data-act="openLead" data-id="${esc(l.id)}">${esc(l.naam)}</button>` : ''}</span>
-        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Bekijk</button><button class="btn sm" data-act="downloadSite" data-id="${esc(s.id)}">${icon('download')}Download</button><button class="btn sm" data-act="copySite" data-id="${esc(s.id)}">${icon('copy')}HTML</button>
+        <div class="row" style="gap:6px">${s.bouw === 'code'
+          ? (s.status === 'klaar' ? `<button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Bekijk</button><a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('ext')}Live</a><button class="btn sm" data-act="copySiteLink" data-id="${esc(s.id)}">${icon('copy')}Link</button>` : `<button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Opdracht</button><a class="btn sm" href="${esc(codeLink(s.prompt))}" target="_blank" rel="noopener">${icon('spark')}Start</a>`)
+          : `<button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Bekijk</button><button class="btn sm" data-act="downloadSite" data-id="${esc(s.id)}">${icon('download')}Download</button><button class="btn sm" data-act="copySite" data-id="${esc(s.id)}">${icon('copy')}HTML</button>`}
         ${ui.confirmDel === s.id ? `<button class="btn sm danger" data-act="delSite" data-id="${esc(s.id)}">Zeker?</button>` : `<button class="icon-btn" data-act="askDel" data-id="${esc(s.id)}" aria-label="Verwijder demo-site">${icon('trash')}</button>`}</div>
       </div>
     </article>`;
   }).join('')}</div>` : `<section class="panel"><div class="empty">${icon('studio')}<p>Nog geen demo-sites. Bouw er een voor Kapper Vertigo om mee te beginnen.</p><button class="btn primary" data-act="newSite">${icon('plus')}Nieuwe demo-site</button></div></section>`}
-  <section class="panel"><h3>Zo gebruik je een demo</h3><ol class="muted" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"><li>Open de demo op je telefoon en laat hem zien tijdens het gesprek.</li><li>Teksten tussen [haken] vul je samen met de ondernemer in; verzin geen reviews of jaartallen.</li><li>Download het HTML-bestand als basis voor de echte site, of bouw hem na in je eigen werkwijze.</li></ol></section>`;
+  <section class="panel"><h3>Zo gebruik je een demo</h3><ol class="muted" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"><li>Open de demo op je telefoon en laat hem zien tijdens het gesprek.</li><li>Teksten tussen [haken] vul je samen met de ondernemer in; verzin geen reviews of jaartallen.</li><li>Claude Code bouwt elke demo in de repo onder <code>demos/</code>; na het mergen stuur je de live-link naar de ondernemer.</li></ol></section>`;
 }
 
 /* ---------- Content ---------- */
@@ -3084,7 +3146,7 @@ function siteModal(leadId) {
   const l = leadById(leadId);
   const v = l ? siteInputFromLead(l) : { naam: '', branche: 'kapper', stijl: 'licht' };
   const inp = (n, label, type = 'text', extra = '') => `<label class="field">${label}<input class="input" type="${type}" name="${n}" value="${esc(v[n] || '')}" ${extra}></label>`;
-  openModal(`${head('Nieuwe demo-site', AI.ok() ? 'Claude ontwerpt een one-page site op basis van deze gegevens. Dat duurt meestal een halve tot twee minuten.' : 'Zonder AI bouw ik de site met een sjabloon per branche.')}
+  openModal(`${head('Nieuwe demo-site', 'Claude Code bouwt de demo in je repo en opent een pull request. Na het mergen staat hij live op een eigen link, die je naar de ondernemer kunt sturen.')}
   <form data-form="site" class="form-grid" id="siteForm">
     <label class="field full">Voor lead<select class="input" name="leadId" data-change="siteLead"><option value="">Geen (losse demo)</option>${leads().sort((a, b) => a.naam.localeCompare(b.naam)).map(x => opt(x.id, x.naam, leadId || '')).join('')}</select></label>
     ${inp('naam', 'Bedrijfsnaam *', 'text', 'required maxlength="80"')}
@@ -3096,9 +3158,9 @@ function siteModal(leadId) {
     <label class="field full">Link naar boekingssysteem (alle afspraakknoppen gaan hierheen)<input class="input" type="url" name="boekingslink" value="${esc(v.boekingslink || '')}" placeholder="https://…" maxlength="200"></label>
     <label class="field full">Diensten (optioneel, één per regel)<textarea class="input" name="diensten" style="min-height:64px" maxlength="600" placeholder="Knippen&#10;Kleuren&#10;Baard trimmen"></textarea></label>
     <div class="field full">Stijl<div class="style-pick">${[['licht', 'Licht en vriendelijk', 'Aa'], ['donker', 'Donker en strak', 'Aa'], ['fel', 'Fel en opvallend', 'Aa']].map(([k, n, s]) => `<label><input type="radio" name="stijl" value="${k}" ${v.stijl === k ? 'checked' : ''}><span class="swatch sw-${k}">${s}</span>${n}</label>`).join('')}</div></div>
-    ${AI.ok() ? '<label class="field full">Extra wensen voor Claude (optioneel)<textarea class="input" name="extra" style="min-height:56px" maxlength="500" placeholder="bijv. nadruk op walk-in, ook herenkapsels, stoere uitstraling"></textarea></label>' : ''}
+    <label class="field full">Extra wensen voor Claude (optioneel)<textarea class="input" name="extra" style="min-height:56px" maxlength="500" placeholder="bijv. nadruk op walk-in, ook herenkapsels, stoere uitstraling"></textarea></label>
     <div class="full" id="siteProgress"></div>
-    <div class="row full" style="justify-content:flex-end" id="siteButtons"><button class="btn" type="button" data-act="closeModal">Annuleer</button><button class="btn primary" type="submit">${AI.ok() ? icon('spark') + 'Bouw met Claude' : 'Bouw demo'}</button></div>
+    <div class="row full" style="justify-content:flex-end" id="siteButtons"><button class="btn" type="button" data-act="closeModal">Annuleer</button><button class="btn" type="submit" name="bouw" value="schets" title="${AI.ok() ? 'Claude schetst de site hier in HQ, zonder repo of link' : 'Sjabloon per branche, zonder AI'}">${AI.ok() ? 'Snelle schets in HQ' : 'Sjabloon in HQ'}</button><button class="btn primary" type="submit" name="bouw" value="code">${icon('spark')}Bouw met Claude Code</button></div>
   </form>`, { onClose: () => { if (siteCtl) siteCtl.abort(); } });
 }
 function fillSiteFromLead(sel) {
@@ -3109,11 +3171,22 @@ function fillSiteFromLead(sel) {
   for (const k of ['naam', 'plaats', 'telefoon', 'email', 'adres', 'boekingslink']) if (form.elements[k]) form.elements[k].value = v[k] || '';
   if (form.elements.branche) form.elements.branche.value = v.branche;
 }
-async function submitSite(form) {
+async function submitSite(form, ev) {
   if (siteCtl) return;
   const fd = Object.fromEntries(new FormData(form));
   if (!String(fd.naam || '').trim()) { toast('Vul een bedrijfsnaam in.', 'err'); return; }
   const input = { naam: fd.naam, branche: fd.branche, plaats: fd.plaats, telefoon: fd.telefoon, email: fd.email, adres: fd.adres, boekingslink: fd.boekingslink, diensten: fd.diensten, stijl: fd.stijl || 'licht', extra: fd.extra || '' };
+  const bouw = ev && ev.submitter && ev.submitter.value === 'schets' ? 'schets' : 'code';
+  if (bouw === 'code') {
+    const l = leadById(fd.leadId);
+    if (l) { input.website = l.website; input.instagram = l.instagram; input.notities = l.notities; }
+    const old = l && l.siteId ? Store.get('sites', l.siteId) : null;
+    if (old && old.bouw === 'code' && old.status === 'wacht') Store.del('sites', old.id);
+    const site = prepareCodeSite(input, fd.leadId || null);
+    closeModal();
+    previewSite(site.id);
+    return;
+  }
   siteCtl = new AbortController();
   const prog = $('#siteProgress');
   const btns = $('#siteButtons');
@@ -3136,16 +3209,39 @@ async function submitSite(form) {
     if (prog && document.body.contains(prog)) prog.innerHTML = '';
   }
 }
+function codeSitePanel(s) {
+  return `<ol class="muted" style="margin:0;padding-left:20px;display:grid;gap:4px">
+      <li>Klik op <strong style="color:var(--ink)">Start in Claude Code</strong>. De opdracht staat al klaar, met deze repo geselecteerd. Druk daar op verzenden.</li>
+      <li>Claude Code zoekt het bedrijf op, bouwt de site in <code>demos/${esc(s.slug)}/</code> en opent een pull request.</li>
+      <li>Bekijk en merge de pull request. Een minuut later staat de demo live.</li>
+      <li>Klik hier op <strong style="color:var(--ink)">Hij staat live</strong>.</li></ol>
+    <div class="row" style="gap:6px"><a class="btn primary" href="${esc(codeLink(s.prompt))}" target="_blank" rel="noopener">${icon('spark')}Start in Claude Code</a><button class="btn" data-act="copyCodePrompt" data-id="${esc(s.id)}">${icon('copy')}Kopieer opdracht</button><button class="btn" data-act="siteLive" data-id="${esc(s.id)}">${icon('check')}Hij staat live</button></div>
+    <details><summary class="small muted" style="cursor:pointer">Opdracht bekijken</summary><div class="draft-body" style="border:1px solid var(--line);border-radius:8px;margin-top:8px">${esc(s.prompt)}</div></details>
+    <p class="small muted" style="margin:0">Komt live op <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></p>`;
+}
 function previewSite(id) {
   const s = Store.get('sites', id);
   if (!s) return;
   const l = leadById(s.leadId);
-  openModal(`${head(esc(s.naam), `${esc(BRANCHE_NAAM[s.branche] || '')} · ${s.bron === 'ai' ? 'ontworpen door Claude' : 'sjabloon'}${l ? ' · lead ' + esc(l.naam) : ''}`)}
+  const pitchBtn = l && !l.pitch ? `<button class="btn sm ai" data-act="leadPitch" data-id="${esc(l.id)}">${icon('spark')}Pitch erbij</button>` : '';
+  const bron = s.bouw === 'code' ? 'gebouwd met Claude Code' : s.bron === 'ai' ? 'schets door Claude' : 'sjabloon';
+  const sub = `${esc(BRANCHE_NAAM[s.branche] || '')} · ${bron}${l ? ' · lead ' + esc(l.naam) : ''}`;
+  if (s.bouw === 'code' && s.status !== 'klaar') {
+    openModal(`${head(esc(s.naam), sub + ' · wacht op Claude Code')}<div class="grid" style="gap:12px">${codeSitePanel(s)}</div>`);
+    return;
+  }
+  const knoppen = s.bouw === 'code'
+    ? `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('ext')}Open live</a><button class="btn sm" data-act="copySiteLink" data-id="${esc(s.id)}">${icon('copy')}Kopieer link</button>`
+    : `<button class="btn sm" data-act="downloadSite" data-id="${esc(s.id)}">${icon('download')}Download .html</button><button class="btn sm" data-act="copySite" data-id="${esc(s.id)}">${icon('copy')}Kopieer HTML</button>`;
+  const frame = s.bouw === 'code'
+    ? `<iframe class="preview-frame" title="Demo-site ${esc(s.naam)}" sandbox="allow-scripts" src="${esc(s.url)}"></iframe>`
+    : `<iframe class="preview-frame" title="Demo-site ${esc(s.naam)}" sandbox="" srcdoc="${esc(s.html)}"></iframe>`;
+  openModal(`${head(esc(s.naam), sub)}
     <div class="row" style="justify-content:space-between">
       <div class="device-toggle" role="group" aria-label="Weergave"><button data-act="device" data-d="desktop" aria-pressed="${ui.device === 'desktop'}">Computer</button><button data-act="device" data-d="mobile" aria-pressed="${ui.device === 'mobile'}">Telefoon</button></div>
-      <div class="row" style="gap:6px"><button class="btn sm" data-act="downloadSite" data-id="${esc(s.id)}">${icon('download')}Download .html</button><button class="btn sm" data-act="copySite" data-id="${esc(s.id)}">${icon('copy')}Kopieer HTML</button>${l && !l.pitch ? `<button class="btn sm ai" data-act="leadPitch" data-id="${esc(l.id)}">${icon('spark')}Pitch erbij</button>` : ''}</div>
+      <div class="row" style="gap:6px">${knoppen}${pitchBtn}</div>
     </div>
-    <div class="frame-wrap ${ui.device === 'mobile' ? 'mobile' : ''}" id="frameWrap"><iframe class="preview-frame" title="Demo-site ${esc(s.naam)}" sandbox="" srcdoc="${esc(s.html)}"></iframe></div>`, { wide: true });
+    <div class="frame-wrap ${ui.device === 'mobile' ? 'mobile' : ''}" id="frameWrap">${frame}</div>${s.bouw === 'code' ? '<p class="small muted" style="margin:0">Blijft het voorbeeld leeg? Dan laat deze omgeving geen externe pagina\'s zien. Gebruik Open live.</p>' : ''}`, { wide: true });
 }
 
 /* ---------- Offerte ---------- */
@@ -3320,6 +3416,16 @@ const actions = {
   device: el => { ui.device = el.dataset.d; const w = $('#frameWrap'); if (w) w.classList.toggle('mobile', ui.device === 'mobile'); $$('.device-toggle button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.d === ui.device))); },
   downloadSite: el => { const s = Store.get('sites', el.dataset.id); if (s) saveFile(`demo-${slug(s.naam)}.html`, s.html); },
   copySite: el => { const s = Store.get('sites', el.dataset.id); if (s) copyText(s.html, 'HTML'); },
+  copyCodePrompt: el => { const s = Store.get('sites', el.dataset.id); if (s && s.prompt) copyText(s.prompt, 'Opdracht'); },
+  copySiteLink: el => { const s = Store.get('sites', el.dataset.id); if (s && s.url) copyText(s.url, 'Link'); },
+  siteLive: el => {
+    const s = Store.get('sites', el.dataset.id);
+    if (!s) return;
+    Store.edit('sites', s.id, x => { x.status = 'klaar'; x.live = Date.now(); });
+    logAct('studio', `Demo-site live voor ${s.naam}`, 'jij');
+    toast('Demo staat live.');
+    previewSite(s.id);
+  },
   delSite: el => {
     const id = el.dataset.id;
     const s = Store.get('sites', id);
@@ -3385,7 +3491,7 @@ const forms = {
   importParse: form => submitImportParse(form),
   importSave: form => submitImportSave(form),
   task: form => submitTask(form),
-  site: form => submitSite(form),
+  site: (form, ev) => submitSite(form, ev),
   quote: form => submitQuote(form),
   post: form => {
     const fd = Object.fromEntries(new FormData(form));
