@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>King Shoarma Steakhouse · Shoarma en grill in Vlissingen</title>
 <meta name="description" content="Shoarma, grill en spareribs uit de Sint Jacobsstraat in Vlissingen. Afhalen of laten bezorgen, elke dag vanaf 16:00. Bel 0118 415 654.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fff7e6">
 <meta property="og:title" content="King Shoarma Steakhouse, Vlissingen">
 <meta property="og:description" content="Shoarma, grill en spareribs. Afhalen of bezorgen, elke dag vanaf 16:00.">
 <meta property="og:type" content="restaurant">
@@ -38,11 +38,11 @@
 </script>
 <style>
 :root{
-  --bg:#ffffff;
-  --bg-soft:#fbf7ef;
+  --bg:#fff7e6;
+  --bg-soft:#fcebc4;
   --ink:#2a1c07;          /* donkerbruin uit het huidige logo */
   --ink-soft:#5e4f3a;
-  --line:#ece3d2;
+  --line:#ecd7a8;
   --gold:#f2b320;         /* de kroon */
   --gold-deep:#9a6a00;    /* goud voor tekst op wit (contrast) */
   --on-gold:#2a1c07;
@@ -218,6 +218,37 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
 .rv.in{opacity:1;transform:none}
 .no-js .rv{opacity:1;transform:none}
+
+/* kleurritme: crème, donker, goud */
+.hero{background:
+  radial-gradient(55% 70% at 88% 18%, rgba(255,196,60,.55), transparent 70%),
+  radial-gradient(45% 55% at 0% 100%, rgba(240,140,30,.22), transparent 70%),
+  var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(154,106,0,.18) 1px,transparent 1.4px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);mask-image:linear-gradient(180deg,#000,transparent 85%)}
+.hero > .wrap{position:relative}
+.card{background:#fff}
+.sec-tint{background:var(--bg-soft)}
+.sec-tint .zone{background:#fff}
+table.times tr.today td{background:var(--gold)}
+#tijden .score{background:#fff;box-shadow:var(--shadow)}
+.hero h1{position:relative;z-index:0}
+.sec-tint .score{background:#fff;box-shadow:var(--shadow)}
+.sec-dark{background:var(--ink);color:#fff3d6;position:relative;overflow:hidden}
+.sec-dark::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(242,179,32,.35),transparent 65%);pointer-events:none}
+.sec-dark .eyebrow{color:var(--gold)}
+.sec-dark .head p,.sec-dark .menu-note{color:#e2cfa6}
+.sec-dark .dish{background:#38270c;border-color:#4d3712;transition:transform .25s ease,border-color .25s}
+.sec-dark .dish:hover{transform:translateY(-3px);border-color:var(--gold)}
+.sec-dark .dish p{color:#d6c29a}
+.sec-dark .dish .price{color:var(--gold)}
+.sec-gold{background:var(--gold);color:var(--ink)}
+.sec-gold .eyebrow{color:var(--ink);opacity:.75}
+.sec-gold .about p{color:#3d2a08}
+.sec-gold .ph{background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 14px,transparent 14px 28px);border-color:rgba(42,28,7,.35);color:var(--ink)}
+.sec-gold + section{padding-top:80px!important}
+footer .wrap{border-color:var(--line)}
 </style>
 </head>
 <body class="no-js">
@@ -318,7 +349,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     </div>
   </section>
 
-  <section class="menu-sec" id="menu" aria-labelledby="h-menu">
+  <section class="sec-dark" id="menu" aria-labelledby="h-menu">
     <div class="wrap">
       <div class="head rv">
         <p class="eyebrow">Menu</p>
@@ -340,7 +371,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     </div>
   </section>
 
-  <section id="bezorgen" aria-labelledby="h-bezorgen">
+  <section class="sec-tint" id="bezorgen" aria-labelledby="h-bezorgen">
     <div class="wrap">
       <div class="head rv">
         <p class="eyebrow">Bezorgen</p>
@@ -366,7 +397,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     </div>
   </section>
 
-  <section class="menu-sec" id="tijden" aria-labelledby="h-tijden">
+  <section id="tijden" aria-labelledby="h-tijden">
     <div class="wrap times-grid">
       <div class="rv">
         <p class="eyebrow">Openingstijden</p>
@@ -397,7 +428,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     </div>
   </section>
 
-  <section id="over" aria-labelledby="h-over">
+  <section class="sec-gold" id="over" aria-labelledby="h-over">
     <div class="wrap about">
       <div class="rv">
         <p class="eyebrow">Over ons</p>
