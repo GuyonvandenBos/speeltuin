@@ -7,6 +7,7 @@ const VIEWS = [
   { id: 'leads', naam: 'Leads' },
   { id: 'studio', naam: 'Studio' },
   { id: 'content', naam: 'Content' },
+  { id: 'aanloop', naam: 'Aanloop' },
   { id: 'financien', naam: 'Financiën' },
   { id: 'groeiplan', naam: 'Groeiplan' },
   { id: 'instellingen', naam: 'Instellingen' }
@@ -108,7 +109,7 @@ function viewHtml() {
   if (!Store.ready) return `<div class="empty"><span class="spinner"></span><p>Gegevens laden…</p></div>`;
   const isEmpty = !Store.get('meta', 'profile') && !leads().length && !tasks().length;
   if (isEmpty) return welcomeHtml();
-  const fn = { vandaag: vandaagHtml, cofounder: cofounderHtml, leads: leadsHtml, studio: studioHtml, content: contentHtml, financien: financienHtml, groeiplan: groeiplanHtml, instellingen: instellingenHtml }[ui.view] || vandaagHtml;
+  const fn = { vandaag: vandaagHtml, cofounder: cofounderHtml, leads: leadsHtml, studio: studioHtml, content: contentHtml, aanloop: aanloopHtml, financien: financienHtml, groeiplan: groeiplanHtml, instellingen: instellingenHtml }[ui.view] || vandaagHtml;
   return banners() + fn();
 }
 
@@ -319,6 +320,7 @@ function renderDrawer() {
       ${site ? `<button class="btn" data-act="previewSite" data-id="${esc(site.id)}">${icon('studio')}Bekijk demo</button>` : `<button class="btn ai" data-act="newSite" data-lead="${esc(l.id)}">${icon('studio')}Bouw demo-site</button>`}
       <button class="btn" data-act="newQuote" data-lead="${esc(l.id)}">${icon('doc')}Offerte</button>
       ${l.fase === 'klant' && P().reviewLink ? `<button class="btn" data-act="askReview" data-id="${esc(l.id)}">${icon('copy')}Vraag om een review</button>${l.email ? `<a class="btn" href="${esc(reviewMailto(l))}">${icon('doc')}Mail reviewverzoek</a>` : ''}` : ''}
+      ${l.fase === 'klant' ? `<button class="btn" data-act="askReferral" data-id="${esc(l.id)}">${icon('copy')}Vraag om doorverwijzing</button>` : ''}
     </div>
     ${l.volgendeActie || l.volgendeDatum ? `<div class="briefing" style="margin:0;border-color:var(--accent);background:var(--accent-soft)"><div class="eyebrow" style="color:var(--accent)">Volgende stap${l.volgendeDatum ? ' · ' + esc(fmtDate(l.volgendeDatum)) : ''}</div>${esc(l.volgendeActie || 'Contact opnemen')}</div>` : ''}
     <div>

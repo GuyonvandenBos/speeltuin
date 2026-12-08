@@ -215,6 +215,8 @@ function markAkkoord(q, r) {
     const rt = newTask({ titel: `Vraag ${q.klant} om een Google-review`, detail: 'Na de oplevering: gebruik de knop "Vraag om een review" bij de lead. Reviews helpen het meest om hoger in Google Maps te komen.', eigenaar: 'jij', afdeling: 'marketing', leadId: q.leadId, due: addDays(today(), 21), bron: 'website' });
     if (!isDuplicateTask(rt)) Store.put('tasks', rt);
   }
+  const vt = newTask({ titel: `Vraag ${q.klant} om een doorverwijzing`, detail: 'Drie tot vier weken na de oplevering: gebruik de knop "Vraag om doorverwijzing" bij de lead. Teksten en beloning staan bij Aanloop.', eigenaar: 'jij', afdeling: 'sales', leadId: q.leadId, due: addDays(today(), 35), bron: 'website' });
+  if (!isDuplicateTask(vt)) Store.put('tasks', vt);
   logAct('financien', `${wie} gaf online akkoord op offerte ${q.nummer} (${eur(quoteTotal(q))})`);
 }
 
