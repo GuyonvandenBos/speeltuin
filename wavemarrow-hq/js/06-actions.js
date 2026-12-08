@@ -29,6 +29,7 @@ function leadForm(l) {
     ${inp('naam', 'Bedrijfsnaam *', 'text', 'required maxlength="80"')}
     <label class="field">Branche<select class="input" name="branche">${BRANCHES.map(b => opt(b.id, b.naam, v.branche)).join('')}</select></label>
     ${inp('plaats', 'Plaats', 'text', 'maxlength="60"')}
+    <label class="field">Aanpak<select class="input" name="contact">${Object.entries(CONTACT).map(([k, n]) => opt(k, k === 'pand' ? 'Langsgaan (winkel/bedrijfspand)' : k === 'thuis' ? 'Vanuit huis (bellen/mail/DM)' : n, v.contact || 'onbekend')).join('')}</select></label>
     <label class="field">Online nu<select class="input" name="webStatus">${Object.entries(WEBSTATUS).map(([k, n]) => opt(k, n, v.webStatus)).join('')}</select></label>
     ${inp('telefoon', 'Telefoon', 'tel', 'maxlength="40"')}
     ${inp('email', 'E-mail', 'email', 'maxlength="80"')}
@@ -54,6 +55,7 @@ function submitLead(form) {
       for (const k of ['naam', 'plaats', 'adres', 'telefoon', 'email', 'instagram', 'website', 'boekingslink', 'bron', 'notities', 'volgendeActie']) l[k] = clip(fd[k], k === 'notities' ? 2000 : 200);
       l.branche = BRANCHE_NAAM[fd.branche] ? fd.branche : l.branche;
       l.webStatus = WEBSTATUS[fd.webStatus] ? fd.webStatus : l.webStatus;
+      l.contact = CONTACT[fd.contact] ? fd.contact : (l.contact || 'onbekend');
       l.volgendeDatum = isDate(fd.volgendeDatum) ? fd.volgendeDatum : '';
       l.waarde = num(fd.waarde, 0);
       l.bijgewerkt = Date.now();
@@ -373,8 +375,9 @@ const actions = {
   delTask: el => Store.del('tasks', el.dataset.id),
   expand: el => { ui.expanded[el.dataset.id] = !ui.expanded[el.dataset.id]; scheduleRender(); },
   newTask: () => taskModal(),
-  openLead: el => { ui.drawerLead = el.dataset.id; ui.drawerTab = 'bezoek'; ui.confirmDel = ''; closeModal(); renderDrawer(); const d = $('.drawer'); if (d) d.focus(); },
+  openLead: el => { ui.drawerLead = el.dataset.id; const ol = leadById(el.dataset.id); ui.drawerTab = ol && ol.contact === 'thuis' ? 'email' : 'bezoek'; ui.confirmDel = ''; closeModal(); renderDrawer(); const d = $('.drawer'); if (d) d.focus(); },
   closeDrawer: () => { ui.drawerLead = null; ui.confirmDel = ''; renderDrawer(); },
+  leadContact: el => { ui.leadContact = el.dataset.k; scheduleRender(); },
   drawerTab: el => { ui.drawerTab = el.dataset.tab; renderDrawer(); },
   setFase: el => setFase(el.dataset.id, el.dataset.fase),
   advanceLead: el => setFase(el.dataset.id, el.dataset.fase),
@@ -386,7 +389,7 @@ const actions = {
     const id = el.dataset.id;
     if (busy['pitch:' + id]) return;
     setBusy('pitch:' + id, true);
-    try { await runPitch(id); ui.drawerTab = 'bezoek'; toast('Pitch klaar.'); } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('pitch:' + id, false); }
+    try { await runPitch(id); ui.drawerTab = leadById(id) && leadById(id).contact === 'thuis' ? 'email' : 'bezoek'; toast('Pitch klaar.'); } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('pitch:' + id, false); }
   },
   copyPitch: el => {
     const l = leadById(el.dataset.id);
