@@ -25,7 +25,7 @@ ${companyContext()}
 
 LEAD:
 ${leadBrief(lead)}
-${lead.siteId ? 'Er is al een demo-site voor deze lead gebouwd; verwijs ernaar ("ik heb al iets voor jullie gemaakt").' : 'Er is nog geen demo; bied aan er vrijblijvend een te maken.'}
+${leadHeeftDemo(lead) ? 'Er is al een demo-site voor deze lead gebouwd; verwijs ernaar ("ik heb al iets voor jullie gemaakt").' : 'Er is nog geen demo; bied aan er vrijblijvend een te maken.'}
 
 ${STYLE_RULES}
 
@@ -92,7 +92,7 @@ Antwoord met alleen het HTML-document, beginnend met <!doctype html>.`;
   }, () => ({ html: siteTemplate(input) }), opts);
 }
 function siteInputFromLead(l, extra = {}) {
-  return { naam: l.naam, branche: l.branche, plaats: l.plaats, telefoon: l.telefoon, email: l.email, adres: l.adres, boekingslink: l.boekingslink, diensten: '', stijl: 'licht', extra: '', ...extra };
+  return { naam: l.naam, branche: l.branche, plaats: l.plaats, telefoon: l.telefoon, email: l.email, adres: l.adres, boekingslink: l.boekingslink, website: l.website, instagram: l.instagram, notities: l.notities, diensten: '', stijl: 'licht', extra: '', ...extra };
 }
 async function runSite(input, leadId, opts = {}) {
   const r = await genSite(input, opts);
@@ -103,6 +103,63 @@ async function runSite(input, leadId, opts = {}) {
   Store.put('sites', site);
   if (site.leadId) Store.edit('leads', site.leadId, x => { x.siteId = site.id; x.bijgewerkt = Date.now(); });
   logAct('studio', `Demo-site gebouwd voor ${site.naam}${r.bron === 'sjabloon' ? ' (sjabloon)' : ''}`);
+  return site;
+}
+
+/* ---------- Studio via Claude Code ---------- */
+/* Claude Code bouwt de demo in de repo (demos/<slug>/index.html) en opent een PR.
+   Na het mergen staat hij live op GitHub Pages. HQ maakt de opdracht en de startlink. */
+const DEMO_REPO = 'GuyonvandenBos/speeltuin';
+const DEMO_PAGES = 'https://guyonvandenbos.github.io/speeltuin/demos/';
+const siteKlaar = s => !!s && (s.bouw !== 'code' || s.status === 'klaar');
+const leadHeeftDemo = l => !!(l && l.siteId && siteKlaar(Store.get('sites', l.siteId)));
+function demoSlug(naam, plaats) {
+  const base = slug([naam, plaats].filter(Boolean).join(' ')).slice(0, 48).replace(/-$/, '') || 'demo';
+  const taken = new Set(sites().map(s => s.slug).filter(Boolean));
+  let s = base, i = 2;
+  while (taken.has(s)) s = `${base}-${i++}`;
+  return s;
+}
+function codeBrief(input, slugNaam) {
+  const b = BRANCHE_CONTENT[input.branche] || BRANCHE_CONTENT.overig;
+  const stijl = { licht: 'licht en vriendelijk: witte basis, één warme accentkleur', donker: 'donker en strak: bijna zwarte basis, gebroken wit, gouden accent', fel: 'fel en opvallend: limegroen vlak in de hero, zwart en wit' }[input.stijl] || 'licht en vriendelijk';
+  const regels = [
+    `Bouw een demo-website voor een lead van ${P().bedrijf}. Volg demos/README.md in deze repo.`,
+    '',
+    `Map: demos/${slugNaam}/ (index.html plus eventuele assets)`,
+    `Live na merge: ${DEMO_PAGES}${slugNaam}/`,
+    '',
+    'GEGEVENS',
+    `Bedrijfsnaam: ${input.naam}`,
+    `Branche: ${BRANCHE_NAAM[input.branche] || input.branche}`,
+    input.plaats ? `Plaats: ${input.plaats}` : null,
+    `Telefoon: ${input.telefoon || 'onbekend, gebruik [telefoonnummer]'}`,
+    input.email ? `E-mail: ${input.email}` : null,
+    input.adres ? `Adres: ${input.adres}` : null,
+    input.website ? `Huidige website (bekijk voor echte gegevens): ${input.website}` : null,
+    input.instagram ? `Instagram: ${input.instagram}` : null,
+    safeUrl(input.boekingslink) ? `Boekingssysteem (alle afspraakknoppen linken hierheen): ${safeUrl(input.boekingslink)}` : null,
+    `Diensten: ${input.diensten ? String(input.diensten).split(/\n+/).map(x => x.trim()).filter(Boolean).join(', ') : 'kies passende diensten, zoals ' + b.diensten.map(d => d[0]).join(', ')}`,
+    `Stijl: ${stijl}`,
+    input.extra ? `Extra wensen: ${input.extra}` : null,
+    input.notities ? `Notities over de lead: ${clip(String(input.notities).replace(/\s+/g, ' '), 500)}` : null,
+    '',
+    'Zoek eerst online naar het bedrijf (Google Maps, socials) voor echte openingstijden, adres en sfeer. Verzin geen reviews, jaartallen of prijzen; gebruik [vierkante haken] voor wat ontbreekt.',
+    'Werk op een nieuwe branch en open een draft-PR. Zet in je laatste bericht de live-URL.'
+  ];
+  return regels.filter(x => x !== null).join('\n');
+}
+const codeLink = prompt => `https://claude.ai/code?prompt=${encodeURIComponent(prompt)}&repositories=${encodeURIComponent(DEMO_REPO)}`;
+function prepareCodeSite(input, leadId) {
+  const s = demoSlug(input.naam, input.plaats);
+  const site = {
+    id: uid('s'), leadId: leadId && leadById(leadId) ? leadId : null, naam: clip(input.naam, 80), branche: input.branche,
+    stijl: input.stijl, html: '', bron: 'code', bouw: 'code', status: 'wacht', slug: s, url: `${DEMO_PAGES}${s}/`,
+    prompt: codeBrief(input, s), aangemaakt: Date.now()
+  };
+  Store.put('sites', site);
+  if (site.leadId) Store.edit('leads', site.leadId, x => { x.siteId = site.id; x.bijgewerkt = Date.now(); });
+  logAct('studio', `Opdracht voor Claude Code klaargezet: demo voor ${site.naam}`);
   return site;
 }
 
@@ -191,7 +248,8 @@ async function executeTask(id, opts = {}) {
       else { await runPitch(l.id, opts); output = `Pitch klaar voor ${l.naam}: bezoek-script, DM en e-mail staan bij de lead.`; }
     } else if (t.type === 'demo') {
       if (!l) { ok = false; output = 'De lead bestaat niet meer.'; }
-      else { const s = await runSite(siteInputFromLead(l), l.id, opts); output = `Demo-site voor ${l.naam} staat in de Studio (${s.bron === 'ai' ? 'door Claude ontworpen' : 'sjabloon'}).`; }
+      else if (l.siteId && Store.get('sites', l.siteId)) { output = `${l.naam} heeft al een demo in de Studio.`; }
+      else { prepareCodeSite(siteInputFromLead(l), l.id); output = `Opdracht voor Claude Code staat klaar in de Studio. Klik daar op "Start in Claude Code" om de demo voor ${l.naam} te laten bouwen.`; }
     } else if (t.type === 'post') {
       const items = await runPosts(3, opts);
       output = `${items.length} posts klaar in Content: ${items.map(i => i.thema).join(', ')}.`;
@@ -341,7 +399,7 @@ async function startWerkdag() {
     if (p.autonomie === 'uitvoeren') {
       for (const t of open) {
         if (signal.aborted) throw { code: 'cancelled' };
-        const label = { pitch: 'Pitch schrijven', demo: 'Demo-site bouwen', post: 'Content schrijven', advies: 'Advies schrijven' }[t.type] || 'Taak uitvoeren';
+        const label = { pitch: 'Pitch schrijven', demo: 'Demo-opdracht voor Claude Code', post: 'Content schrijven', advies: 'Advies schrijven' }[t.type] || 'Taak uitvoeren';
         const i = step(`${label}: ${t.titel}…`, 'busy');
         const ok = await executeTask(t.id, { signal, onFallbackMsg: false });
         const after = Store.get('tasks', t.id);
