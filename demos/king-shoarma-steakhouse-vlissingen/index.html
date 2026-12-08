@@ -456,7 +456,14 @@ document.body.classList.remove('no-js');
 document.getElementById('yr').textContent = new Date().getFullYear();
 
 /* logo = terug naar boven */
-document.getElementById('to-top').addEventListener('click', e => { e.preventDefault(); scrollTo({top:0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); history.replaceState(null,'',location.pathname); });
+document.getElementById('to-top').addEventListener('click', e => {
+  e.preventDefault();
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top: 0, behavior: smooth ? 'smooth' : 'auto'});
+  /* vangnet: browsers die smooth scrollen negeren of afbreken */
+  setTimeout(() => { if (window.scrollY > 0) { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } }, smooth ? 900 : 0);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+});
 
 /* header-rand bij scrollen */
 const headerEl = document.getElementById('top');
