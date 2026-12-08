@@ -519,6 +519,17 @@ const WEBSTATUS = {
   slecht: 'Verouderde website',
   ok: 'Goede website'
 };
+/* Hoe benader je een lead: langsgaan bij een zaak, of vanuit huis (zzp'er op een woonadres) */
+const CONTACT = {
+  pand: 'Langsgaan',
+  thuis: 'Vanuit huis',
+  onbekend: 'Nog niet bekeken'
+};
+const CONTACT_UITLEG = {
+  pand: 'Zaak met een winkel of bedrijfspand: loop binnen met een demo op je telefoon.',
+  thuis: 'Woonadres of geen adres: niet aanbellen, maar bellen, mailen of een DM sturen.',
+  onbekend: 'Nog niet gecheckt of dit een zaak of een woonadres is.'
+};
 const BRANCHES = [
   { id: 'kapper', naam: 'Kapper / barbier', zoek: 'kapper' },
   { id: 'beauty', naam: 'Nagel- of schoonheidssalon', zoek: 'nagelstudio' },
@@ -1082,6 +1093,7 @@ function newLead(fields) {
     website: clip(fields.website, 160),
     boekingslink: clip(fields.boekingslink, 200),
     webStatus: WEBSTATUS[fields.webStatus] ? fields.webStatus : 'onbekend',
+    contact: CONTACT[fields.contact] ? fields.contact : 'onbekend',
     fase: FASE_NAAM[fields.fase] ? fields.fase : 'gevonden',
     bron: clip(fields.bron, 80),
     notities: clip(fields.notities, 2000),
@@ -1306,8 +1318,8 @@ function companyContext() {
   lines.push(`GROEIPLAN: huidige fase "${fase.titel}" (${fase.doel}). Open mijlpalen: ${fase.mijlpalen.filter(x => !msDone(x)).map(x => x.titel).join('; ') || 'geen'}.`);
   const L = leads().filter(l => l.fase !== 'afgewezen').sort((a, b) => leadScore(b) - leadScore(a)).slice(0, 18);
   if (L.length) {
-    lines.push('LEADS (id | naam | branche | plaats | fase | website | pitch | demo | volgende actie):');
-    for (const l of L) lines.push(`- ${l.id} | ${l.naam} | ${BRANCHE_NAAM[l.branche] || l.branche} | ${l.plaats || '?'} | ${FASE_NAAM[l.fase]} | ${WEBSTATUS[l.webStatus]} | ${l.pitch ? 'ja' : 'nee'} | ${l.siteId ? 'ja' : 'nee'} | ${l.volgendeActie || '-'}${l.volgendeDatum ? ' op ' + l.volgendeDatum : ''}`);
+    lines.push('LEADS (id | naam | branche | plaats | fase | website | aanpak | pitch | demo | volgende actie):');
+    for (const l of L) lines.push(`- ${l.id} | ${l.naam} | ${BRANCHE_NAAM[l.branche] || l.branche} | ${l.plaats || '?'} | ${FASE_NAAM[l.fase]} | ${WEBSTATUS[l.webStatus]} | ${CONTACT[l.contact] || CONTACT.onbekend} | ${l.pitch ? 'ja' : 'nee'} | ${l.siteId ? 'ja' : 'nee'} | ${l.volgendeActie || '-'}${l.volgendeDatum ? ' op ' + l.volgendeDatum : ''}`);
   } else lines.push('LEADS: nog geen.');
   const open = tasks().filter(t => t.status !== 'klaar').slice(0, 15);
   lines.push('OPEN TAKEN: ' + (open.length ? open.map(t => `[${t.eigenaar === 'ai' ? 'AI' : 'jij'}] ${t.titel}`).join('; ') : 'geen'));
@@ -1325,6 +1337,7 @@ function leadBrief(l) {
     l.plaats && `Plaats: ${l.plaats}`,
     `Huidige online situatie: ${WEBSTATUS[l.webStatus]}${l.website ? ' (' + l.website + ')' : ''}`,
     l.instagram && `Instagram/Facebook: ${l.instagram}`,
+    CONTACT[l.contact] && l.contact !== 'onbekend' && `Aanpak: ${CONTACT_UITLEG[l.contact]}`,
     l.boekingslink && `Bestaand boekingssysteem: ${l.boekingslink}`,
     l.bron && `Hoe we ze kennen: ${l.bron}`,
     l.notities && `Notities: ${l.notities}`
@@ -2329,7 +2342,7 @@ const VIEWS = [
   { id: 'instellingen', naam: 'Instellingen' }
 ];
 const ui = {
-  view: 'vandaag', leadQ: '', drawerLead: null, drawerTab: 'bezoek', confirmDel: '', device: 'desktop',
+  view: 'vandaag', leadQ: '', leadContact: 'alle', drawerLead: null, drawerTab: 'bezoek', confirmDel: '', device: 'desktop',
   postFilter: 'alle', drafts: {}, expanded: {}, calc: null, booted: false, pendingRender: false
 };
 
@@ -2595,15 +2608,26 @@ function cofounderHtml() {
 /* ---------- Leads ---------- */
 function leadsHtml() {
   const q = ui.leadQ.trim().toLowerCase();
-  const L = leads().filter(l => !q || [l.naam, l.plaats, BRANCHE_NAAM[l.branche], l.notities].join(' ').toLowerCase().includes(q));
+  const cf = ui.leadContact;
+  const contactOf = l => (CONTACT[l.contact] ? l.contact : 'onbekend');
+  const L = leads().filter(l => (!q || [l.naam, l.plaats, l.adres, BRANCHE_NAAM[l.branche], l.notities].join(' ').toLowerCase().includes(q)) && (cf === 'alle' || contactOf(l) === cf));
+  const cnt = k => leads().filter(l => k === 'alle' || contactOf(l) === k).length;
+  const filt = [['alle', 'Alle'], ['pand', 'Langsgaan'], ['thuis', 'Vanuit huis'], ['onbekend', 'Nog niet bekeken']]
+    .filter(([k]) => k !== 'onbekend' || cnt('onbekend'))
+    .map(([k, n]) => `<button class="btn sm ${cf === k ? 'primary' : ''}" data-act="leadContact" data-k="${k}" aria-pressed="${cf === k}">${k === 'pand' ? icon('map') : ''}${esc(n)} <span class="num">${cnt(k)}</span></button>`).join('');
   return `
   <div class="view-head"><div><h1>Leads</h1><p class="lead">Je pijplijn van gevonden tot klant. Open een lead voor de pitch, demo en offerte. Doel: ${esc(P().weekdoel)} bedrijven per week aanspreken.</p></div>
   <div class="row"><button class="btn" data-act="fetchSite" ${SiteSync.busy ? 'disabled' : ''}>${icon('inbox')}Aanvragen ophalen</button><button class="btn" data-act="leadfinder">${icon('map')}Leadfinder</button><button class="btn" data-act="importLeads">${icon('inbox')}Lijst plakken</button><button class="btn primary" data-act="newLead">${icon('plus')}Lead</button></div></div>
-  <div class="toolbar"><input class="input" id="leadQ" type="search" data-live="leadQ" placeholder="Zoek op naam, plaats of branche" value="${esc(ui.leadQ)}" aria-label="Zoek leads"><span class="small muted">${L.length} van ${leads().length} leads</span><span class="small muted" id="siteSyncStatus" style="margin-left:auto">Website: ${esc(siteSyncLabel())}</span></div>
+  <div class="toolbar"><input class="input" id="leadQ" type="search" data-live="leadQ" placeholder="Zoek op naam, plaats of branche" value="${esc(ui.leadQ)}" aria-label="Zoek leads"><div class="row" style="gap:6px" role="group" aria-label="Filter op aanpak">${filt}</div><span class="small muted">${L.length} van ${leads().length} leads</span><span class="small muted" id="siteSyncStatus" style="margin-left:auto">Website: ${esc(siteSyncLabel())}</span></div>
   ${leads().length ? `<div class="board-wrap"><div class="board">${FASES.map(f => {
     const items = L.filter(l => l.fase === f.id).sort((a, b) => leadScore(b) - leadScore(a));
     return `<div class="col"><div class="col-head"><span>${esc(f.naam)}</span><span class="num">${items.length}</span></div>${items.map(leadCard).join('') || '<p class="small muted" style="padding:4px">Leeg</p>'}</div>`;
   }).join('')}</div></div>` : `<section class="panel"><div class="empty">${icon('leads')}<p>Nog geen leads. Gebruik de Leadfinder om bedrijven te zoeken in Google Maps, plak een lijst, of voeg er een toe.</p></div></section>`}`;
+}
+function contactPill(l) {
+  const k = CONTACT[l.contact] ? l.contact : 'onbekend';
+  if (k === 'onbekend') return '';
+  return `<span class="pill ${k === 'pand' ? 'ok' : 'jij'}" title="${esc(CONTACT_UITLEG[k])}">${k === 'pand' ? icon('map') : ''}${esc(CONTACT[k])}</span>`;
 }
 function leadCard(l) {
   const s = leadScore(l);
@@ -2612,7 +2636,7 @@ function leadCard(l) {
   return `<div class="card" role="button" tabindex="0" data-act="openLead" data-id="${esc(l.id)}" aria-label="Open ${esc(l.naam)}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><span class="nm">${esc(l.naam)}</span><span class="score ${scoreClass(s)}" title="Kans-score">${s}</span></div>
     <span class="sub">${esc(BRANCHE_NAAM[l.branche] || '')}${l.plaats ? ' · ' + esc(l.plaats) : ''}</span>
-    <div class="tags"><span class="pill ${l.webStatus === 'geen' || l.webStatus === 'facebook' ? 'warn' : ''}">${esc(WEBSTATUS[l.webStatus] || '')}</span>${l.pitch ? '<span class="pill ai">Pitch</span>' : ''}${l.siteId ? '<span class="pill ai">Demo</span>' : ''}${l.volgendeDatum ? `<span class="pill ${l.volgendeDatum < today() ? 'bad' : ''}">${esc(fmtDate(l.volgendeDatum))}</span>` : ''}</div>
+    <div class="tags">${contactPill(l)}<span class="pill ${l.webStatus === 'geen' || l.webStatus === 'facebook' ? 'warn' : ''}">${esc(WEBSTATUS[l.webStatus] || '')}</span>${l.pitch ? '<span class="pill ai">Pitch</span>' : ''}${l.siteId ? '<span class="pill ai">Demo</span>' : ''}${l.volgendeDatum ? `<span class="pill ${l.volgendeDatum < today() ? 'bad' : ''}">${esc(fmtDate(l.volgendeDatum))}</span>` : ''}</div>
     ${next && ACTIEF.includes(l.fase) ? `<div style="display:flex;justify-content:flex-end"><button class="btn ghost sm" data-act="advanceLead" data-id="${esc(l.id)}" data-fase="${next.id}">${esc(next.naam)} ${icon('arrow')}</button></div>` : ''}
   </div>`;
 }
@@ -2644,6 +2668,7 @@ function renderDrawer() {
         : `<p class="muted small" style="margin-top:10px">Nog geen pitch. Laat je cofounder een bezoek-script, DM en e-mail schrijven die passen bij deze lead.</p>`}
     </div>
     <dl class="kv">
+      <dt>Aanpak</dt><dd>${contactPill(l) || esc(CONTACT.onbekend)} <span class="small muted">${esc(CONTACT_UITLEG[CONTACT[l.contact] ? l.contact : 'onbekend'])}</span></dd>
       <dt>Online nu</dt><dd>${esc(WEBSTATUS[l.webStatus])}${safeUrl(l.website) ? ` · <a href="${esc(safeUrl(l.website))}" target="_blank" rel="noopener">bekijk site</a>` : l.website ? ' · ' + esc(l.website) : ''}</dd>
       <dt>Kans-score</dt><dd><span class="score ${scoreClass(leadScore(l))}">${leadScore(l)}/100</span></dd>
       ${l.telefoon ? `<dt>Telefoon</dt><dd class="mono">${esc(l.telefoon)}</dd>` : ''}
@@ -2937,6 +2962,7 @@ function leadForm(l) {
     ${inp('naam', 'Bedrijfsnaam *', 'text', 'required maxlength="80"')}
     <label class="field">Branche<select class="input" name="branche">${BRANCHES.map(b => opt(b.id, b.naam, v.branche)).join('')}</select></label>
     ${inp('plaats', 'Plaats', 'text', 'maxlength="60"')}
+    <label class="field">Aanpak<select class="input" name="contact">${Object.entries(CONTACT).map(([k, n]) => opt(k, k === 'pand' ? 'Langsgaan (winkel/bedrijfspand)' : k === 'thuis' ? 'Vanuit huis (bellen/mail/DM)' : n, v.contact || 'onbekend')).join('')}</select></label>
     <label class="field">Online nu<select class="input" name="webStatus">${Object.entries(WEBSTATUS).map(([k, n]) => opt(k, n, v.webStatus)).join('')}</select></label>
     ${inp('telefoon', 'Telefoon', 'tel', 'maxlength="40"')}
     ${inp('email', 'E-mail', 'email', 'maxlength="80"')}
@@ -2962,6 +2988,7 @@ function submitLead(form) {
       for (const k of ['naam', 'plaats', 'adres', 'telefoon', 'email', 'instagram', 'website', 'boekingslink', 'bron', 'notities', 'volgendeActie']) l[k] = clip(fd[k], k === 'notities' ? 2000 : 200);
       l.branche = BRANCHE_NAAM[fd.branche] ? fd.branche : l.branche;
       l.webStatus = WEBSTATUS[fd.webStatus] ? fd.webStatus : l.webStatus;
+      l.contact = CONTACT[fd.contact] ? fd.contact : (l.contact || 'onbekend');
       l.volgendeDatum = isDate(fd.volgendeDatum) ? fd.volgendeDatum : '';
       l.waarde = num(fd.waarde, 0);
       l.bijgewerkt = Date.now();
@@ -3281,8 +3308,9 @@ const actions = {
   delTask: el => Store.del('tasks', el.dataset.id),
   expand: el => { ui.expanded[el.dataset.id] = !ui.expanded[el.dataset.id]; scheduleRender(); },
   newTask: () => taskModal(),
-  openLead: el => { ui.drawerLead = el.dataset.id; ui.drawerTab = 'bezoek'; ui.confirmDel = ''; closeModal(); renderDrawer(); const d = $('.drawer'); if (d) d.focus(); },
+  openLead: el => { ui.drawerLead = el.dataset.id; const ol = leadById(el.dataset.id); ui.drawerTab = ol && ol.contact === 'thuis' ? 'email' : 'bezoek'; ui.confirmDel = ''; closeModal(); renderDrawer(); const d = $('.drawer'); if (d) d.focus(); },
   closeDrawer: () => { ui.drawerLead = null; ui.confirmDel = ''; renderDrawer(); },
+  leadContact: el => { ui.leadContact = el.dataset.k; scheduleRender(); },
   drawerTab: el => { ui.drawerTab = el.dataset.tab; renderDrawer(); },
   setFase: el => setFase(el.dataset.id, el.dataset.fase),
   advanceLead: el => setFase(el.dataset.id, el.dataset.fase),
@@ -3294,7 +3322,7 @@ const actions = {
     const id = el.dataset.id;
     if (busy['pitch:' + id]) return;
     setBusy('pitch:' + id, true);
-    try { await runPitch(id); ui.drawerTab = 'bezoek'; toast('Pitch klaar.'); } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('pitch:' + id, false); }
+    try { await runPitch(id); ui.drawerTab = leadById(id) && leadById(id).contact === 'thuis' ? 'email' : 'bezoek'; toast('Pitch klaar.'); } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('pitch:' + id, false); }
   },
   copyPitch: el => {
     const l = leadById(el.dataset.id);

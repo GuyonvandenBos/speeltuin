@@ -83,6 +83,17 @@ const WEBSTATUS = {
   slecht: 'Verouderde website',
   ok: 'Goede website'
 };
+/* Hoe benader je een lead: langsgaan bij een zaak, of vanuit huis (zzp'er op een woonadres) */
+const CONTACT = {
+  pand: 'Langsgaan',
+  thuis: 'Vanuit huis',
+  onbekend: 'Nog niet bekeken'
+};
+const CONTACT_UITLEG = {
+  pand: 'Zaak met een winkel of bedrijfspand: loop binnen met een demo op je telefoon.',
+  thuis: 'Woonadres of geen adres: niet aanbellen, maar bellen, mailen of een DM sturen.',
+  onbekend: 'Nog niet gecheckt of dit een zaak of een woonadres is.'
+};
 const BRANCHES = [
   { id: 'kapper', naam: 'Kapper / barbier', zoek: 'kapper' },
   { id: 'beauty', naam: 'Nagel- of schoonheidssalon', zoek: 'nagelstudio' },

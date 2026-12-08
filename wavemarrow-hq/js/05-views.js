@@ -12,7 +12,7 @@ const VIEWS = [
   { id: 'instellingen', naam: 'Instellingen' }
 ];
 const ui = {
-  view: 'vandaag', leadQ: '', drawerLead: null, drawerTab: 'bezoek', confirmDel: '', device: 'desktop',
+  view: 'vandaag', leadQ: '', leadContact: 'alle', drawerLead: null, drawerTab: 'bezoek', confirmDel: '', device: 'desktop',
   postFilter: 'alle', drafts: {}, expanded: {}, calc: null, booted: false, pendingRender: false
 };
 
@@ -278,15 +278,26 @@ function cofounderHtml() {
 /* ---------- Leads ---------- */
 function leadsHtml() {
   const q = ui.leadQ.trim().toLowerCase();
-  const L = leads().filter(l => !q || [l.naam, l.plaats, BRANCHE_NAAM[l.branche], l.notities].join(' ').toLowerCase().includes(q));
+  const cf = ui.leadContact;
+  const contactOf = l => (CONTACT[l.contact] ? l.contact : 'onbekend');
+  const L = leads().filter(l => (!q || [l.naam, l.plaats, l.adres, BRANCHE_NAAM[l.branche], l.notities].join(' ').toLowerCase().includes(q)) && (cf === 'alle' || contactOf(l) === cf));
+  const cnt = k => leads().filter(l => k === 'alle' || contactOf(l) === k).length;
+  const filt = [['alle', 'Alle'], ['pand', 'Langsgaan'], ['thuis', 'Vanuit huis'], ['onbekend', 'Nog niet bekeken']]
+    .filter(([k]) => k !== 'onbekend' || cnt('onbekend'))
+    .map(([k, n]) => `<button class="btn sm ${cf === k ? 'primary' : ''}" data-act="leadContact" data-k="${k}" aria-pressed="${cf === k}">${k === 'pand' ? icon('map') : ''}${esc(n)} <span class="num">${cnt(k)}</span></button>`).join('');
   return `
   <div class="view-head"><div><h1>Leads</h1><p class="lead">Je pijplijn van gevonden tot klant. Open een lead voor de pitch, demo en offerte. Doel: ${esc(P().weekdoel)} bedrijven per week aanspreken.</p></div>
   <div class="row"><button class="btn" data-act="fetchSite" ${SiteSync.busy ? 'disabled' : ''}>${icon('inbox')}Aanvragen ophalen</button><button class="btn" data-act="leadfinder">${icon('map')}Leadfinder</button><button class="btn" data-act="importLeads">${icon('inbox')}Lijst plakken</button><button class="btn primary" data-act="newLead">${icon('plus')}Lead</button></div></div>
-  <div class="toolbar"><input class="input" id="leadQ" type="search" data-live="leadQ" placeholder="Zoek op naam, plaats of branche" value="${esc(ui.leadQ)}" aria-label="Zoek leads"><span class="small muted">${L.length} van ${leads().length} leads</span><span class="small muted" id="siteSyncStatus" style="margin-left:auto">Website: ${esc(siteSyncLabel())}</span></div>
+  <div class="toolbar"><input class="input" id="leadQ" type="search" data-live="leadQ" placeholder="Zoek op naam, plaats of branche" value="${esc(ui.leadQ)}" aria-label="Zoek leads"><div class="row" style="gap:6px" role="group" aria-label="Filter op aanpak">${filt}</div><span class="small muted">${L.length} van ${leads().length} leads</span><span class="small muted" id="siteSyncStatus" style="margin-left:auto">Website: ${esc(siteSyncLabel())}</span></div>
   ${leads().length ? `<div class="board-wrap"><div class="board">${FASES.map(f => {
     const items = L.filter(l => l.fase === f.id).sort((a, b) => leadScore(b) - leadScore(a));
     return `<div class="col"><div class="col-head"><span>${esc(f.naam)}</span><span class="num">${items.length}</span></div>${items.map(leadCard).join('') || '<p class="small muted" style="padding:4px">Leeg</p>'}</div>`;
   }).join('')}</div></div>` : `<section class="panel"><div class="empty">${icon('leads')}<p>Nog geen leads. Gebruik de Leadfinder om bedrijven te zoeken in Google Maps, plak een lijst, of voeg er een toe.</p></div></section>`}`;
+}
+function contactPill(l) {
+  const k = CONTACT[l.contact] ? l.contact : 'onbekend';
+  if (k === 'onbekend') return '';
+  return `<span class="pill ${k === 'pand' ? 'ok' : 'jij'}" title="${esc(CONTACT_UITLEG[k])}">${k === 'pand' ? icon('map') : ''}${esc(CONTACT[k])}</span>`;
 }
 function leadCard(l) {
   const s = leadScore(l);
@@ -295,7 +306,7 @@ function leadCard(l) {
   return `<div class="card" role="button" tabindex="0" data-act="openLead" data-id="${esc(l.id)}" aria-label="Open ${esc(l.naam)}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><span class="nm">${esc(l.naam)}</span><span class="score ${scoreClass(s)}" title="Kans-score">${s}</span></div>
     <span class="sub">${esc(BRANCHE_NAAM[l.branche] || '')}${l.plaats ? ' · ' + esc(l.plaats) : ''}</span>
-    <div class="tags"><span class="pill ${l.webStatus === 'geen' || l.webStatus === 'facebook' ? 'warn' : ''}">${esc(WEBSTATUS[l.webStatus] || '')}</span>${l.pitch ? '<span class="pill ai">Pitch</span>' : ''}${l.siteId ? '<span class="pill ai">Demo</span>' : ''}${l.volgendeDatum ? `<span class="pill ${l.volgendeDatum < today() ? 'bad' : ''}">${esc(fmtDate(l.volgendeDatum))}</span>` : ''}</div>
+    <div class="tags">${contactPill(l)}<span class="pill ${l.webStatus === 'geen' || l.webStatus === 'facebook' ? 'warn' : ''}">${esc(WEBSTATUS[l.webStatus] || '')}</span>${l.pitch ? '<span class="pill ai">Pitch</span>' : ''}${l.siteId ? '<span class="pill ai">Demo</span>' : ''}${l.volgendeDatum ? `<span class="pill ${l.volgendeDatum < today() ? 'bad' : ''}">${esc(fmtDate(l.volgendeDatum))}</span>` : ''}</div>
     ${next && ACTIEF.includes(l.fase) ? `<div style="display:flex;justify-content:flex-end"><button class="btn ghost sm" data-act="advanceLead" data-id="${esc(l.id)}" data-fase="${next.id}">${esc(next.naam)} ${icon('arrow')}</button></div>` : ''}
   </div>`;
 }
@@ -327,6 +338,7 @@ function renderDrawer() {
         : `<p class="muted small" style="margin-top:10px">Nog geen pitch. Laat je cofounder een bezoek-script, DM en e-mail schrijven die passen bij deze lead.</p>`}
     </div>
     <dl class="kv">
+      <dt>Aanpak</dt><dd>${contactPill(l) || esc(CONTACT.onbekend)} <span class="small muted">${esc(CONTACT_UITLEG[CONTACT[l.contact] ? l.contact : 'onbekend'])}</span></dd>
       <dt>Online nu</dt><dd>${esc(WEBSTATUS[l.webStatus])}${safeUrl(l.website) ? ` · <a href="${esc(safeUrl(l.website))}" target="_blank" rel="noopener">bekijk site</a>` : l.website ? ' · ' + esc(l.website) : ''}</dd>
       <dt>Kans-score</dt><dd><span class="score ${scoreClass(leadScore(l))}">${leadScore(l)}/100</span></dd>
       ${l.telefoon ? `<dt>Telefoon</dt><dd class="mono">${esc(l.telefoon)}</dd>` : ''}

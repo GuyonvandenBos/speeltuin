@@ -34,6 +34,7 @@ function newLead(fields) {
     website: clip(fields.website, 160),
     boekingslink: clip(fields.boekingslink, 200),
     webStatus: WEBSTATUS[fields.webStatus] ? fields.webStatus : 'onbekend',
+    contact: CONTACT[fields.contact] ? fields.contact : 'onbekend',
     fase: FASE_NAAM[fields.fase] ? fields.fase : 'gevonden',
     bron: clip(fields.bron, 80),
     notities: clip(fields.notities, 2000),
@@ -258,8 +259,8 @@ function companyContext() {
   lines.push(`GROEIPLAN: huidige fase "${fase.titel}" (${fase.doel}). Open mijlpalen: ${fase.mijlpalen.filter(x => !msDone(x)).map(x => x.titel).join('; ') || 'geen'}.`);
   const L = leads().filter(l => l.fase !== 'afgewezen').sort((a, b) => leadScore(b) - leadScore(a)).slice(0, 18);
   if (L.length) {
-    lines.push('LEADS (id | naam | branche | plaats | fase | website | pitch | demo | volgende actie):');
-    for (const l of L) lines.push(`- ${l.id} | ${l.naam} | ${BRANCHE_NAAM[l.branche] || l.branche} | ${l.plaats || '?'} | ${FASE_NAAM[l.fase]} | ${WEBSTATUS[l.webStatus]} | ${l.pitch ? 'ja' : 'nee'} | ${l.siteId ? 'ja' : 'nee'} | ${l.volgendeActie || '-'}${l.volgendeDatum ? ' op ' + l.volgendeDatum : ''}`);
+    lines.push('LEADS (id | naam | branche | plaats | fase | website | aanpak | pitch | demo | volgende actie):');
+    for (const l of L) lines.push(`- ${l.id} | ${l.naam} | ${BRANCHE_NAAM[l.branche] || l.branche} | ${l.plaats || '?'} | ${FASE_NAAM[l.fase]} | ${WEBSTATUS[l.webStatus]} | ${CONTACT[l.contact] || CONTACT.onbekend} | ${l.pitch ? 'ja' : 'nee'} | ${l.siteId ? 'ja' : 'nee'} | ${l.volgendeActie || '-'}${l.volgendeDatum ? ' op ' + l.volgendeDatum : ''}`);
   } else lines.push('LEADS: nog geen.');
   const open = tasks().filter(t => t.status !== 'klaar').slice(0, 15);
   lines.push('OPEN TAKEN: ' + (open.length ? open.map(t => `[${t.eigenaar === 'ai' ? 'AI' : 'jij'}] ${t.titel}`).join('; ') : 'geen'));
@@ -277,6 +278,7 @@ function leadBrief(l) {
     l.plaats && `Plaats: ${l.plaats}`,
     `Huidige online situatie: ${WEBSTATUS[l.webStatus]}${l.website ? ' (' + l.website + ')' : ''}`,
     l.instagram && `Instagram/Facebook: ${l.instagram}`,
+    CONTACT[l.contact] && l.contact !== 'onbekend' && `Aanpak: ${CONTACT_UITLEG[l.contact]}`,
     l.boekingslink && `Bestaand boekingssysteem: ${l.boekingslink}`,
     l.bron && `Hoe we ze kennen: ${l.bron}`,
     l.notities && `Notities: ${l.notities}`
