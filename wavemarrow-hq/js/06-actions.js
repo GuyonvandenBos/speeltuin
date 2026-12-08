@@ -471,6 +471,15 @@ const actions = {
   },
   newPost: () => postModal(null),
   editPost: el => postModal(el.dataset.id),
+  copyAanloop: el => { const t = AANLOOP_TEKSTEN.find(x => x.id === el.dataset.id); if (t) copyText(t.tekst(P()), 'Tekst'); },
+  aanloopToContent: () => {
+    const p = P();
+    const nieuw = STARTPOSTS.filter(s => !posts().some(x => x.thema === s.thema));
+    nieuw.forEach((s, i) => Store.put('posts', { id: uid('p'), kanaal: s.kanaal, thema: s.thema, tekst: s.tekst(p) + (s.beeld ? '\n\n[Beeld: ' + s.beeld + ']' : ''), status: 'idee', bron: 'sjabloon', aangemaakt: Date.now() - i }));
+    if (nieuw.length) logAct('marketing', `${nieuw.length} startposts in Content gezet`, 'jij');
+    toast(nieuw.length ? `${nieuw.length} posts staan nu in Content als idee.` : 'Alle startposts staan al in Content.');
+  },
+  askReferral: el => { const l = leadById(el.dataset.id); if (l) { copyText(referralText(l), 'Doorverwijsbericht'); logAct('sales', `Doorverwijsbericht gekopieerd voor ${l.naam}`, 'jij'); } },
   copyPost: el => { const p = Store.get('posts', el.dataset.id); if (p) copyText(p.tekst, 'Post'); },
   delPost: el => Store.del('posts', el.dataset.id),
   postFilter: el => { ui.postFilter = el.dataset.f; scheduleRender(); },
