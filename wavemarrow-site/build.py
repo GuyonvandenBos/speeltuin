@@ -61,7 +61,9 @@ LASTMOD = '2026-12-08'
 # Profielen van Wavemarrow elders op het web (Instagram, LinkedIn, Google Bedrijfsprofiel, KVK ...).
 # Google gebruikt deze 'sameAs'-links om te snappen dat het allemaal over hetzelfde bedrijf gaat.
 # Zet hier alleen echte, openbare URL's van Wavemarrow zelf in.
-SAME_AS = []
+SAME_AS = [
+    'https://www.google.com/maps?cid=17910109199043636209',  # Google Bedrijfsprofiel (gecontroleerd 8 dec 2026)
+]
 ORG_ID = 'https://wavemarrow.nl/#wavemarrow'  # vaste id van het bedrijf, op .nl en .com hetzelfde
 
 
@@ -77,6 +79,7 @@ def entity_graph(business):
         'address': {'@type': 'PostalAddress', 'addressLocality': 'Vlissingen', 'addressRegion': 'Zeeland', 'addressCountry': 'NL'},
         'knowsAbout': ['Web design', 'Website development', 'Web apps', 'UI design', 'Local SEO'] if en
                       else ['Webdesign', 'Website laten maken', 'Web-apps', 'UI-design', 'Lokale vindbaarheid in Google'],
+        'hasMap': 'https://www.google.com/maps?cid=17910109199043636209',
         'sameAs': [u for u in [SITE + '/', SITE_EN + '/'] if not u.startswith(site)] + SAME_AS,
     })
     website = {'@type': 'WebSite', '@id': site + '/#website', 'url': site + '/', 'name': 'Wavemarrow',
