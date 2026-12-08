@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>King Shoarma Steakhouse · Shoarma en grill in Vlissingen</title>
+<title>KING Shoarma Grillroom · Shoarma en grill in Vlissingen</title>
 <meta name="description" content="Shoarma, grill en spareribs uit de Sint Jacobsstraat in Vlissingen. Afhalen of laten bezorgen, elke dag vanaf 16:00. Bel 0118 415 654.">
 <meta name="theme-color" content="#fff7e6">
-<meta property="og:title" content="King Shoarma Steakhouse, Vlissingen">
+<meta property="og:title" content="KING Shoarma Grillroom, Vlissingen">
 <meta property="og:description" content="Shoarma, grill en spareribs. Afhalen of bezorgen, elke dag vanaf 16:00.">
 <meta property="og:type" content="restaurant">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a1c07'/%3E%3Cpath d='M12 44 9 20l13 10 10-16 10 16 13-10-3 24z' fill='%23f2b320'/%3E%3C/svg%3E">
@@ -18,7 +18,7 @@
 {
   "@context": "https://schema.org",
   "@type": "Restaurant",
-  "name": "King Shoarma Steakhouse",
+  "name": "KING Shoarma Grillroom",
   "servesCuisine": ["Shoarma", "Grill", "Spareribs"],
   "telephone": "+31118415654",
   "address": {
@@ -119,7 +119,7 @@ nav.links a:hover{color:var(--ink)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* band */
-.band{background:var(--ink);color:var(--bg);overflow:hidden;padding:16px 0;transform:rotate(-1.2deg) scaleX(1.03)}
+.band{background:var(--ink);color:var(--bg);overflow:hidden;contain:paint;max-width:100%;padding:16px 0}
 .band-track{display:flex;width:max-content;animation:slide 28s linear infinite}
 .band-track span{font:800 1.35rem/1 var(--display);padding:0 22px;white-space:nowrap;display:flex;align-items:center;gap:44px}
 .band-track span::after{content:"♛";color:var(--gold);font-size:1rem}
@@ -249,6 +249,16 @@ table.times tr.today td{background:var(--gold)}
 .sec-gold .ph{background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 14px,transparent 14px 28px);border-color:rgba(42,28,7,.35);color:var(--ink)}
 .sec-gold + section{padding-top:80px!important}
 footer .wrap{border-color:var(--line)}
+
+/* menu-tabs */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #5a4116;background:transparent;color:#fff3d6;font:600 .95rem var(--text);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.chip:hover{border-color:var(--gold)}
+.chip[aria-selected="true"]{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.cat-note{margin:0 0 16px;color:#e2cfa6}
+.menu-panel:not([hidden]){animation:fadeup .35s ease}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body class="no-js">
@@ -268,7 +278,7 @@ footer .wrap{border-color:var(--line)}
 
 <header class="top" id="top">
   <div class="wrap bar">
-    <a class="brand" href="#" id="to-top" aria-label="King Shoarma, terug naar boven"><img src="img/logo-king.png" alt="KING Shoarma Grillroom" width="448" height="140"></a>
+    <a class="brand" href="#" id="to-top" aria-label="KING Shoarma Grillroom, terug naar boven"><img src="img/logo-king.png" alt="KING Shoarma Grillroom" width="448" height="140"></a>
     <nav class="links" aria-label="Hoofdmenu">
       <a href="#menu">Menu</a>
       <a href="#bezorgen">Bezorgen</a>
@@ -287,7 +297,7 @@ footer .wrap{border-color:var(--line)}
         <h1 id="h1" class="rv">Shoarma en grill, <em>vers van het vuur</em>.</h1>
         <p class="lead rv">Uit de Sint Jacobsstraat in Vlissingen. Kom het halen of laat het bezorgen, warm en op tijd.</p>
         <div class="cta-row rv">
-          <a class="btn btn-gold" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
+          <a class="btn btn-gold" href="https://www.shoarma-king.nl/menu/afhaal" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
           <a class="btn btn-line" href="tel:+31118415654"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bel 0118 415 654</a>
         </div>
         <div class="facts rv">
@@ -298,7 +308,7 @@ footer .wrap{border-color:var(--line)}
       </div>
 
       <div class="art rv">
-        <div class="photo"><img src="img/spareribs.jpg" alt="Spareribs met friet van King Shoarma" width="1600" height="1067" fetchpriority="high"></div>
+        <div class="photo"><img src="img/spareribs.jpg" alt="Spareribs met friet van KING Shoarma Grillroom" width="1600" height="1067" fetchpriority="high"></div>
         <div class="badge">
           <svg class="ring" viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text font-family="Inter,sans-serif" font-weight="600" font-size="11.5" letter-spacing="3.2" fill="currentColor"><textPath href="#circ">VLISSINGEN · SHOARMA · GRILL · </textPath></text></svg>
           <svg class="crown"><use href="#i-crown"/></svg>
@@ -317,7 +327,7 @@ footer .wrap{border-color:var(--line)}
   <section id="diensten" aria-labelledby="h-diensten">
     <div class="wrap">
       <div class="head rv">
-        <p class="eyebrow">Zo eet je bij King</p>
+        <p class="eyebrow">Zo eet je bij KING</p>
         <h2 id="h-diensten">Halen, laten brengen of samen eten</h2>
       </div>
       <div class="cards">
@@ -336,13 +346,13 @@ footer .wrap{border-color:var(--line)}
         <article class="card rv">
           <div class="ic"><svg aria-hidden="true"><use href="#i-flame"/></svg></div>
           <h3>Grill &amp; spareribs</h3>
-          <p>Naast de shoarma draait de grill: spareribs, [steaks] en [schotels]. Gewoon, goed en royaal.</p>
+          <p>Spareribs in zeven smaken, steaks en een T-bone van de lavagrill. Gewoon, goed en royaal.</p>
           <a class="more" href="#menu">Bekijk het menu →</a>
         </article>
         <article class="card rv">
           <div class="ic"><svg aria-hidden="true"><use href="#i-users"/></svg></div>
           <h3>Groepen</h3>
-          <p>Eten voor een verjaardag, het team of de club? Bel vooraf, dan staat [de grote bestelling of schotel] op tijd klaar.</p>
+          <p>Eten voor een verjaardag, het team of de club? Bel vooraf, dan staat alles op tijd klaar. Met z'n tweeën? Probeer de Royal mix.</p>
           <a class="more" href="tel:+31118415654">Even overleggen →</a>
         </article>
       </div>
@@ -354,19 +364,152 @@ footer .wrap{border-color:var(--line)}
       <div class="head rv">
         <p class="eyebrow">Menu</p>
         <h2 id="h-menu">Eerst kijken, dan kiezen</h2>
-        <p>Het menu staat hier gewoon open: geen postcode nodig, ook niet als we dicht zijn.</p>
+        <p>Het hele menu met prijzen, gewoon open: geen postcode nodig, ook niet als we dicht zijn.</p>
       </div>
-      <div class="menu">
-        <div class="dish rv"><div><h3>Spare-ribs mild</h3><p>[Met friet en saus]</p></div><span class="price">[€ —]</span></div>
-        <div class="dish rv"><div><h3>Spare-ribs zoet en heet</h3><p>[Met friet en saus]</p></div><span class="price">[€ —]</span></div>
-        <div class="dish rv"><div><h3>Spare-ribs hot</h3><p>[Met friet en saus]</p></div><span class="price">[€ —]</span></div>
-        <div class="dish rv"><div><h3>Kapsalon shoarma groot</h3><p>[Shoarma, friet, kaas en salade]</p></div><span class="price">[€ —]</span></div>
-        <div class="dish rv"><div><h3>Broodje hot chicken</h3><p>[Omschrijving]</p></div><span class="price">[€ —]</span></div>
-        <div class="dish rv"><div><h3>[Broodje shoarma]</h3><p>[Omschrijving]</p></div><span class="price">[€ —]</span></div>
+      <div class="chips rv" role="tablist" aria-label="Menukaart">
+        <button class="chip" role="tab" id="t-cat0" aria-controls="cat0" aria-selected="true">Schotels</button>
+        <button class="chip" role="tab" id="t-cat1" aria-controls="cat1" aria-selected="false" tabindex="-1">Steaks</button>
+        <button class="chip" role="tab" id="t-cat2" aria-controls="cat2" aria-selected="false" tabindex="-1">Mixed grill</button>
+        <button class="chip" role="tab" id="t-cat3" aria-controls="cat3" aria-selected="false" tabindex="-1">Spareribs</button>
+        <button class="chip" role="tab" id="t-cat4" aria-controls="cat4" aria-selected="false" tabindex="-1">Broodjes</button>
+        <button class="chip" role="tab" id="t-cat5" aria-controls="cat5" aria-selected="false" tabindex="-1">Kapsalon</button>
+        <button class="chip" role="tab" id="t-cat6" aria-controls="cat6" aria-selected="false" tabindex="-1">Turkse pizza</button>
+        <button class="chip" role="tab" id="t-cat7" aria-controls="cat7" aria-selected="false" tabindex="-1">Kip &amp; kids</button>
+        <button class="chip" role="tab" id="t-cat8" aria-controls="cat8" aria-selected="false" tabindex="-1">Salades &amp; extra's</button>
+        <button class="chip" role="tab" id="t-cat9" aria-controls="cat9" aria-selected="false" tabindex="-1">Dranken</button>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat0" aria-labelledby="t-cat0">
+        <p class="cat-note">Bij alle schotels: friet, salade en saus.</p>
+        <div class="menu">
+          <div class="dish"><div><h3>Shoarma King</h3><p>Met gebakken uien en paprika</p></div><span class="price">vanaf € 17,50</span></div>
+          <div class="dish"><div><h3>Shoarma</h3><p>Met patat, salade en pita</p></div><span class="price">vanaf € 16,50</span></div>
+          <div class="dish"><div><h3>Kipshoarma</h3><p>Met patat, salade en pitabrood</p></div><span class="price">vanaf € 17,50</span></div>
+          <div class="dish"><div><h3>Lamsshoarma</h3><p>Met patat, salade en pitabrood</p></div><span class="price">vanaf € 18,50</span></div>
+          <div class="dish"><div><h3>Shoarma Hawaii</h3><p>Met ananas</p></div><span class="price">vanaf € 17,50</span></div>
+          <div class="dish"><div><h3>Halve kip</h3></div><span class="price">vanaf € 14,50</span></div>
+          <div class="dish"><div><h3>Gegrilde kipfilet</h3></div><span class="price">vanaf € 17,50</span></div>
+          <div class="dish"><div><h3>Shaslick</h3></div><span class="price">vanaf € 19,50</span></div>
+          <div class="dish"><div><h3>Hot chicken</h3><p>Met patat, salade en pitabrood</p></div><span class="price">vanaf € 18,50</span></div>
+          <div class="dish"><div><h3>Kipsaté</h3><p>Met patat en salade</p></div><span class="price">vanaf € 16,00</span></div>
+          <div class="dish"><div><h3>Lamskoteletten</h3></div><span class="price">vanaf € 17,50</span></div>
+          <div class="dish"><div><h3>Hamburger Hawaii</h3></div><span class="price">€ 13,50</span></div>
+          <div class="dish"><div><h3>Falafel</h3></div><span class="price">vanaf € 13,50</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat1" aria-labelledby="t-cat1" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Varkenshaas</h3></div><span class="price">vanaf € 18,50</span></div>
+          <div class="dish"><div><h3>Entrecote</h3><p>± 250 gram</p></div><span class="price">vanaf € 22,50</span></div>
+          <div class="dish"><div><h3>Biefstuk</h3><p>± 200 gram</p></div><span class="price">vanaf € 19,50</span></div>
+          <div class="dish"><div><h3>T-bone steak</h3><p>± 500 gram, van de lavagrill met uien en paprika</p></div><span class="price">vanaf € 25,00</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat2" aria-labelledby="t-cat2" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>King mixed grill</h3><p>Shoarma, spareribs en kipfilet</p></div><span class="price">vanaf € 22,00</span></div>
+          <div class="dish"><div><h3>Royal mix 1 persoon</h3><p>Shoarma, spareribs, kipfilet en lamskotelet</p></div><span class="price">vanaf € 23,50</span></div>
+          <div class="dish"><div><h3>Royal mix 2 personen</h3><p>Shoarma, spareribs, kipfilet en lamskotelet</p></div><span class="price">vanaf € 43,50</span></div>
+          <div class="dish"><div><h3>Duo: shoarma en shaslick</h3></div><span class="price">€ 21,00</span></div>
+          <div class="dish"><div><h3>Duo: shoarma en spareribs</h3></div><span class="price">€ 21,00</span></div>
+          <div class="dish"><div><h3>Duo: shoarma en kipshoarma</h3></div><span class="price">€ 21,00</span></div>
+          <div class="dish"><div><h3>Duo: shoarma en kipfilet</h3></div><span class="price">€ 21,00</span></div>
+          <div class="dish"><div><h3>Duo: lamsshoarma en shaslick</h3></div><span class="price">€ 22,00</span></div>
+          <div class="dish"><div><h3>Duo: lamsshoarma en spareribs</h3></div><span class="price">€ 22,00</span></div>
+          <div class="dish"><div><h3>Duo: lamsshoarma en kipshoarma</h3></div><span class="price">€ 22,00</span></div>
+          <div class="dish"><div><h3>Duo: lamsshoarma en kipfilet</h3></div><span class="price">€ 22,00</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat3" aria-labelledby="t-cat3" hidden>
+        <p class="cat-note">Met salade, friet of gebakken aardappelen en een saus.</p>
+        <div class="menu">
+          <div class="dish"><div><h3>Spare-ribs</h3></div><span class="price">vanaf € 19,50</span></div>
+          <div class="dish"><div><h3>Spare-ribs mild</h3></div><span class="price">vanaf € 21,00</span></div>
+          <div class="dish"><div><h3>Spare-ribs Mexicaans</h3></div><span class="price">vanaf € 21,00</span></div>
+          <div class="dish"><div><h3>Spare-ribs hot</h3></div><span class="price">vanaf € 21,00</span></div>
+          <div class="dish"><div><h3>Spare-ribs zoet</h3></div><span class="price">vanaf € 21,00</span></div>
+          <div class="dish"><div><h3>Spare-ribs zoet en heet</h3></div><span class="price">vanaf € 21,00</span></div>
+          <div class="dish"><div><h3>Spare-ribs knoflook</h3></div><span class="price">vanaf € 21,00</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat4" aria-labelledby="t-cat4" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Broodje shoarma</h3></div><span class="price">vanaf € 8,00</span></div>
+          <div class="dish"><div><h3>Broodje kipshoarma</h3></div><span class="price">vanaf € 8,50</span></div>
+          <div class="dish"><div><h3>Broodje lamsshoarma</h3></div><span class="price">vanaf € 8,50</span></div>
+          <div class="dish"><div><h3>Broodje shoarma kaas</h3></div><span class="price">vanaf € 9,50</span></div>
+          <div class="dish"><div><h3>Broodje shoarma King</h3></div><span class="price">vanaf € 8,50</span></div>
+          <div class="dish"><div><h3>Broodje shoarma Hawaii</h3></div><span class="price">vanaf € 8,50</span></div>
+          <div class="dish"><div><h3>Broodje hot chicken</h3></div><span class="price">vanaf € 8,50</span></div>
+          <div class="dish"><div><h3>Broodje falafel</h3></div><span class="price">vanaf € 7,50</span></div>
+          <div class="dish"><div><h3>Pita ham en kaas</h3></div><span class="price">€ 4,00</span></div>
+          <div class="dish"><div><h3>Pita kaas</h3></div><span class="price">€ 3,50</span></div>
+          <div class="dish"><div><h3>Pita kaas gezond</h3></div><span class="price">€ 4,00</span></div>
+          <div class="dish"><div><h3>Pita kaas Hawaii</h3></div><span class="price">€ 4,50</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat5" aria-labelledby="t-cat5" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Kapsalon shoarma klein</h3></div><span class="price">vanaf € 9,00</span></div>
+          <div class="dish"><div><h3>Kapsalon shoarma groot</h3></div><span class="price">vanaf € 10,50</span></div>
+          <div class="dish"><div><h3>Kapsalon lam klein</h3></div><span class="price">vanaf € 9,50</span></div>
+          <div class="dish"><div><h3>Kapsalon lam groot</h3></div><span class="price">vanaf € 11,50</span></div>
+          <div class="dish"><div><h3>Kapsalon kip klein</h3></div><span class="price">vanaf € 9,50</span></div>
+          <div class="dish"><div><h3>Kapsalon kip groot</h3></div><span class="price">vanaf € 11,50</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat6" aria-labelledby="t-cat6" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Turkse pizza naturel</h3><p>Met salade</p></div><span class="price">€ 5,00</span></div>
+          <div class="dish"><div><h3>Turkse pizza met kaas</h3></div><span class="price">€ 6,00</span></div>
+          <div class="dish"><div><h3>Turkse pizza met ham en kaas</h3></div><span class="price">€ 6,50</span></div>
+          <div class="dish"><div><h3>Turkse pizza met shoarma</h3></div><span class="price">€ 9,50</span></div>
+          <div class="dish"><div><h3>Turkse pizza shoarma en kaas</h3></div><span class="price">€ 10,50</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat7" aria-labelledby="t-cat7" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Portie hotwings</h3><p>5 stuks</p></div><span class="price">€ 6,00</span></div>
+          <div class="dish"><div><h3>Hotwings menu</h3><p>10 hotwings met salade, friet of gebakken aardappelen en 1 saus</p></div><span class="price">vanaf € 14,00</span></div>
+          <div class="dish"><div><h3>Kindermenu shoarma</h3></div><span class="price">€ 9,50</span></div>
+          <div class="dish"><div><h3>Kindermenu hamburger</h3></div><span class="price">€ 9,50</span></div>
+          <div class="dish"><div><h3>Kindermenu kipnuggets</h3></div><span class="price">€ 9,50</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat8" aria-labelledby="t-cat8" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Gemengde salade</h3></div><span class="price">€ 7,00</span></div>
+          <div class="dish"><div><h3>Geitenkaassalade</h3></div><span class="price">€ 7,50</span></div>
+          <div class="dish"><div><h3>Tonijnsalade</h3></div><span class="price">€ 7,50</span></div>
+          <div class="dish"><div><h3>Friet</h3></div><span class="price">€ 3,50</span></div>
+          <div class="dish"><div><h3>Gebakken aardappelen</h3></div><span class="price">€ 4,00</span></div>
+          <div class="dish"><div><h3>Pita</h3></div><span class="price">€ 0,75</span></div>
+          <div class="dish"><div><h3>Saus: mayonaise, knoflook, uien of sambal</h3></div><span class="price">€ 0,75</span></div>
+          <div class="dish"><div><h3>Bakje marinadesaus</h3></div><span class="price">€ 2,50</span></div>
+        </div>
+      </div>
+      <div class="menu-panel" role="tabpanel" id="cat9" aria-labelledby="t-cat9" hidden>
+        
+        <div class="menu">
+          <div class="dish"><div><h3>Coca-Cola, Zero, Fanta of 7 Up</h3><p>Blikje</p></div><span class="price">€ 2,75</span></div>
+          <div class="dish"><div><h3>Fernandes</h3></div><span class="price">€ 2,75</span></div>
+          <div class="dish"><div><h3>Mangosap</h3></div><span class="price">€ 3,50</span></div>
+          <div class="dish"><div><h3>AA drink</h3></div><span class="price">€ 3,50</span></div>
+          <div class="dish"><div><h3>Red Bull</h3></div><span class="price">€ 3,50</span></div>
+          <div class="dish"><div><h3>Coca-Cola of Fanta 1,5 liter</h3><p>Alleen bij bezorging</p></div><span class="price">€ 5,00</span></div>
+          <div class="dish"><div><h3>Bier</h3></div><span class="price">€ 3,00</span></div>
+          <div class="dish"><div><h3>Wijn 0,75 liter</h3><p>Alleen bij bezorging</p></div><span class="price">€ 17,00</span></div>
+        </div>
       </div>
       <div class="menu-note rv">
-        <a class="btn btn-gold" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestel online</a>
-        <span>[Prijzen en productfoto's nemen we over uit jullie bestelsite.]</span>
+        <a class="btn btn-gold" href="https://www.shoarma-king.nl/menu/afhaal" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestel online</a>
+        <span>Prijzen zoals op de bestelsite. Kies je gerecht, wij zetten het klaar.</span>
       </div>
     </div>
   </section>
@@ -447,9 +590,9 @@ footer .wrap{border-color:var(--line)}
         <p class="eyebrow" style="color:var(--gold)">Honger?</p>
         <h2 id="h-contact">Bel en we zetten het klaar</h2>
         <a class="tel" href="tel:+31118415654">0118 415 654</a>
-        <address>King Shoarma Steakhouse<br>Sint Jacobsstraat 1<br>4381 EK Vlissingen</address>
+        <address>KING Shoarma Grillroom<br>Sint Jacobsstraat 1<br>4381 EK Vlissingen</address>
         <div class="cta-row">
-          <a class="btn btn-gold" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
+          <a class="btn btn-gold" href="https://www.shoarma-king.nl/menu/afhaal" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
           <a class="btn btn-line" href="https://www.google.com/maps/dir/?api=1&amp;destination=Sint+Jacobsstraat+1,+4381+EK+Vlissingen" rel="noopener"><svg aria-hidden="true"><use href="#i-pin"/></svg>Route plannen</a>
         </div>
       </div>
@@ -459,14 +602,14 @@ footer .wrap{border-color:var(--line)}
 
 <footer>
   <div class="wrap">
-    <span>© <span id="yr">2026</span> King Shoarma Steakhouse · Sint Jacobsstraat 1, Vlissingen · KvK 81024762</span>
+    <span>© <span id="yr">2026</span> KING Shoarma Grillroom · Sint Jacobsstraat 1, Vlissingen · KvK 81024762</span>
     <span>Voorbeeldontwerp door Wavemarrow. Teksten en foto's vullen we samen met jou in.</span>
   </div>
 </footer>
 
 <nav class="dock" aria-label="Snelle acties">
   <a href="tel:+31118415654"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bellen</a>
-  <a class="main" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestellen</a>
+  <a class="main" href="https://www.shoarma-king.nl/menu/afhaal" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestellen</a>
   <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Sint+Jacobsstraat+1,+4381+EK+Vlissingen" rel="noopener"><svg aria-hidden="true"><use href="#i-pin"/></svg>Route</a>
 </nav>
 
@@ -527,6 +670,12 @@ document.getElementById('pc-form').addEventListener('submit', e => {
   else if (n >= 4385 && n <= 4388) out.innerHTML = 'Ja! We bezorgen bij jou vanaf <b>€ 15,00</b>, bezorgkosten € 2,00. <a href="https://www.shoarma-king.nl/" rel="noopener">Bestel nu →</a>';
   else out.innerHTML = 'Hier bezorgen we helaas niet. Afhalen kan altijd: <a href="tel:+31118415654">bel 0118 415 654</a>.';
 });
+
+
+/* menu-tabs */
+const chips=[...document.querySelectorAll('.chip')];
+function pick(c,focus){chips.forEach(x=>{const on=x===c;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;document.getElementById(x.getAttribute('aria-controls')).hidden=!on;});if(focus)c.focus();c.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});}
+chips.forEach((c,i)=>{c.addEventListener('click',()=>pick(c));c.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();pick(chips[(i+(e.key==='ArrowRight'?1:chips.length-1))%chips.length],true);}});});
 
 /* rustig inschuiven */
 const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }), {threshold:.12, rootMargin:'0px 0px -40px 0px'});
