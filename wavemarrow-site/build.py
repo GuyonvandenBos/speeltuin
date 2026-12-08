@@ -56,7 +56,33 @@ def legal_sentence(lang='nl'):
 
 UPDATED = '2 december 2026'
 INDEXNOW_KEY = '4ed98bba08dbc908fa29ff6a3a2998dd'  # openbare sleutel voor IndexNow (Bing e.a.), staat ook als /<sleutel>.txt op de site
-LASTMOD = '2026-12-01'
+LASTMOD = '2026-12-08'
+
+# Profielen van Wavemarrow elders op het web (Instagram, LinkedIn, Google Bedrijfsprofiel, KVK ...).
+# Google gebruikt deze 'sameAs'-links om te snappen dat het allemaal over hetzelfde bedrijf gaat.
+# Zet hier alleen echte, openbare URL's van Wavemarrow zelf in.
+SAME_AS = []
+ORG_ID = 'https://wavemarrow.nl/#wavemarrow'  # vaste id van het bedrijf, op .nl en .com hetzelfde
+
+
+def entity_graph(business):
+    """JSON-LD voor de homepage: het bedrijf zelf plus de website, als één samenhangend geheel."""
+    en = LANG == 'en'
+    site = SITE_EN if en else SITE
+    business = dict(business)
+    business.update({
+        '@id': ORG_ID,
+        'alternateName': ['Wavemarrow webdesign', 'Wavemarrow Vlissingen', 'wavemarrow.nl', 'wavemarrow.com'],
+        'slogan': 'Websites and apps that work for your business' if en else 'Websites en apps die werken voor je bedrijf',
+        'address': {'@type': 'PostalAddress', 'addressLocality': 'Vlissingen', 'addressRegion': 'Zeeland', 'addressCountry': 'NL'},
+        'knowsAbout': ['Web design', 'Website development', 'Web apps', 'UI design', 'Local SEO'] if en
+                      else ['Webdesign', 'Website laten maken', 'Web-apps', 'UI-design', 'Lokale vindbaarheid in Google'],
+        'sameAs': [u for u in [SITE + '/', SITE_EN + '/'] if not u.startswith(site)] + SAME_AS,
+    })
+    website = {'@type': 'WebSite', '@id': site + '/#website', 'url': site + '/', 'name': 'Wavemarrow',
+               'alternateName': 'Wavemarrow webdesign', 'inLanguage': 'en' if en else 'nl', 'publisher': {'@id': ORG_ID}}
+    data = {'@context': 'https://schema.org', '@graph': [business, website]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n'
 
 # ---------------------------------------------------------------- iconen
 ICONS = {
@@ -217,14 +243,14 @@ def header(path):
 def footer():
     js_v = ASSET_V['site.js']
     if LANG == 'en':
-        tagline = 'Websites and apps that work for your business. Designed and built by Guyon van den Bos in Vlissingen, the Netherlands, for clients anywhere.'
+        tagline = 'Wavemarrow: a web design studio from Vlissingen, the Netherlands. Websites and apps that work for your business, designed and built by Guyon van den Bos for clients anywhere.'
         cols = [('Pages', [('/', 'Home'), ('/work/', 'Work'), ('/pricing/', 'Pricing'), ('/contact/', 'Contact')]),
                 ('Services', [('/#services', 'Websites'), ('/#services', 'Web apps'), ('/#services', 'App and UI design'), ('/pricing/#maintenance', 'Care and hosting')])]
         contact = f'<ul><li><a href="mailto:{EMAIL_EN}">{EMAIL_EN}</a></li><li>Reply within one working day</li><li><a href="/contact/">Contact form</a></li><li><a href="{SITE}/" hreflang="nl" lang="nl">Nederlandse website</a></li></ul>'
         bottom = '<span><a href="/terms/">Terms and conditions</a> &middot; <a href="/privacy/">Privacy policy</a> &middot; <button type="button" class="linklike" data-cookie-settings>Cookie settings</button></span>'
         h_contact = 'Contact'
     else:
-        tagline = 'Websites en apps die werken voor je bedrijf. Ontworpen en gebouwd door Guyon van den Bos, vanuit Vlissingen voor heel Nederland.'
+        tagline = 'Wavemarrow: webdesign uit Vlissingen, Zeeland. Websites en apps die werken voor je bedrijf, ontworpen en gebouwd door Guyon van den Bos voor ondernemers in heel Nederland.'
         cols = [("Pagina's", [('/', 'Home'), ('/werk/', 'Werk'), ('/prijzen/', 'Prijzen'), ('/contact/', 'Contact')]),
                 ('Diensten', [('/#diensten', 'Websites en web-apps'), ('/website-laten-maken-vlissingen/', 'Website laten maken in Vlissingen'), ('/website-voor-kappers-en-salons/', 'Websites voor kappers en salons'), ('/website-voor-klus-en-schildersbedrijven/', 'Websites voor klus- en schildersbedrijven'), ('/prijzen/#onderhoud', 'Onderhoud en hosting')])]
         contact = f'<ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Reactie binnen één werkdag</li><li><a href="/contact/">Contactformulier</a></li><li><a href="{SITE_EN}/" hreflang="en" lang="en">English website</a></li></ul>'
@@ -285,7 +311,7 @@ def home():
         'email': EMAIL,
         'image': SITE + '/og.png',
         'logo': SITE + '/icon-512.png',
-        'description': 'Web- en app-designer: websites, web-apps en app-design voor ondernemers.',
+        'description': 'Wavemarrow is een webdesignbureau uit Vlissingen (Zeeland), gerund door Guyon van den Bos. Wavemarrow ontwerpt en bouwt websites, web-apps en app-design voor ondernemers.',
         'founder': {'@type': 'Person', 'name': 'Guyon van den Bos'},
         'areaServed': [{'@type': 'City', 'name': c} for c in ['Vlissingen', 'Middelburg', 'Veere']]
                       + [{'@type': 'AdministrativeArea', 'name': 'Walcheren'}, {'@type': 'State', 'name': 'Zeeland'}, {'@type': 'Country', 'name': 'Nederland'}],
@@ -297,7 +323,7 @@ def home():
         'priceRange': '€€',
         'knowsLanguage': ['nl', 'en'],
     }
-    ld = '<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n'
+    ld = entity_graph(jsonld)
     services = [
         ('web', 'Websites', 'Snelle, verzorgde sites die op elke telefoon goed werken en goed vindbaar zijn in Google.',
          ['Template of eigen ontwerp', 'Binnen een week live (template)', 'Koppeling met je boekingssysteem']),
@@ -314,6 +340,7 @@ def home():
         '<ul>' + ''.join('<li>' + CHECK + '<span>' + x + '</span></li>' for x in items) + '</ul></article>'
         for i, t, d, items in services)
     faq = [
+        ('Wat is Wavemarrow?', 'Wavemarrow is een webdesignbureau uit Vlissingen (Zeeland), opgericht door Guyon van den Bos. Wavemarrow ontwerpt en bouwt websites en web-apps voor ondernemers: van kappers en horeca tot klus- en schildersbedrijven. Je kunt kiezen uit een vaste template of een eigen ontwerp, en je krijgt altijd eerst een gratis voorbeeld.'),
         ('Hoe snel staat mijn website online?', 'Een website op basis van een vaste template staat meestal binnen een week live, zodra ik je teksten, logo en foto\'s heb. Een eigen ontwerp duurt doorgaans drie tot zes weken, afhankelijk van de omvang. De planning spreken we vooraf samen af.'),
         ('Wat is het verschil tussen een template en een eigen ontwerp?', 'Een template is een beproefde opbouw die ik in jouw kleuren, lettertype en met je logo zet. Snel en voordelig. Bij een eigen ontwerp begin ik met een leeg vel en ontwerp ik alles specifiek voor jouw bedrijf. Op de <a href="/prijzen/">prijzenpagina</a> zie je precies wat bij welke keuze hoort.'),
         ('Wat kost onderhoud en is dat verplicht?', 'Onderhoud en hosting kosten vanaf € 29 per maand, maandelijks opzegbaar. Daarin zitten hosting, beveiliging, back-ups, updates en kleine wijzigingen tot 30 minuten per maand. Heb je een groter bedrijf of verwacht je elke maand meer aanpassingen, dan spreken we een vast maandbedrag op maat af. Onderhoud is niet verplicht, maar wel zo prettig: je site blijft snel en veilig zonder dat jij er iets voor hoeft te doen.'),
@@ -325,9 +352,9 @@ def home():
     body = f'''<section class="hero" aria-labelledby="hero-title">
 <div class="wrap hero-grid">
 <div>
-<span class="eyebrow">Web- en app-designer</span>
+<span class="eyebrow">Webdesign uit Vlissingen, Zeeland</span>
 <h1 id="hero-title">Websites en apps die <span class="mark">werken</span> voor je bedrijf.</h1>
-<p class="lead">Ik ben Guyon. Ik ontwerp en bouw snelle, verzorgde websites en web-apps voor ondernemers, vanuit Vlissingen voor heel Nederland. Jij vertelt wat je nodig hebt, ik regel de rest, en ik help je graag verder na de livegang.</p>
+<p class="lead">Wavemarrow is het webdesignbureau van Guyon van den Bos in Vlissingen. Ik ontwerp en bouw snelle, verzorgde websites en web-apps voor ondernemers in heel Nederland. Jij vertelt wat je nodig hebt, ik regel de rest, en ik help je graag verder na de livegang.</p>
 <div class="btn-row"><a class="btn btn-ink" href="/contact/">Plan een gratis kennismaking {icon('arrow')}</a><a class="btn btn-line" href="/werk/">Bekijk mijn werk</a></div>
 <ul class="hero-points"><li>{icon('check')}Eerst een gratis voorbeeld</li><li>{icon('check')}Vaste prijs vooraf</li><li>{icon('check')}Eén vast aanspreekpunt</li></ul>
 </div>
@@ -430,7 +457,7 @@ def home():
 <div>
 <span class="eyebrow">Over mij</span>
 <h2 id="over-title" style="margin-top:14px;max-width:18ch">Eén persoon, van eerste schets tot livegang</h2>
-<p class="lead" style="margin-top:20px">Bij Wavemarrow praat je direct met degene die je site ontwerpt en bouwt. Geen accountmanagers of doorverwijzingen: ik ken je project van begin tot eind en blijf ook daarna je aanspreekpunt.</p>
+<p class="lead" style="margin-top:20px">Wavemarrow is mijn eigen bedrijf in Vlissingen, ingeschreven bij de KVK. Ik maak websites, web-apps en app-ontwerpen voor ondernemers in Zeeland en de rest van Nederland. Bij Wavemarrow praat je direct met degene die je site ontwerpt en bouwt. Geen accountmanagers of doorverwijzingen: ik ken je project van begin tot eind en blijf ook daarna je aanspreekpunt.</p>
 <div class="why-list">
 <div class="reveal"><h3><span class="icon-tile">{icon('eye')}</span>Eerst zien, dan beslissen</h3><p>Je krijgt een gratis voorbeeld voordat je iets betaalt. Zo weet je precies waar je ja tegen zegt.</p></div>
 <div class="reveal"><h3><span class="icon-tile">{icon('bolt')}</span>Snel en vindbaar</h3><p>Ik bouw licht en mobiel eerst. Dat maakt je site snel, en snelheid helpt bij Google.</p></div>
@@ -452,9 +479,9 @@ def home():
 </section>
 
 {cta()}'''
-    return page('/', 'Wavemarrow · Web- en app-designer voor ondernemers',
-                'Guyon van den Bos ontwerpt en bouwt snelle, verzorgde websites en web-apps voor ondernemers, vanuit Vlissingen voor heel Nederland. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
-                body, ld)
+    return page('/', 'Wavemarrow · Webdesign voor ondernemers in Vlissingen en Zeeland',
+                'Wavemarrow is het webdesignbureau van Guyon van den Bos in Vlissingen, Zeeland. Snelle, verzorgde websites en web-apps voor ondernemers in heel Nederland. Vaste template of eigen ontwerp, met een gratis voorbeeld vooraf.',
+                body, ld + faq_ld(faq))
 
 
 def werk():

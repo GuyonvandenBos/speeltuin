@@ -37,7 +37,7 @@ def pages(b):
         jsonld = {
             '@context': 'https://schema.org', '@type': 'ProfessionalService', 'name': 'Wavemarrow',
             'url': SITE + '/', 'email': EMAIL, 'image': SITE + '/og.png', 'logo': SITE + '/icon-512.png',
-            'description': 'Web and app designer: websites, web apps and app design for businesses, based in Vlissingen, the Netherlands.',
+            'description': 'Wavemarrow is a web design studio from Vlissingen (Zeeland, the Netherlands), run by Guyon van den Bos. Wavemarrow designs and builds websites, web apps and app designs for businesses.',
             'founder': {'@type': 'Person', 'name': 'Guyon van den Bos'},
             'address': {'@type': 'PostalAddress', 'addressLocality': 'Vlissingen', 'addressCountry': 'NL'},
             'areaServed': [{'@type': 'Country', 'name': 'Netherlands'}, {'@type': 'Place', 'name': 'Worldwide'}],
@@ -48,7 +48,7 @@ def pages(b):
             ],
             'priceRange': '€€', 'knowsLanguage': ['en', 'nl'],
         }
-        ld = '<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n'
+        ld = b.entity_graph(jsonld)
         services = [
             ('web', 'Websites', 'Fast, polished sites that work on every phone and are easy to find on Google.',
              ['Template or custom design', 'Live within a week (template)', 'Connected to your booking system']),
@@ -65,6 +65,7 @@ def pages(b):
             '<ul>' + ''.join('<li>' + CHECK + '<span>' + x + '</span></li>' for x in items) + '</ul></article>'
             for i, t, d, items in services)
         faq = [
+            ('What is Wavemarrow?', 'Wavemarrow is a web design studio from Vlissingen in Zeeland, the Netherlands, founded by Guyon van den Bos. Wavemarrow designs and builds websites and web apps for businesses, from salons and restaurants to tradespeople. You choose a proven template or a custom design, and you always get a free first design before you pay.'),
             ('Do you work with clients outside the Netherlands?', 'Yes. I am based in Vlissingen, but most of the work happens online anyway. We talk over a video call, you see every design in your browser, and the site goes live wherever your customers are. I work in English and Dutch.'),
             ('How quickly will my website be online?', "A website based on a template is usually live within a week once I have your texts, logo and photos. A custom design typically takes three to six weeks, depending on the size. We agree on the schedule up front."),
             ('What is the difference between a template and a custom design?', 'A template is a proven layout that I set up in your colours and fonts, with your logo. Fast and affordable. With a custom design I start from a blank page and design everything specifically for your business. The <a href="/pricing/">pricing page</a> shows exactly what comes with each option.'),
@@ -74,9 +75,9 @@ def pages(b):
         body = f'''<section class="hero" aria-labelledby="hero-title">
 <div class="wrap hero-grid">
 <div>
-<span class="eyebrow">Web and app designer</span>
+<span class="eyebrow">Web design from Vlissingen, NL</span>
 <h1 id="hero-title">Websites and apps that <span class="mark">work</span> for your business.</h1>
-<p class="lead">I'm Guyon. I design and build fast, polished websites and web apps for businesses, from my base in Vlissingen, the Netherlands, for clients anywhere. You tell me what you need, I take care of the rest, and I'm happy to keep helping after launch.</p>
+<p class="lead">Wavemarrow is the web design studio of Guyon van den Bos. I design and build fast, polished websites and web apps for businesses, from my base in Vlissingen, the Netherlands, for clients anywhere. You tell me what you need, I take care of the rest, and I'm happy to keep helping after launch.</p>
 <div class="btn-row"><a class="btn btn-ink" href="/contact/">Book a free intro call {icon('arrow')}</a><a class="btn btn-line" href="/work/">See my work</a></div>
 <ul class="hero-points"><li>{icon('check')}A free first design</li><li>{icon('check')}Fixed price up front</li><li>{icon('check')}One point of contact</li></ul>
 </div>
@@ -201,8 +202,8 @@ def pages(b):
 </section>
 
 {cta()}'''
-        return page('/', 'Wavemarrow · Web and app designer for businesses',
-                    'Guyon van den Bos designs and builds fast, polished websites and web apps for businesses, from Vlissingen, the Netherlands, for clients anywhere. Template or custom design, with a free first design.',
+        return page('/', 'Wavemarrow · Web design studio from Vlissingen, the Netherlands',
+                    'Wavemarrow is the web design studio of Guyon van den Bos: fast, polished websites and web apps for businesses, from Vlissingen, the Netherlands, for clients anywhere. Template or custom design, with a free first design.',
                     body, ld + faq_ld(faq))
 
     # ------------------------------------------------------------ work
