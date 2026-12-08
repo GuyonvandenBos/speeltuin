@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>King Shoarma Steakhouse · Shoarma en grill in Vlissingen</title>
+<meta name="description" content="Shoarma, grill en spareribs uit de Sint Jacobsstraat in Vlissingen. Afhalen of laten bezorgen, elke dag vanaf 16:00. Bel 0118 415 654.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1208" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="King Shoarma Steakhouse, Vlissingen">
+<meta property="og:description" content="Shoarma, grill en spareribs. Afhalen of bezorgen, elke dag vanaf 16:00.">
+<meta property="og:type" content="restaurant">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a1c07'/%3E%3Cpath d='M12 44 9 20l13 10 10-16 10 16 13-10-3 24z' fill='%23f2b320'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  "name": "King Shoarma Steakhouse",
+  "servesCuisine": ["Shoarma", "Grill", "Spareribs"],
+  "telephone": "+31118415654",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Sint Jacobsstraat 1",
+    "postalCode": "4381 EK",
+    "addressLocality": "Vlissingen",
+    "addressCountry": "NL"
+  },
+  "openingHoursSpecification": [
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Sunday"], "opens": "16:00", "closes": "22:00"},
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "16:00", "closes": "23:45"}
+  ],
+  "hasMenu": "https://www.shoarma-king.nl/",
+  "acceptsReservations": false
+}
+</script>
+<style>
+:root{
+  --bg:#ffffff;
+  --bg-soft:#fbf7ef;
+  --ink:#2a1c07;          /* donkerbruin uit het huidige logo */
+  --ink-soft:#5e4f3a;
+  --line:#ece3d2;
+  --gold:#f2b320;         /* de kroon */
+  --gold-deep:#9a6a00;    /* goud voor tekst op wit (contrast) */
+  --on-gold:#2a1c07;
+  --open:#1f7a45;
+  --closed:#b23a26;
+  --radius:18px;
+  --shadow:0 1px 2px rgba(42,28,7,.06),0 8px 30px rgba(42,28,7,.07);
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --text:"Inter",system-ui,sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1a1208; --bg-soft:#231909; --ink:#f8efdc; --ink-soft:#c9b9a0;
+    --line:#3a2c15; --gold-deep:#f2b320; --open:#4cc27f; --closed:#ff8b75;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--text);overflow-x:clip}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.02em;margin:0}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.eyebrow{font:600 .78rem/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-deep)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:99;background:var(--gold);color:var(--on-gold);padding:10px 14px;border-radius:10px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+
+/* knoppen */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px;padding:0 24px;border-radius:999px;font:600 1rem/1 var(--text);text-decoration:none;border:2px solid transparent;transition:transform .2s ease,box-shadow .2s ease,background .2s ease;cursor:pointer}
+.btn svg{width:20px;height:20px;flex:none}
+.btn-gold{background:var(--gold);color:var(--on-gold);box-shadow:0 6px 18px rgba(242,179,32,.35)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(242,179,32,.45)}
+.btn-line{border-color:var(--ink);color:var(--ink)}
+.btn-line:hover{background:var(--ink);color:var(--bg)}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+header.top.scrolled{border-color:var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:70px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:40px;height:40px}
+.brand b{font:800 1.35rem/1 var(--display);letter-spacing:-.01em;display:block}
+.brand small{display:block;font:500 .72rem/1.2 var(--text);color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase}
+nav.links{display:none;gap:28px}
+nav.links a{text-decoration:none;font-weight:500;color:var(--ink-soft)}
+nav.links a:hover{color:var(--ink)}
+.bar .btn{min-height:44px;padding:0 18px;font-size:.95rem}
+.bar .btn span.long{display:none}
+@media (min-width:860px){nav.links{display:flex}.bar .btn span.long{display:inline}.bar .btn span.short{display:none}}
+
+/* hero */
+.hero{padding:40px 0 56px;position:relative}
+.hero-grid{display:grid;gap:40px;align-items:center}
+@media (min-width:900px){.hero-grid{grid-template-columns:1.15fr .85fr}.hero{padding:72px 0 88px}}
+.status{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--bg-soft);border:1px solid var(--line);font-weight:600;font-size:.9rem}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--ink-soft)}
+.status.is-open i{background:var(--open);box-shadow:0 0 0 0 color-mix(in srgb,var(--open) 60%,transparent);animation:pulse 2s infinite}
+.status.is-open b{color:var(--open)}
+.status.is-closed b{color:var(--closed)}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hero h1{font-size:clamp(2.6rem,9vw,5.2rem);font-weight:800;margin:22px 0 18px}
+.hero h1 em{font-style:normal;position:relative;white-space:nowrap}
+.hero h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.26em;background:var(--gold);z-index:-1;border-radius:4px;opacity:.85}
+.hero p.lead{font-size:1.15rem;color:var(--ink-soft);max-width:34ch;margin:0 0 28px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:28px;color:var(--ink-soft);font-size:.95rem}
+.facts span{display:inline-flex;align-items:center;gap:8px}
+.facts svg{width:18px;height:18px;color:var(--gold-deep)}
+
+.art{position:relative;aspect-ratio:1;max-width:min(300px,80vw);margin-inline:auto;width:100%}
+@media (min-width:900px){.art{max-width:460px}}
+.art .disc{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd76a,var(--gold) 55%,#d99300);box-shadow:var(--shadow)}
+.art .grill{position:absolute;inset:0;display:grid;place-items:center}
+.art .grill svg{width:62%}
+.badge{position:absolute;right:0;top:0;width:34%;aspect-ratio:1;border-radius:50%;background:var(--ink);color:var(--gold);display:grid;place-items:center;box-shadow:var(--shadow)}
+.badge svg.ring{position:absolute;inset:0;width:100%;height:100%;animation:spin 18s linear infinite}
+.badge svg.crown{width:34%;color:var(--gold)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* band */
+.band{background:var(--ink);color:var(--bg);overflow:hidden;padding:16px 0;transform:rotate(-1.2deg) scaleX(1.03)}
+@media (prefers-color-scheme: dark){.band{background:var(--gold);color:var(--on-gold)}}
+.band-track{display:flex;width:max-content;animation:slide 28s linear infinite}
+.band-track span{font:800 1.35rem/1 var(--display);padding:0 22px;white-space:nowrap;display:flex;align-items:center;gap:44px}
+.band-track span::after{content:"♛";color:var(--gold);font-size:1rem}
+@media (prefers-color-scheme: dark){.band-track span::after{color:var(--ink)}}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* secties */
+section{padding:80px 0}
+.head{max-width:620px;margin-bottom:40px}
+.head h2{font-size:clamp(2rem,5.5vw,3.2rem);margin-top:12px}
+.head p{color:var(--ink-soft);font-size:1.08rem;margin:14px 0 0}
+
+.cards{display:grid;gap:16px}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1000px){.cards{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.card .ic{width:52px;height:52px;border-radius:14px;background:var(--bg-soft);display:grid;place-items:center;margin-bottom:18px}
+.card .ic svg{width:28px;height:28px;color:var(--gold-deep)}
+.card h3{font-size:1.35rem;margin-bottom:8px}
+.card p{margin:0;color:var(--ink-soft);font-size:.97rem}
+.card a.more{display:inline-block;margin-top:14px;font-weight:600;color:var(--gold-deep);text-decoration:none}
+.card a.more:hover{text-decoration:underline}
+
+/* menu */
+.menu-sec{background:var(--bg-soft)}
+.menu{display:grid;gap:14px}
+@media (min-width:760px){.menu{grid-template-columns:repeat(2,1fr);gap:18px}}
+.dish{display:flex;justify-content:space-between;gap:16px;align-items:baseline;background:var(--bg);border-radius:14px;padding:18px 20px;border:1px solid var(--line)}
+.dish h3{font-size:1.15rem}
+.dish p{margin:4px 0 0;color:var(--ink-soft);font-size:.92rem}
+.dish .price{font-weight:600;color:var(--ink-soft);white-space:nowrap}
+.menu-note{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--ink-soft)}
+
+/* bezorgen */
+.deliver{display:grid;gap:22px}
+@media (min-width:900px){.deliver{grid-template-columns:1fr 1fr;align-items:start}}
+.zones{display:grid;gap:12px}
+.zone{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:20px;border-radius:var(--radius);border:1px solid var(--line)}
+.zone .pc{grid-row:span 2;font:800 1.05rem/1.2 var(--display);background:var(--bg-soft);border-radius:12px;padding:12px 14px;text-align:center;min-width:112px}
+.zone b{font-size:1.05rem}
+.zone span{color:var(--ink-soft);font-size:.95rem}
+.checker{background:var(--ink);color:var(--bg);border-radius:24px;padding:28px}
+@media (prefers-color-scheme: dark){.checker{background:var(--bg-soft);color:var(--ink);border:1px solid var(--line)}}
+.checker h3{font-size:1.6rem;margin-bottom:6px}
+.checker p{margin:0 0 18px;opacity:.8}
+.checker form{display:flex;gap:10px;flex-wrap:wrap}
+.checker label{position:absolute;left:-999px}
+.checker input{flex:1 1 160px;min-height:52px;border-radius:999px;border:2px solid transparent;padding:0 20px;font:600 1.05rem var(--text);background:var(--bg);color:var(--ink);text-transform:uppercase}
+.checker input:focus{outline:none;border-color:var(--gold)}
+.result{margin-top:16px;min-height:1.6em;font-weight:500}
+.result a{color:var(--gold);font-weight:600}
+
+/* tijden */
+.times-grid{display:grid;gap:28px}
+@media (min-width:900px){.times-grid{grid-template-columns:1fr 1fr;align-items:center}}
+table.times{width:100%;border-collapse:collapse;font-size:1rem}
+table.times th,table.times td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line)}
+table.times thead th{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+table.times td:not(:first-child),table.times th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+table.times tr.today td{background:color-mix(in srgb,var(--gold) 18%,transparent);font-weight:600}
+table.times tr.today td:first-child{border-radius:10px 0 0 10px}
+table.times tr.today td:last-child{border-radius:0 10px 10px 0}
+.score{display:flex;gap:18px;align-items:center;padding:26px;border-radius:var(--radius);background:var(--bg-soft)}
+.score .num{font:800 3.4rem/1 var(--display)}
+.stars{display:flex;gap:2px;color:var(--gold);margin-bottom:4px}
+.stars svg{width:20px;height:20px}
+.score p{margin:0;color:var(--ink-soft)}
+
+/* over */
+.about{display:grid;gap:32px}
+@media (min-width:900px){.about{grid-template-columns:1fr 1fr;align-items:center}}
+.about p{color:var(--ink-soft);font-size:1.08rem}
+.ph{aspect-ratio:4/3;border-radius:24px;background:repeating-linear-gradient(135deg,var(--bg-soft) 0 14px,transparent 14px 28px),var(--bg);border:2px dashed var(--line);display:grid;place-items:center;text-align:center;color:var(--ink-soft);padding:24px;font-weight:500}
+
+/* contact */
+.contact{background:var(--ink);color:var(--bg);border-radius:32px;padding:44px 26px;display:grid;gap:28px;text-align:center}
+@media (prefers-color-scheme: dark){.contact{background:var(--bg-soft);color:var(--ink);border:1px solid var(--line)}}
+.contact h2{font-size:clamp(2rem,6vw,3.4rem)}
+.contact .tel{font:800 clamp(1.8rem,7vw,3rem)/1 var(--display);color:var(--gold);text-decoration:none}
+.contact .tel:hover{text-decoration:underline}
+.contact address{font-style:normal;opacity:.85;line-height:1.7}
+.contact .cta-row{justify-content:center}
+.contact .btn-line{border-color:currentColor;color:inherit}
+.contact .btn-line:hover{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+
+footer{padding:40px 0 120px;color:var(--ink-soft);font-size:.92rem}
+@media (min-width:860px){footer{padding-bottom:48px}}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;border-top:1px solid var(--line);padding-top:28px}
+
+/* vaste actiebalk mobiel */
+.dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;padding:8px;border-radius:22px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(42,28,7,.22);border:1px solid var(--line);padding-bottom:calc(8px + env(safe-area-inset-bottom)/2)}
+.dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;border-radius:15px;text-decoration:none;font-weight:600;font-size:.82rem;color:var(--ink)}
+.dock a svg{width:22px;height:22px}
+.dock a.main{background:var(--gold);color:var(--on-gold)}
+@media (min-width:860px){.dock{display:none}}
+
+/* inschuiven */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+.no-js .rv{opacity:1;transform:none}
+</style>
+</head>
+<body class="no-js">
+<a class="skip" href="#main">Naar de inhoud</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-crown" viewBox="0 0 64 64"><path fill="currentColor" d="M10 46 6 18l14 11 12-18 12 18 14-11-4 28z"/><rect x="10" y="49" width="44" height="6" rx="2" fill="currentColor"/><circle cx="6" cy="16" r="3.5" fill="currentColor"/><circle cx="32" cy="9" r="3.5" fill="currentColor"/><circle cx="58" cy="16" r="3.5" fill="currentColor"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-scooter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7l3-7h-3M15 5h2l1 5.5M3 13h6l2 4.5"/></g></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.2.3 1.6 1.3 2.7 2.5 2.7z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></g></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="King Shoarma Steakhouse, naar boven">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2a1c07"/><g transform="translate(9 10) scale(.72)" color="#f2b320"><use href="#i-crown"/></g></svg>
+      <span><b>King</b><small>Shoarma Steakhouse</small></span>
+    </a>
+    <nav class="links" aria-label="Hoofdmenu">
+      <a href="#menu">Menu</a>
+      <a href="#bezorgen">Bezorgen</a>
+      <a href="#tijden">Openingstijden</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="btn btn-gold" href="tel:+31118415654"><svg aria-hidden="true"><use href="#i-phone"/></svg><span class="long">0118 415 654</span><span class="short">Bel</span></a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="status rv" id="status" aria-live="polite"><i></i><span>Elke dag open vanaf 16:00</span></p>
+        <h1 id="h1" class="rv">Shoarma en grill, <em>vers van het vuur</em>.</h1>
+        <p class="lead rv">Uit de Sint Jacobsstraat in Vlissingen. Kom het halen of laat het bezorgen, warm en op tijd.</p>
+        <div class="cta-row rv">
+          <a class="btn btn-gold" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
+          <a class="btn btn-line" href="tel:+31118415654"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bel 0118 415 654</a>
+        </div>
+        <div class="facts rv">
+          <span><svg aria-hidden="true"><use href="#i-scooter"/></svg>Bezorgen vanaf € 2,00</span>
+          <span><svg aria-hidden="true"><use href="#i-clock"/></svg>Ca. 45 min</span>
+          <span><svg aria-hidden="true"><use href="#i-star"/></svg>4,2 op Google</span>
+        </div>
+      </div>
+
+      <div class="art rv" aria-hidden="true">
+        <div class="disc"></div>
+        <div class="grill">
+          <!-- eigen illustratie: shoarmaspies -->
+          <svg viewBox="0 0 200 240">
+            <rect x="97" y="6" width="6" height="228" rx="3" fill="#2a1c07"/>
+            <path d="M62 40h76l-6 26H68z" fill="#7a3e12"/>
+            <path d="M68 66h64l-5 28H73z" fill="#9b5420"/>
+            <path d="M73 94h54l-4 28H77z" fill="#7a3e12"/>
+            <path d="M77 122h46l-4 28H81z" fill="#a86128"/>
+            <path d="M81 150h38l-4 26H85z" fill="#7a3e12"/>
+            <path d="M85 176h30l-4 22H89z" fill="#9b5420"/>
+            <g fill="#ffd76a" opacity=".55"><rect x="74" y="50" width="20" height="4" rx="2"/><rect x="110" y="78" width="14" height="4" rx="2"/><rect x="82" y="106" width="16" height="4" rx="2"/><rect x="104" y="136" width="12" height="4" rx="2"/><rect x="90" y="162" width="12" height="4" rx="2"/></g>
+            <rect x="80" y="30" width="40" height="10" rx="4" fill="#2a1c07"/>
+            <rect x="84" y="198" width="32" height="10" rx="4" fill="#2a1c07"/>
+            <ellipse cx="100" cy="226" rx="46" ry="8" fill="#2a1c07" opacity=".25"/>
+          </svg>
+        </div>
+        <div class="badge">
+          <svg class="ring" viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text font-family="Inter,sans-serif" font-weight="600" font-size="11.5" letter-spacing="3.2" fill="currentColor"><textPath href="#circ">VLISSINGEN · SHOARMA · GRILL · </textPath></text></svg>
+          <svg class="crown"><use href="#i-crown"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="band" aria-hidden="true">
+    <div class="band-track">
+      <span>Shoarma</span><span>Spareribs</span><span>Van de grill</span><span>Afhalen</span><span>Bezorgen</span><span>Sint Jacobsstraat 1</span>
+      <span>Shoarma</span><span>Spareribs</span><span>Van de grill</span><span>Afhalen</span><span>Bezorgen</span><span>Sint Jacobsstraat 1</span>
+    </div>
+  </div>
+
+  <section id="diensten" aria-labelledby="h-diensten">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">Zo eet je bij King</p>
+        <h2 id="h-diensten">Halen, laten brengen of samen eten</h2>
+      </div>
+      <div class="cards">
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-bag"/></svg></div>
+          <h3>Afhalen</h3>
+          <p>Bestel online of bel even, en haal het warm op aan de Sint Jacobsstraat. Elke dag van 16:00 tot sluitingstijd.</p>
+          <a class="more" href="tel:+31118415654">Bel je bestelling door →</a>
+        </article>
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-scooter"/></svg></div>
+          <h3>Bezorgen</h3>
+          <p>In heel Vlissingen en omgeving, binnen ongeveer 45 minuten. Bezorgkosten € 2,00.</p>
+          <a class="more" href="#bezorgen">Check je postcode →</a>
+        </article>
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-flame"/></svg></div>
+          <h3>Grill &amp; spareribs</h3>
+          <p>Naast de shoarma draait de grill: spareribs, [steaks] en [schotels]. Gewoon, goed en royaal.</p>
+          <a class="more" href="#menu">Bekijk het menu →</a>
+        </article>
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-users"/></svg></div>
+          <h3>Groepen</h3>
+          <p>Eten voor een verjaardag, het team of de club? Bel vooraf, dan staat [de grote bestelling of schotel] op tijd klaar.</p>
+          <a class="more" href="tel:+31118415654">Even overleggen →</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="menu-sec" id="menu" aria-labelledby="h-menu">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">Menu</p>
+        <h2 id="h-menu">Eerst kijken, dan kiezen</h2>
+        <p>Het menu staat hier gewoon open: geen postcode nodig, ook niet als we dicht zijn.</p>
+      </div>
+      <div class="menu">
+        <div class="dish rv"><div><h3>Broodje shoarma</h3><p>[Met knoflook- of chilisaus en salade]</p></div><span class="price">[€ —]</span></div>
+        <div class="dish rv"><div><h3>Shoarmaschotel</h3><p>[Met friet, salade en saus naar keuze]</p></div><span class="price">[€ —]</span></div>
+        <div class="dish rv"><div><h3>Spareribs</h3><p>[Ook in een hot-variant, met friet]</p></div><span class="price">[€ —]</span></div>
+        <div class="dish rv"><div><h3>[Steak van de grill]</h3><p>[Bijgerechten]</p></div><span class="price">[€ —]</span></div>
+        <div class="dish rv"><div><h3>[Mixed grill]</h3><p>[Voor de grote trek of om te delen]</p></div><span class="price">[€ —]</span></div>
+        <div class="dish rv"><div><h3>[Kapsalon]</h3><p>[Shoarma, friet, kaas en salade]</p></div><span class="price">[€ —]</span></div>
+      </div>
+      <div class="menu-note rv">
+        <a class="btn btn-gold" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestel online</a>
+        <span>[Gerechten en prijzen vullen we samen in vanuit jullie kaart.]</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="bezorgen" aria-labelledby="h-bezorgen">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">Bezorgen</p>
+        <h2 id="h-bezorgen">Bezorgen we bij jou?</h2>
+        <p>Ongeveer 45 minuten na je bestelling staat het eten voor de deur. Bezorgkosten zijn € 2,00.</p>
+      </div>
+      <div class="deliver">
+        <div class="zones">
+          <div class="zone rv"><span class="pc">4381–4384</span><b>Minimaal € 8,00</b><span>Bezorging ca. 45 min · € 2,00</span></div>
+          <div class="zone rv"><span class="pc">4385–4388</span><b>Minimaal € 15,00</b><span>Bezorging ca. 45 min · € 2,00</span></div>
+        </div>
+        <div class="checker rv">
+          <h3>Check je postcode</h3>
+          <p>Vul je postcode in, dan zie je meteen wat je minimaal bestelt.</p>
+          <form id="pc-form" novalidate>
+            <label for="pc">Postcode</label>
+            <input id="pc" name="pc" inputmode="text" autocomplete="postal-code" placeholder="4381 EK" maxlength="7">
+            <button class="btn btn-gold" type="submit">Check</button>
+          </form>
+          <p class="result" id="pc-result" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="menu-sec" id="tijden" aria-labelledby="h-tijden">
+    <div class="wrap times-grid">
+      <div class="rv">
+        <p class="eyebrow">Openingstijden</p>
+        <h2 id="h-tijden" style="font-size:clamp(2rem,5.5vw,3.2rem);margin:12px 0 24px">Elke dag vanaf vier uur</h2>
+        <table class="times">
+          <thead><tr><th scope="col">Dag</th><th scope="col">Afhalen</th><th scope="col">Bezorgen</th></tr></thead>
+          <tbody id="times-body">
+            <tr data-d="1"><td>Maandag</td><td>16:00 – 22:00</td><td>16:00 – 22:00</td></tr>
+            <tr data-d="2"><td>Dinsdag</td><td>16:00 – 22:00</td><td>16:00 – 22:00</td></tr>
+            <tr data-d="3"><td>Woensdag</td><td>16:00 – 22:00</td><td>16:00 – 22:00</td></tr>
+            <tr data-d="4"><td>Donderdag</td><td>16:00 – 22:00</td><td>16:00 – 22:00</td></tr>
+            <tr data-d="5"><td>Vrijdag</td><td>16:00 – 23:45</td><td>16:00 – 23:45</td></tr>
+            <tr data-d="6"><td>Zaterdag</td><td>16:00 – 23:45</td><td>16:00 – 23:45</td></tr>
+            <tr data-d="0"><td>Zondag</td><td>16:00 – 22:00</td><td>16:00 – 21:55</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rv">
+        <div class="score">
+          <span class="num">4,2</span>
+          <div>
+            <div class="stars" aria-hidden="true"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg style="opacity:.3"><use href="#i-star"/></svg></div>
+            <p><b>Google-score</b> uit 166 beoordelingen.</p>
+            <p><a href="https://www.google.com/maps/search/?api=1&amp;query=King+Shoarma+Sint+Jacobsstraat+1+Vlissingen" rel="noopener" style="color:var(--gold-deep);font-weight:600">Lees de reviews op Google →</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="over" aria-labelledby="h-over">
+    <div class="wrap about">
+      <div class="rv">
+        <p class="eyebrow">Over ons</p>
+        <h2 id="h-over" style="font-size:clamp(2rem,5.5vw,3.2rem);margin:12px 0 18px">Nieuwe eigenaren, dezelfde vertrouwde hoek</h2>
+        <p>Op de hoek van de Sint Jacobsstraat draait de grill weer onder nieuwe eigenaren. [Wie we zijn en waar we vandaan komen, in een paar zinnen.]</p>
+        <p>We hebben de zaak verbouwd en geven hem een nieuwe naam: [Kings Shoarma / Grill King]. Wat blijft: eerlijk eten, royale porties en snel geholpen.</p>
+      </div>
+      <div class="ph rv">[Eigen foto van de zaak na de verbouwing]</div>
+    </div>
+  </section>
+
+  <section id="contact" aria-labelledby="h-contact" style="padding-top:20px">
+    <div class="wrap">
+      <div class="contact rv">
+        <p class="eyebrow" style="color:var(--gold)">Honger?</p>
+        <h2 id="h-contact">Bel en we zetten het klaar</h2>
+        <a class="tel" href="tel:+31118415654">0118 415 654</a>
+        <address>King Shoarma Steakhouse<br>Sint Jacobsstraat 1<br>4381 EK Vlissingen</address>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
+          <a class="btn btn-line" href="https://www.google.com/maps/dir/?api=1&amp;destination=Sint+Jacobsstraat+1,+4381+EK+Vlissingen" rel="noopener"><svg aria-hidden="true"><use href="#i-pin"/></svg>Route plannen</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> King Shoarma Steakhouse · Sint Jacobsstraat 1, Vlissingen · KvK 81024762</span>
+    <span>Voorbeeldontwerp door Wavemarrow. Teksten en foto's vullen we samen met jou in.</span>
+  </div>
+</footer>
+
+<nav class="dock" aria-label="Snelle acties">
+  <a href="tel:+31118415654"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bellen</a>
+  <a class="main" href="https://www.shoarma-king.nl/" rel="noopener"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestellen</a>
+  <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Sint+Jacobsstraat+1,+4381+EK+Vlissingen" rel="noopener"><svg aria-hidden="true"><use href="#i-pin"/></svg>Route</a>
+</nav>
+
+<script>
+document.body.classList.remove('no-js');
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* header-rand bij scrollen */
+const headerEl = document.getElementById('top');
+addEventListener('scroll', () => headerEl.classList.toggle('scrolled', scrollY > 8), {passive:true});
+
+/* live open/dicht (afhaaltijden, Nederlandse tijd) */
+const HOURS = {0:[960,1320],1:[960,1320],2:[960,1320],3:[960,1320],4:[960,1320],5:[960,1425],6:[960,1425]};
+function nlNow(){
+  const p = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'));
+  return {day, min: (+g('hour') % 24) * 60 + +g('minute')};
+}
+const fmt = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+function updateStatus(){
+  const {day, min} = nlNow();
+  const [o, c] = HOURS[day];
+  const el = document.getElementById('status');
+  el.classList.remove('is-open','is-closed');
+  let html;
+  if (min >= o && min < c){
+    el.classList.add('is-open');
+    html = '<b>Nu open</b>&nbsp;· tot ' + fmt(c);
+  } else {
+    el.classList.add('is-closed');
+    html = min < o ? '<b>Nu dicht</b>&nbsp;· vandaag open om ' + fmt(o) : '<b>Nu dicht</b>&nbsp;· morgen open om 16:00';
+  }
+  el.querySelector('span').innerHTML = html;
+  document.querySelectorAll('#times-body tr').forEach(tr => tr.classList.toggle('today', +tr.dataset.d === day));
+}
+updateStatus(); setInterval(updateStatus, 60000);
+
+/* postcodecheck */
+document.getElementById('pc-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = document.getElementById('pc').value.replace(/\s/g,'').toUpperCase();
+  const out = document.getElementById('pc-result');
+  const m = v.match(/^(\d{4})([A-Z]{2})?$/);
+  if (!m){ out.textContent = 'Vul een postcode in, bijvoorbeeld 4381 EK.'; return; }
+  const n = +m[1];
+  if (n >= 4381 && n <= 4384) out.innerHTML = 'Ja! We bezorgen bij jou vanaf <b>€ 8,00</b>, bezorgkosten € 2,00. <a href="https://www.shoarma-king.nl/" rel="noopener">Bestel nu →</a>';
+  else if (n >= 4385 && n <= 4388) out.innerHTML = 'Ja! We bezorgen bij jou vanaf <b>€ 15,00</b>, bezorgkosten € 2,00. <a href="https://www.shoarma-king.nl/" rel="noopener">Bestel nu →</a>';
+  else out.innerHTML = 'Hier bezorgen we helaas niet. Afhalen kan altijd: <a href="tel:+31118415654">bel 0118 415 654</a>.';
+});
+
+/* rustig inschuiven */
+const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }), {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
