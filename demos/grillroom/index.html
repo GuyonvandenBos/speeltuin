@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jouw Grillroom · voorbeeldontwerp door Wavemarrow</title>
+<meta name="description" content="Voorbeeldsite voor een grillroom: menu, postcodecheck, openingstijden en bestellen.">
+<meta name="theme-color" content="#fff3ea">
+<meta property="og:title" content="Voorbeeldsite voor een grillroom">
+<meta property="og:description" content="Voorbeeldontwerp door Wavemarrow.">
+<meta property="og:type" content="restaurant">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d2b22'/%3E%3Cpath transform='translate(3.6 3.4) scale(.7)' d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.2.3 1.6 1.3 2.7 2.5 2.7z' fill='%23ff7a3d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff3ea;
+  --bg-soft:#ffe0cb;
+  --ink:#1d2b22;          /* donkergroen */
+  --ink-soft:#505c53;
+  --line:#f2cdb4;
+  --accent:#ff7a3d;       /* chilioranje */
+  --accent-deep:#a3380b;  /* accent voor tekst op licht */
+  --on-accent:#1d2b22;
+  --open:#1f7a45;
+  --closed:#b23a26;
+  --radius:18px;
+  --shadow:0 1px 2px rgba(29,43,34,.06),0 8px 30px rgba(29,43,34,.07);
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --text:"Inter",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--text);overflow-x:clip}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.02em;margin:0}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.eyebrow{font:600 .78rem/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-deep)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:99;background:var(--accent);color:var(--on-accent);padding:10px 14px;border-radius:10px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+/* knoppen */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px;padding:0 24px;border-radius:999px;font:600 1rem/1 var(--text);text-decoration:none;border:2px solid transparent;transition:transform .2s ease,box-shadow .2s ease,background .2s ease;cursor:pointer}
+.btn svg{width:20px;height:20px;flex:none}
+.btn-accent{background:var(--accent);color:var(--on-accent);box-shadow:0 6px 18px rgba(255,122,61,.35)}
+.btn-accent:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(255,122,61,.45)}
+.btn-line{border-color:var(--ink);color:var(--ink)}
+.btn-line:hover{background:var(--ink);color:var(--bg)}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+header.top.scrolled{border-color:var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:70px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;font:800 1.2rem/1.05 var(--display);letter-spacing:-.02em}
+.brand i{flex:none;width:42px;height:42px;border-radius:13px;background:var(--ink);color:var(--accent);display:grid;place-items:center;transition:transform .25s ease}
+.brand i svg{width:25px;height:25px}
+.brand:hover i{transform:rotate(-8deg) scale(1.06)}
+nav.links{display:none;gap:28px}
+nav.links a{text-decoration:none;font-weight:500;color:var(--ink-soft)}
+nav.links a:hover{color:var(--ink)}
+.bar .btn{flex:none;white-space:nowrap;min-height:44px;padding:0 18px;font-size:.95rem}
+.bar .btn span.long{display:none}
+@media (min-width:860px){nav.links{display:flex}.bar .btn span.long{display:inline}.bar .btn span.short{display:none}}
+
+/* hero */
+.hero{padding:40px 0 56px;position:relative}
+.hero-grid{display:grid;gap:40px;align-items:center}
+@media (min-width:900px){.hero-grid{grid-template-columns:1.15fr .85fr}.hero{padding:72px 0 88px}}
+.status{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--bg-soft);border:1px solid var(--line);font-weight:600;font-size:.9rem}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--ink-soft)}
+.status.is-open i{background:var(--open);box-shadow:0 0 0 0 color-mix(in srgb,var(--open) 60%,transparent);animation:pulse 2s infinite}
+.status.is-open b{color:var(--open)}
+.status.is-closed b{color:var(--closed)}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hero h1{font-size:clamp(2.6rem,9vw,5.2rem);font-weight:800;margin:22px 0 18px}
+.hero h1 em{font-style:normal;position:relative;white-space:nowrap}
+.hero h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.26em;background:var(--accent);z-index:-1;border-radius:4px;opacity:.85}
+.hero p.lead{font-size:1.15rem;color:var(--ink-soft);max-width:34ch;margin:0 0 28px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:28px;color:var(--ink-soft);font-size:.95rem}
+.facts span{display:inline-flex;align-items:center;gap:8px}
+.facts svg{width:18px;height:18px;color:var(--accent-deep)}
+
+/* bestelbon */
+.art{position:relative;max-width:330px;margin-inline:auto;width:100%;padding:26px 0 10px}
+@media (min-width:900px){.art{max-width:370px}}
+.bon{--t:12px;background:#fff;padding:30px 26px 38px;transform:rotate(3deg);filter:drop-shadow(0 18px 26px rgba(29,43,34,.2));transition:transform .5s ease;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--t)) 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--t)) 100%}
+.art:hover .bon{transform:rotate(0)}
+.bon b.kop{display:block;font:800 1.5rem/1.1 var(--display);letter-spacing:-.02em;padding-right:76px}
+.bon small{display:block;color:var(--ink-soft);margin-top:6px}
+.bon ul{list-style:none;margin:20px 0;padding:16px 0;border-block:2px dashed var(--line);display:grid;gap:11px}
+.bon li{display:grid;grid-template-columns:2.1em 1fr;font-weight:600}
+.bon li span{color:var(--accent-deep)}
+.bon li em{grid-column:2;font-style:normal;font-weight:400;font-size:.9rem;color:var(--ink-soft)}
+.bon .klaar{display:flex;align-items:center;gap:10px;font:800 1.2rem/1.2 var(--display)}
+.bon .klaar svg{width:26px;height:26px;color:var(--accent-deep);flex:none}
+.badge{position:absolute;right:-6px;top:0;width:31%;aspect-ratio:1;border-radius:50%;background:var(--ink);color:var(--accent);display:grid;place-items:center;box-shadow:var(--shadow)}
+.badge svg.ring{position:absolute;inset:0;width:100%;height:100%;animation:spin 18s linear infinite}
+.badge svg.vlam{width:38%;color:var(--accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* band */
+.band{background:var(--ink);color:var(--bg);overflow:hidden;contain:paint;max-width:100%;padding:16px 0}
+.band-track{display:flex;width:max-content;animation:slide 28s linear infinite}
+.band-track span{font:800 1.35rem/1 var(--display);padding:0 22px;white-space:nowrap;display:flex;align-items:center;gap:44px}
+.band-track span::after{content:"✦";color:var(--accent);font-size:1rem}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* secties */
+section{padding:80px 0}
+.head{max-width:620px;margin-bottom:40px}
+.head h2{font-size:clamp(2rem,5.5vw,3.2rem);margin-top:12px}
+.head p{color:var(--ink-soft);font-size:1.08rem;margin:14px 0 0}
+
+.cards{display:grid;gap:16px}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1000px){.cards{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:transform .25s ease,box-shadow .25s ease,border-color .25s}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.card .ic{width:52px;height:52px;border-radius:14px;background:var(--bg-soft);display:grid;place-items:center;margin-bottom:18px}
+.card .ic svg{width:28px;height:28px;color:var(--accent-deep)}
+.card h3{font-size:1.35rem;margin-bottom:8px}
+.card p{margin:0;color:var(--ink-soft);font-size:.97rem}
+.card a.more{display:inline-block;margin-top:14px;font-weight:600;color:var(--accent-deep);text-decoration:none}
+.card a.more:hover{text-decoration:underline}
+
+/* menu */
+.menu{display:grid;gap:14px}
+@media (min-width:760px){.menu{grid-template-columns:repeat(2,1fr);gap:18px}}
+.dish{display:flex;justify-content:space-between;gap:16px;align-items:baseline;background:var(--bg);border-radius:14px;padding:18px 20px;border:1px solid var(--line)}
+.dish h3{font-size:1.15rem}
+.dish p{margin:4px 0 0;color:var(--ink-soft);font-size:.92rem}
+.dish .price{font-weight:600;color:var(--ink-soft);white-space:nowrap}
+.menu-note{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--ink-soft)}
+
+/* bezorgen */
+.deliver{display:grid;gap:22px}
+@media (min-width:900px){.deliver{grid-template-columns:1fr 1fr;align-items:start}}
+.zones{display:grid;gap:12px}
+.zone{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:20px;border-radius:var(--radius);border:1px solid var(--line)}
+.zone .pc{grid-row:span 2;font:800 1.05rem/1.2 var(--display);background:var(--bg-soft);border-radius:12px;padding:12px 14px;text-align:center;min-width:112px}
+.zone b{font-size:1.05rem}
+.zone span{color:var(--ink-soft);font-size:.95rem}
+.checker{background:var(--ink);color:var(--bg);border-radius:24px;padding:28px}
+.checker h3{font-size:1.6rem;margin-bottom:6px}
+.checker p{margin:0 0 18px;opacity:.8}
+.checker form{display:flex;gap:10px;flex-wrap:wrap}
+.checker label{position:absolute;left:-999px}
+.checker input{flex:1 1 160px;min-height:52px;border-radius:999px;border:2px solid transparent;padding:0 20px;font:600 1.05rem var(--text);background:var(--bg);color:var(--ink);text-transform:uppercase}
+.checker input:focus{outline:none;border-color:var(--accent)}
+.result{margin-top:16px;min-height:1.6em;font-weight:500}
+.result a{color:var(--accent);font-weight:600}
+
+/* tijden */
+.times-grid{display:grid;gap:28px}
+@media (min-width:900px){.times-grid{grid-template-columns:1fr 1fr;align-items:center}}
+table.times{width:100%;border-collapse:collapse;font-size:1rem}
+table.times th,table.times td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line)}
+table.times thead th{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+table.times td:not(:first-child),table.times th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+table.times tr.today td{background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:600}
+table.times tr.today td:first-child{border-radius:10px 0 0 10px}
+table.times tr.today td:last-child{border-radius:0 10px 10px 0}
+.score{display:flex;gap:18px;align-items:center;padding:26px;border-radius:var(--radius);background:var(--bg-soft)}
+.score .num{font:800 3.4rem/1 var(--display)}
+.stars{display:flex;gap:2px;color:var(--accent);margin-bottom:4px}
+.stars svg{width:20px;height:20px}
+.score p{margin:0;color:var(--ink-soft)}
+
+/* over */
+.about{display:grid;gap:32px}
+@media (min-width:900px){.about{grid-template-columns:1fr 1fr;align-items:center}}
+.about p{color:var(--ink-soft);font-size:1.08rem}
+.ph{aspect-ratio:4/3;border-radius:24px;background:repeating-linear-gradient(135deg,var(--bg-soft) 0 14px,transparent 14px 28px),var(--bg);border:2px dashed var(--line);display:grid;place-items:center;text-align:center;color:var(--ink-soft);padding:24px;font-weight:500}
+
+/* contact */
+.contact{background:var(--ink);color:var(--bg);border-radius:32px;padding:44px 26px;display:grid;gap:28px;text-align:center}
+.contact h2{font-size:clamp(2rem,6vw,3.4rem)}
+.contact .tel{font:800 clamp(1.8rem,7vw,3rem)/1 var(--display);color:var(--accent);text-decoration:none}
+.contact .tel:hover{text-decoration:underline}
+.contact address{font-style:normal;opacity:.85;line-height:1.7}
+.contact .cta-row{justify-content:center}
+.contact .btn-line{border-color:currentColor;color:inherit}
+.contact .btn-line:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+footer{padding:40px 0 120px;color:var(--ink-soft);font-size:.92rem}
+@media (min-width:860px){footer{padding-bottom:48px}}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;border-top:1px solid var(--line);padding-top:28px}
+
+/* vaste actiebalk mobiel */
+.dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;padding:8px;border-radius:22px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(29,43,34,.22);border:1px solid var(--line);padding-bottom:calc(8px + env(safe-area-inset-bottom)/2)}
+.dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;border-radius:15px;text-decoration:none;font-weight:600;font-size:.82rem;color:var(--ink)}
+.dock a svg{width:22px;height:22px}
+.dock a.main{background:var(--accent);color:var(--on-accent)}
+@media (min-width:860px){.dock{display:none}}
+
+/* inschuiven */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+.no-js .rv{opacity:1;transform:none}
+
+/* kleurritme: perzik, donkergroen, chilioranje */
+.hero{background:
+  radial-gradient(55% 70% at 88% 18%, rgba(255,140,80,.5), transparent 70%),
+  radial-gradient(45% 55% at 0% 100%, rgba(120,160,90,.25), transparent 70%),
+  var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(163,56,11,.2) 1px,transparent 1.4px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);mask-image:linear-gradient(180deg,#000,transparent 85%)}
+.hero > .wrap{position:relative}
+.card{background:#fff}
+.sec-tint{background:var(--bg-soft)}
+.sec-tint .zone{background:#fff}
+table.times tr.today td{background:var(--accent)}
+#tijden .score{background:#fff;box-shadow:var(--shadow)}
+.hero h1{position:relative;z-index:0}
+.sec-tint .score{background:#fff;box-shadow:var(--shadow)}
+.sec-dark{background:var(--ink);color:#fff3ea;position:relative;overflow:hidden}
+.sec-dark::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,61,.35),transparent 65%);pointer-events:none}
+.sec-dark .eyebrow{color:var(--accent)}
+.sec-dark .head p,.sec-dark .menu-note{color:#cfdacb}
+.sec-dark .dish{background:#283a2e;border-color:#3c5244;transition:transform .25s ease,border-color .25s}
+.sec-dark .dish:hover{transform:translateY(-3px);border-color:var(--accent)}
+.sec-dark .dish p{color:#bccab9}
+.sec-dark .dish .price{color:var(--accent)}
+.sec-accent{background:var(--accent);color:var(--ink)}
+.sec-accent .eyebrow{color:var(--ink);opacity:.75}
+.sec-accent .about p{color:#26302a}
+.sec-accent .ph{background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 14px,transparent 14px 28px);border-color:rgba(29,43,34,.35);color:var(--ink)}
+.sec-accent + section{padding-top:80px!important}
+footer .wrap{border-color:var(--line)}
+#pc-result{margin-top:14px}
+.vb{display:inline-block;margin:0 0 18px;padding:6px 12px;border-radius:999px;border:1.5px dashed var(--accent-deep);color:var(--accent-deep);font-size:.85rem;font-weight:600}
+.foto{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:24px}
+[hidden]{display:none!important}
+
+/* menu-tabs */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #4b6454;background:transparent;color:#fff3ea;font:600 .95rem var(--text);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cat-note{margin:0 0 16px;color:#cfdacb}
+.menu-panel:not([hidden]){animation:fadeup .35s ease}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body class="no-js">
+<a class="skip" href="#main">Naar de inhoud</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-scooter" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7l3-7h-3M15 5h2l1 5.5M3 13h6l2 4.5"/></g></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.2.3 1.6 1.3 2.7 2.5 2.7z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></g></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="#" id="to-top" title="Terug naar boven"><i><svg aria-hidden="true"><use href="#i-flame"/></svg></i><span data-z="naam">Jouw Grillroom</span></a>
+    <nav class="links" aria-label="Hoofdmenu">
+      <a href="#menu">Menu</a>
+      <a href="#bezorgen">Bezorgen</a>
+      <a href="#tijden">Openingstijden</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="btn btn-accent" href="#contact" data-link="tel"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bel ons</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="status rv" id="status" aria-live="polite"><i></i><span>Openingstijden</span></p>
+        <h1 id="h1" class="rv">Shoarma en grill, <em>vers van het vuur</em>.</h1>
+        <p class="lead rv">Midden in <span data-z="plaats">[plaats]</span>. Kom het halen of laat het bezorgen, warm en op tijd.</p>
+        <div class="cta-row rv">
+          <a class="btn btn-accent" href="#menu" data-link="bestel"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
+          <a class="btn btn-line" href="#contact" data-link="tel"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bel ons</a>
+        </div>
+        <div class="facts rv">
+          <span><svg aria-hidden="true"><use href="#i-bag"/></svg>Afhalen</span>
+          <span><svg aria-hidden="true"><use href="#i-scooter"/></svg>Bezorgen</span>
+          <span data-score hidden><svg aria-hidden="true"><use href="#i-star"/></svg><span data-z="score"></span> op Google</span>
+        </div>
+      </div>
+
+      <div class="art rv" aria-hidden="true">
+        <div class="bon">
+          <b class="kop" data-z="naam">Jouw Grillroom</b>
+          <small>Afhalen · aan de toonbank</small>
+          <ul>
+            <li><span>2×</span>Broodje shoarma<em>extra knoflooksaus</em></li>
+            <li><span>1×</span>Mixed grill</li>
+            <li><span>1×</span>Kapsalon döner<em>zonder ui</em></li>
+            <li><span>1×</span>Friet</li>
+          </ul>
+          <div class="klaar"><svg aria-hidden="true"><use href="#i-flame"/></svg>Ligt al op de grill</div>
+        </div>
+        <div class="badge">
+          <svg class="ring" viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text font-family="Inter,sans-serif" font-weight="600" font-size="11.5" fill="currentColor"><textPath href="#circ" textLength="284">VERS VAN DE GRILL · SHOARMA · </textPath></text></svg>
+          <svg class="vlam"><use href="#i-flame"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="band" aria-hidden="true">
+    <div class="band-track">
+      <span>Shoarma</span><span>Döner</span><span>Van de grill</span><span>Kapsalon</span><span>Afhalen</span><span>Bezorgen</span><span>Shoarma</span><span>Döner</span><span>Van de grill</span><span>Kapsalon</span><span>Afhalen</span><span>Bezorgen</span><span>Shoarma</span><span>Döner</span><span>Van de grill</span><span>Kapsalon</span><span>Afhalen</span><span>Bezorgen</span><span>Shoarma</span><span>Döner</span><span>Van de grill</span><span>Kapsalon</span><span>Afhalen</span><span>Bezorgen</span>
+    </div>
+  </div>
+
+  <section id="diensten" aria-labelledby="h-diensten">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">Zo eet je bij ons</p>
+        <h2 id="h-diensten">Halen, laten brengen of samen eten</h2>
+      </div>
+      <div class="cards">
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-bag"/></svg></div>
+          <h3>Afhalen</h3>
+          <p>Bestel online of bel even, en haal het warm op. Je hoeft niet in de rij te wachten.</p>
+          <a class="more" href="#contact" data-link="tel">Bel je bestelling door →</a>
+        </article>
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-scooter"/></svg></div>
+          <h3>Bezorgen</h3>
+          <p>In de buurt? Dan brengen we het naar je toe. Je ziet meteen of we bij jou bezorgen.</p>
+          <a class="more" href="#bezorgen">Check je postcode →</a>
+        </article>
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-flame"/></svg></div>
+          <h3>Van de grill</h3>
+          <p>Shoarma, döner, spareribs en mixed grill. Vers gegrild als jij bestelt.</p>
+          <a class="more" href="#menu">Bekijk het menu →</a>
+        </article>
+        <article class="card rv">
+          <div class="ic"><svg aria-hidden="true"><use href="#i-users"/></svg></div>
+          <h3>Groepen</h3>
+          <p>Eten voor een verjaardag, het team of de club? Bel vooraf, dan staat alles op tijd klaar.</p>
+          <a class="more" href="#contact" data-link="tel">Even overleggen →</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-dark" id="menu" aria-labelledby="h-menu">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">Menu</p>
+        <h2 id="h-menu">Eerst kijken, dan kiezen</h2>
+        <p>Het hele menu staat hier open. Ook als we dicht zijn, en zonder eerst je postcode in te vullen.</p>
+      </div>
+      <div class="chips rv" id="chips" role="tablist" aria-label="Menukaart"></div>
+      <div id="panels"></div>
+      <div class="menu-note rv">
+        <a class="btn btn-accent" href="#contact" data-link="bestel"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestellen</a>
+        <span>Kies je gerecht, wij zetten het klaar.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-tint" id="bezorgen" aria-labelledby="h-bezorgen">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">Bezorgen</p>
+        <h2 id="h-bezorgen">Bezorgen we bij jou?</h2>
+        <p>Bezorgtijd: <span data-z="bezorgtijd">[bezorgtijd]</span>. Bezorgkosten: <span data-z="bezorgkosten">[€ —]</span>.</p>
+      </div>
+      <div class="deliver">
+        <div>
+          <p class="vb" data-vb>[Voorbeeldpostcodes]</p>
+          <div class="zones" id="zones"></div>
+        </div>
+        <div class="checker rv">
+          <h3>Check je postcode</h3>
+          <p>Vul je postcode in, dan zie je meteen wat je minimaal bestelt.</p>
+          <form id="pc-form" novalidate>
+            <label for="pc">Postcode</label>
+            <input id="pc" name="pc" inputmode="text" autocomplete="postal-code" placeholder="1234 AB" maxlength="7">
+            <button class="btn btn-accent" type="submit">Check</button>
+          </form>
+          <p class="result" id="pc-result" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tijden" aria-labelledby="h-tijden">
+    <div class="wrap times-grid">
+      <div class="rv">
+        <p class="eyebrow">Openingstijden</p>
+        <h2 id="h-tijden" style="font-size:clamp(2rem,5.5vw,3.2rem);margin:12px 0 24px">Wanneer brandt de grill?</h2>
+        <p class="vb" data-vb>[Voorbeeldtijden]</p>
+        <table class="times">
+          <thead><tr><th scope="col">Dag</th><th scope="col">Open</th></tr></thead>
+          <tbody id="times-body"></tbody>
+        </table>
+      </div>
+      <div class="rv">
+        <div class="score">
+          <span class="num" data-z="score">[score]</span>
+          <div>
+            <div class="stars" aria-hidden="true"><svg><use href="#i-star"/></svg></div>
+            <p><b>Google-score</b> uit <span data-z="aantal">[aantal]</span> beoordelingen.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-accent" id="over" aria-labelledby="h-over">
+    <div class="wrap about">
+      <div class="rv">
+        <p class="eyebrow">Over ons</p>
+        <h2 id="h-over" style="font-size:clamp(2rem,5.5vw,3.2rem);margin:12px 0 18px">Goed eten, zonder gedoe</h2>
+        <p data-z="over">[Wie jullie zijn, hoe het begon en waar jullie trots op zijn. Een paar zinnen in je eigen woorden.]</p>
+      </div>
+      <div class="ph rv" id="foto">[Foto van jullie zaak, team of grill]</div>
+    </div>
+  </section>
+
+  <section id="contact" aria-labelledby="h-contact" style="padding-top:20px">
+    <div class="wrap">
+      <div class="contact rv">
+        <p class="eyebrow" style="color:var(--accent)">Honger?</p>
+        <h2 id="h-contact">Bel en we zetten het klaar</h2>
+        <a class="tel" href="#contact" data-link="tel"><span data-z="telefoon">[telefoonnummer]</span></a>
+        <address><span data-z="naam">Jouw Grillroom</span><br><span data-z="straat">[straat en nummer]</span><br><span data-z="postcode">[postcode]</span> <span data-z="plaats">[plaats]</span></address>
+        <div class="cta-row">
+          <a class="btn btn-accent" href="#menu" data-link="bestel"><svg aria-hidden="true"><use href="#i-bag"/></svg>Online bestellen</a>
+          <a class="btn btn-line" href="#contact" data-link="route"><svg aria-hidden="true"><use href="#i-pin"/></svg>Route plannen</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> <span data-z="naam">Jouw Grillroom</span> · <span data-z="straat">[straat en nummer]</span>, <span data-z="plaats">[plaats]</span></span>
+    <span>Voorbeeldontwerp door Wavemarrow. Teksten en foto's vullen we samen met jou in.</span>
+  </div>
+</footer>
+
+<nav class="dock" aria-label="Snelle acties">
+  <a href="#contact" data-link="tel"><svg aria-hidden="true"><use href="#i-phone"/></svg>Bellen</a>
+  <a class="main" href="#menu" data-link="bestel"><svg aria-hidden="true"><use href="#i-bag"/></svg>Bestellen</a>
+  <a href="#contact" data-link="route"><svg aria-hidden="true"><use href="#i-pin"/></svg>Route</a>
+</nav>
+
+<script src="zaak.js"></script>
+<script>
+document.body.classList.remove('no-js');
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* gegevens uit zaak.js invullen; wat leeg is houdt de [plek] uit de HTML */
+const Z = window.ZAAK;
+const $ = id => document.getElementById(id);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const velden = {...Z, score: Z.google.score, aantal: Z.google.aantal};
+document.querySelectorAll('[data-z]').forEach(e => { const v = velden[e.dataset.z]; if (v) e.textContent = v; });
+document.querySelectorAll('[data-score]').forEach(e => e.hidden = !Z.google.score);
+document.querySelectorAll('[data-vb]').forEach(e => e.hidden = !Z.voorbeeld);
+if (Z.plaats) document.title = Z.naam + ' · Shoarma en grill in ' + Z.plaats;
+if (Z.foto){ const f = mk('img', 'foto'); f.src = Z.foto; f.alt = Z.naam; $('foto').replaceWith(f); }
+const links = {
+  tel: Z.telefoon && 'tel:' + Z.telefoon.replace(/[^+\d]/g, ''),
+  bestel: Z.bestellink,
+  route: Z.straat && 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([Z.straat, Z.postcode, Z.plaats].join(' '))
+};
+document.querySelectorAll('[data-link]').forEach(a => { const u = links[a.dataset.link]; if (u) a.href = u; });
+
+/* menu, bezorgzones en tijden opbouwen */
+Z.menu.forEach((cat, i) => {
+  const chip = mk('button', 'chip', cat.naam);
+  chip.id = 't-cat' + i; chip.setAttribute('role', 'tab'); chip.setAttribute('aria-controls', 'cat' + i);
+  chip.setAttribute('aria-selected', i === 0); chip.tabIndex = i ? -1 : 0;
+  $('chips').append(chip);
+  const panel = mk('div', 'menu-panel');
+  panel.id = 'cat' + i; panel.hidden = i > 0; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', chip.id);
+  if (cat.notitie) panel.append(mk('p', 'cat-note', cat.notitie));
+  const lijst = mk('div', 'menu');
+  cat.items.forEach(([naam, tekst, prijs]) => {
+    const d = mk('div', 'dish'), l = mk('div');
+    l.append(mk('h3', '', naam)); if (tekst) l.append(mk('p', '', tekst));
+    d.append(l, mk('span', 'price', prijs || '[€ —]')); lijst.append(d);
+  });
+  panel.append(lijst); $('panels').append(panel);
+});
+Z.zones.forEach(z => {
+  const d = mk('div', 'zone');
+  d.append(mk('span', 'pc', z.van + '–' + z.tot), mk('b', '', 'Minimaal ' + (z.minimum || '[€ —]')), mk('span', '', 'Bezorgkosten ' + (Z.bezorgkosten || '[€ —]')));
+  $('zones').append(d);
+});
+const DAG = ['zo','ma','di','wo','do','vr','za'];
+const VOL = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+[1,2,3,4,5,6,0].forEach(d => {
+  const t = Z.tijden[DAG[d]], tr = mk('tr'); tr.dataset.d = d;
+  tr.append(mk('td', '', VOL[d][0].toUpperCase() + VOL[d].slice(1)), mk('td', '', t ? t.join(' – ') : 'Gesloten'));
+  $('times-body').append(tr);
+});
+
+/* logo = terug naar boven */
+document.getElementById('to-top').addEventListener('click', e => {
+  e.preventDefault();
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top: 0, behavior: smooth ? 'smooth' : 'auto'});
+  /* vangnet: browsers die smooth scrollen negeren of afbreken */
+  setTimeout(() => { if (window.scrollY > 0) { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } }, smooth ? 900 : 0);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+});
+
+/* header-rand bij scrollen */
+const headerEl = document.getElementById('top');
+addEventListener('scroll', () => headerEl.classList.toggle('scrolled', scrollY > 8), {passive:true});
+
+/* live open/dicht (Nederlandse tijd), ook bij sluiten na middernacht */
+const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
+function uren(d){ const t = Z.tijden[DAG[(d + 7) % 7]]; if (!t) return null; const o = mins(t[0]), c = mins(t[1]); return {o, c: c <= o ? c + 1440 : c, van: t[0], tot: t[1]}; }
+function nlNow(){
+  const p = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'));
+  return {day, min: (+g('hour') % 24) * 60 + +g('minute')};
+}
+function statusNu(day, min){
+  const nu = uren(day), gisteren = uren(day - 1);
+  if (gisteren && min + 1440 < gisteren.c) return {open: true, tekst: 'tot ' + gisteren.tot};
+  if (nu && min >= nu.o && min < nu.c) return {open: true, tekst: 'tot ' + nu.tot};
+  if (nu && min < nu.o) return {open: false, tekst: 'vandaag open om ' + nu.van};
+  for (let i = 1; i <= 7; i++){ const t = uren(day + i); if (t) return {open: false, tekst: (i === 1 ? 'morgen' : VOL[(day + i) % 7]) + ' open om ' + t.van}; }
+  return {open: false, tekst: 'bel voor de tijden'};
+}
+function updateStatus(){
+  const {day, min} = nlNow(), st = statusNu(day, min), el = $('status');
+  el.classList.toggle('is-open', st.open); el.classList.toggle('is-closed', !st.open);
+  el.querySelector('span').replaceChildren(mk('b', '', st.open ? 'Nu open' : 'Nu dicht'), ' · ' + st.tekst);
+  document.querySelectorAll('#times-body tr').forEach(tr => tr.classList.toggle('today', +tr.dataset.d === day));
+}
+updateStatus(); setInterval(updateStatus, 60000);
+
+/* postcodecheck */
+document.getElementById('pc-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = document.getElementById('pc').value.replace(/\s/g,'').toUpperCase();
+  const out = document.getElementById('pc-result');
+  const m = v.match(/^(\d{4})([A-Z]{2})?$/);
+  if (!m){ out.textContent = 'Vul een postcode in, bijvoorbeeld 1234 AB.'; return; }
+  const n = +m[1];
+  const z = Z.zones.find(z => n >= z.van && n <= z.tot);
+  out.textContent = z
+    ? 'Ja! We bezorgen bij jou vanaf ' + (z.minimum || '[€ —]') + '. Bezorgkosten: ' + (Z.bezorgkosten || '[€ —]') + '.'
+    : 'Hier bezorgen we helaas niet. Afhalen kan altijd.';
+});
+
+
+/* menu-tabs */
+const chips=[...document.querySelectorAll('.chip')];
+function pick(c,focus){chips.forEach(x=>{const on=x===c;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;document.getElementById(x.getAttribute('aria-controls')).hidden=!on;});if(focus)c.focus();c.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});}
+chips.forEach((c,i)=>{c.addEventListener('click',()=>pick(c));c.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();pick(chips[(i+(e.key==='ArrowRight'?1:chips.length-1))%chips.length],true);}});});
+
+/* rustig inschuiven */
+const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }), {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
