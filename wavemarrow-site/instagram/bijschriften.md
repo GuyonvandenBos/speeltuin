@@ -63,3 +63,34 @@ Voordat je iets betaalt, maak ik een gratis eerste voorbeeld van je website. Bev
 Stuur me een DM of vraag je voorbeeld aan via de link in bio.
 
 #webdesign #website #ondernemer #zzp #zeeland
+
+---
+
+## Reel 1: Mist jouw salonwebsite deze 5? (video, 28 seconden, 1080×1920)
+Bestanden: reel-01-salon.mp4, omslag reel-01-salon-omslag.jpg (bron in `reel-01-salon/`, opnieuw maken met `node render.js`)
+
+Hoeveel van deze 5 heeft jouw salonwebsite? 👇
+
+1. Online boeken, dag en nacht
+2. Een duidelijke prijslijst
+3. Bellen en appen met één tik
+4. Openingstijden en route bovenaan
+5. Foto's van je eigen werk
+
+Mis je er een paar? Stuur me een DM, dan maak ik gratis een eerste voorbeeld voor jouw salon. Daarna beslis je pas.
+
+#kapsalon #nagelstudio #salonwebsite #vlissingen #zeeland
+
+---
+
+## Profiel
+- Gebruikersnaam: wavemarrow
+- Naam: Wavemarrow | Websites Zeeland
+- Categorie: Webdesigner
+- Profielfoto: `../google-ads/logo-vierkant-1200.png`
+- Link: https://wavemarrow.nl
+- Bio:
+
+Websites en apps voor ondernemers
+📍 Vlissingen, je spreekt direct met Guyon
+👇 Vraag een gratis voorbeeld aan
