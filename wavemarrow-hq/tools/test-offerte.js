@@ -1,5 +1,5 @@
 // Test van begin tot eind: offerte in HQ -> akkoordlink -> klant geeft akkoord op de site (wrangler dev) -> HQ ziet het.
-// Vereist: wrangler dev op 127.0.0.1:8787 in ../wavemarrow-site met lokale D1 (schema.sql toegepast).
+// Vereist: wrangler dev op 127.0.0.1:8787 in de map website/ van de Wavemarrow-repo; draai deze test daar (hq/tools) met lokale D1 (schema.sql toegepast).
 // Gebruik: bash build.sh && NODE_PATH=$(npm root -g) node tools/test-offerte.js
 const { chromium } = require('playwright');
 const path = require('path');
