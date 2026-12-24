@@ -67,7 +67,7 @@ Stuur me een DM of vraag je voorbeeld aan via de link in bio.
 ---
 
 ## Reel 1: Mist jouw salonwebsite deze 5? (video, 28 seconden, 1080×1920)
-Bestanden: reel-01-salon.mp4, omslag reel-01-salon-omslag.jpg (bron in `reel-01-salon/`, opnieuw maken met `node render.js`)
+Bestanden: reel-01-salon-voiceover.mp4 (met stem) of reel-01-salon.mp4 (alleen muziek), omslag reel-01-salon-omslag.jpg (bron in `reel-01-salon/`, opnieuw maken met `node render.js`, stem met `stem.py` en `geluid.sh`)
 
 Hoeveel van deze 5 heeft jouw salonwebsite? 👇
 
