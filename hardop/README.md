@@ -1,6 +1,6 @@
 # Hardop
 
-A free trainer for social confidence, for phone and computer. "Hardop" is Dutch for "out loud". No account, no paywall, no tracking.
+A free trainer for social confidence, for phone and computer. "Hardop" is Dutch for "out loud". In Dutch and English. No account, no paywall, no tracking.
 
 Play: https://guyonvandenbos.github.io/speeltuin/hardop/
 
@@ -32,6 +32,7 @@ The idea comes from [Unmute: Become Confident](https://apps.apple.com/us/app/unm
 
 ## Privacy
 
+- Everyone who opens the link has their own profile, because it exists only on their own device. No login needed. People who share one browser on one device do share a profile.
 - Everything is saved in your own browser (`localStorage`, key `hardop-v1`). Nothing is sent to a server of ours, because there isn't one.
 - Recordings are never saved. They are gone when you close the screen.
 - The transcript is off by default. It uses the browser's speech recognition, and some browsers send the sound to Google or Apple for that.
@@ -45,7 +46,7 @@ The idea comes from [Unmute: Become Confident](https://apps.apple.com/us/app/unm
 
 ## Code
 
-Plain HTML, CSS and JavaScript, no build step. `content.js` holds all texts, `art.js` the drawings, `speech.js` the measuring, `game.js` the town, monsters and goals, `app.js` the rest.
+Plain HTML, CSS and JavaScript, no build step. `content.js` holds the lessons, quests and chats, `content.nl.js` the same in Dutch. Short texts on screen are written as `L("English", "Nederlands")`. `art.js` holds the drawings, `speech.js` the measuring, `game.js` the town, monsters and goals, `app.js` the rest.
 
 ```sh
 python3 -m http.server 8000     # then open http://localhost:8000

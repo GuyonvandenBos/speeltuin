@@ -142,3 +142,5 @@ main.enter .bar i{animation:fill .8s ease-out .2s backwards}@keyframes fill{from
 nav a[aria-current] .ic{animation:tab .4s cubic-bezier(.2,.9,.3,1.8)}@keyframes tab{from{transform:scale(.6) rotate(-14deg)}}
 body:has(dialog[open]) main *{animation-play-state:paused!important}
 }
+.lang{margin:0;justify-content:center}
+@media(max-width:350px){html[lang=nl] nav a{font-size:10.5px;letter-spacing:-.02em}}
