@@ -1,0 +1,47 @@
+# Hardop
+
+A free trainer for social confidence, for phone and computer. "Hardop" is Dutch for "out loud". No account, no paywall, no tracking.
+
+Play: https://guyonvandenbos.github.io/speeltuin/hardop/
+
+On a phone, open the link and choose **Add to Home Screen**. After the first visit it also works offline.
+
+## What's in it
+
+| Part | What you do |
+| --- | --- |
+| **Today** | One real-life quest a day (54 in five sizes). You guess how hard it will be, do it, and compare. Quests grow or shrink with you. |
+| **Learn** | 4 courses, 24 short illustrated lessons and 8 missions. |
+| **Practice: talk** | Talk about a topic for 30 seconds to 2 minutes, listen back, and get one thing to keep and one to try. |
+| **Practice: chats** | 8 awkward conversations with a reaction and feedback on every answer, then write your own version. |
+| **You** | Card with four skills and four tiers, fear against reality, streak with rest days, badges, diary. |
+
+There is also a breathing exercise ("I'm nervous"), a daily calendar reminder, and backup and restore.
+
+## Background
+
+The idea comes from [Unmute: Become Confident](https://apps.apple.com/us/app/unmute-become-confident/id6827299481), a paid iPhone app with quests, lessons and speaking practice. Hardop does the same kind of job but shares nothing with it: the name, characters, drawings, texts and code were made for this project. The guess-and-compare step and the sources are listed in the app under Learn.
+
+## Privacy
+
+- Everything is saved in your own browser (`localStorage`, key `hardop-v1`). Nothing is sent to a server of ours, because there isn't one.
+- Recordings are never saved. They are gone when you close the screen.
+- The transcript is off by default. It uses the browser's speech recognition, and some browsers send the sound to Google or Apple for that.
+- Fonts load from Google Fonts.
+
+## Limits
+
+- Feedback on a talk comes from simple measurements (pauses, volume, pace, filler words), not from AI, so it can't judge what you say.
+- Browsers often leave "um" and "uh" out of a transcript, and some phones can't record and transcribe at once.
+- It's practice, not therapy.
+
+## Code
+
+Plain HTML, CSS and JavaScript, no build step. `content.js` holds all texts, `art.js` the drawings, `speech.js` the measuring, `app.js` the rest.
+
+```sh
+python3 -m http.server 8000     # then open http://localhost:8000
+node tools/test.js              # full test in a real browser, needs Playwright
+```
+
+When you change files, raise the number in `CACHE` in `sw.js`.
