@@ -17,6 +17,10 @@ On a phone, open the link and choose **Add to Home Screen**. After the first vis
 | **Town** | A town that has gone silent. Practice earns notes, and notes wake up 12 places one by one. |
 | **You** | Card with four skills and four tiers, fear against reality, streak with rest days, badges, diary. |
 
+## The calling route
+
+https://guyonvandenbos.github.io/speeltuin/hardop/bellen/ is a separate page, in Dutch, for people who put off phone calls. Four steps, from a recorded message to the call that matters, each with an opening line, a smaller step for who doesn't dare yet, and a fear score before and after. It opens at step 1 with no account, and keeps its own data (`hardop-bellen-v1`) on the device. Scores only leave the device through the share button. Test: `node tools/test-bellen.js`.
+
 ## The game
 
 - **Three goals a day** open a chest with 25 to 45 notes, plus up to 20 for your streak.

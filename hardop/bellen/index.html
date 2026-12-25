@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Durf te bellen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Oefen met bellen in vier stappen, van een bandje tot het telefoontje dat je uitstelt. Gratis en zonder account.">
+<meta name="theme-color" content="#8ccbff">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+main{max-width:560px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 32px)}
+main h1{font-size:clamp(26px,7.4vw,38px)}
+.path{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none;width:112px}.path i{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 22%,transparent)}.path i.on{background:var(--ink)}
+.say{display:grid;gap:8px}.say .msg{max-width:100%;background:var(--soft)}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 10px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.nums button{min-height:48px;border-radius:14px;background:var(--soft);font-weight:700;text-align:center}.nums button[aria-checked=true]{background:var(--btn);color:var(--btn-ink)}
+table{width:100%;border-collapse:collapse;font-weight:600}th{font-size:15px;color:var(--mute);text-align:start;font-weight:600;padding:0 0 6px}td{border-top:2px solid var(--soft);padding:10px 8px 10px 0;line-height:1.3}
+th:nth-child(n+2),td:nth-child(n+2){text-align:center;width:72px;padding-right:0}td.n{font:400 22px/1 var(--d)}td small{display:block}
+</style>
+</head>
+<body data-tab="learn">
+<main id="main" tabindex="-1"><noscript>Zet JavaScript aan om te oefenen.</noscript></main>
+<div id="toast" role="status" popover="manual"></div>
+<script src="../art.js"></script>
+<script>
+"use strict";
+/* Vier stappen om te oefenen met bellen. Staat los van de rest van Hardop: eigen link, eigen opslag, geen account. */
+const STEPS = [
+  { t: "Bel een bandje of een vriend", place: "home", who: "mello",
+    p: "Bel een winkel die nu dicht is. Je krijgt een bandje of niemand, en je mag zo weer ophangen. Liever een mens? Bel een vriend die weet dat je oefent.",
+    say: ["Hoi, met Sam. Ik oefen met bellen. Heb je twee minuten?"],
+    small: { t: "Zeg je zin zonder te bellen", p: "Houd je telefoon tegen je oor en zeg de zin drie keer hardop. Er luistert niemand mee.", say: ["Hoi, met Sam. Ik oefen met bellen."] } },
+  { t: "Bel een winkel met een echte vraag", place: "street", who: "bolt",
+    p: "Vraag iets wat je echt wilt weten: of ze iets op voorraad hebben, of hoe lang een reparatie duurt.",
+    say: ["Goedemiddag, je spreekt met Sam. Ik wil graag weten of jullie … op voorraad hebben."],
+    small: { t: "Speel het gesprek eerst na", p: "Vraag iemand om de winkel te spelen. Niemand in de buurt? Zeg dan beide kanten van het gesprek hardop.", say: ["Goedemiddag, je spreekt met Sam. Ik heb een vraag."] } },
+  { t: "Maak een afspraak", place: "cafe", who: "flo",
+    p: "Bijvoorbeeld bij de kapper, de tandarts of de fietsenmaker. Zet vooraf twee momenten klaar waarop je kunt.",
+    say: ["Goedemorgen, je spreekt met Sam. Ik wil graag een afspraak maken om mijn haar te laten knippen."],
+    small: { t: "Vraag alleen wanneer er plek is", p: "Je hoeft nog niets af te spreken. Zeg daarna dat je erover nadenkt.", say: ["Goedemorgen, je spreekt met Sam. Wanneer hebben jullie weer plek? Dan kijk ik of dat uitkomt."] } },
+  { t: "Bel over iets wat voor jou telt", place: "office", who: "tor",
+    p: "Een stage, een bijbaan, of dat ene telefoontje dat je al weken uitstelt. Schrijf je eerste zin op en leg hem naast je telefoon.",
+    say: ["Goedemiddag, je spreekt met Sam. Ik zag jullie vacature. Met wie kan ik daarover praten?", "Goedemiddag, je spreekt met Sam. Ik bel over … Kun je me daarmee helpen?"],
+    small: { t: "Vraag alleen wie erover gaat", p: "Je hoeft je verhaal nog niet te doen. Vraag een naam en een moment, en bedank.", say: ["Goedemiddag, je spreekt met Sam. Bij wie moet ik zijn voor een vraag over …, en wanneer is diegene bereikbaar?"] } },
+];
+const KEY = "hardop-bellen-v1", $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fresh = () => ({ step: 0, small: false, phase: "voor", before: null, after: null, log: [] });
+const score = v => Number.isInteger(v) && v >= 0 && v <= 10;
+/* Maakt van alles wat is opgeslagen een geldige stand. */
+function normalize(r) {
+  const s = fresh(); if (!r || typeof r !== "object") return s;
+  if ([0, 1, 2, 3, 4].includes(r.step)) s.step = r.step;
+  s.small = r.small === true && s.step < 4; if (score(r.before)) s.before = r.before; if (score(r.after)) s.after = r.after;
+  s.log = (Array.isArray(r.log) ? r.log : []).filter(l => l && STEPS[l.s] && score(l.b) && (l.a === null || score(l.a))).map(l => ({ s: l.s, small: l.small === true, b: l.b, a: l.a }));
+  if (r.phase === "bezig" || r.phase === "na") { if (s.before !== null) s.phase = r.phase; } else if (r.phase === "klaar" && s.log.length) s.phase = "klaar";
+  return s;
+}
+let S; try { S = normalize(JSON.parse(localStorage.getItem(KEY))); } catch { S = fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const now = () => S.small ? STEPS[S.step].small : STEPS[S.step];
+const title = l => l.small ? STEPS[l.s].small.t : STEPS[l.s].t;
+
+let timer;
+function toast(t) { const e = $("toast"); e.textContent = t; try { e.hidePopover(); e.showPopover(); } catch {} clearTimeout(timer); timer = setTimeout(() => { try { e.hidePopover(); } catch {} }, 3500); }
+const btn = (label, a, cls = "", off = false) => `<button class="btn ${cls}" data-a="${a}" ${off ? "disabled" : ""}>${label}</button>`;
+const nums = (key, label) => `<fieldset role="radiogroup" aria-label="${label}"><legend>${label}</legend><div class="nums">${Array.from({ length: 11 }, (_, n) => `<button role="radio" aria-checked="${S[key] === n}" data-a="num" data-k="${key}" data-v="${n}">${n}</button>`).join("")}</div><div class="scale" style="padding-top:8px"><span>0 = niet eng</span><span>10 = doodeng</span></div></fieldset>`;
+const opening = x => `<div class="say"><h3>Zo kun je beginnen</h3>${x.say.map(z => `<p class="msg">“${esc(z)}”</p>`).join("")}<p class="mute">Gebruik je eigen naam. Voorlezen mag.</p></div>`;
+/* Wat iemand deelt, staat hier letterlijk zo in beeld. */
+function report() {
+  const lines = S.log.map(l => `Stap ${l.s + 1}${l.small ? " (kleiner)" : ""}, ${title(l)}: vooraf ${l.b}, ${l.a === null ? "niet gedaan" : `achteraf ${l.a}`}`);
+  return ["Mijn belcijfers (0 = niet eng, 10 = doodeng)", ...lines, S.step === 4 ? "Alle vier de stappen gehad." : `Ik ben nu bij stap ${S.step + 1}: ${STEPS[S.step].t}.`].join("\n");
+}
+const results = () => S.log.length ? `<section class="panel"><h2>Jouw cijfers</h2><table><thead><tr><th scope="col">Stap</th><th scope="col">Vooraf</th><th scope="col">Achteraf</th></tr></thead><tbody>${S.log.map(l => `<tr><td>${l.s + 1}. ${title(l)}${l.small ? "<small>Kleinere stap</small>" : ""}</td><td class="n">${l.b}</td>${l.a === null ? "<td><small>niet gedaan</small></td>" : `<td class="n">${l.a}</td>`}</tr>`).join("")}</tbody></table>${btn("Deel mijn cijfers", "share", "alt")}<p class="mute">Je cijfers staan alleen op dit apparaat. Niemand ziet ze, tenzij jij ze deelt.</p></section>` : "";
+function verdict(l) {
+  if (l.a === null) return ["Niet gedaan is ook informatie", "Je weet nu waar je grens ligt. Probeer het nog eens, of maak de stap kleiner."];
+  if (l.a < l.b) return ["Het viel mee", `Je dacht een ${l.b}, het werd een ${l.a}. Onthoud dat voor het volgende telefoontje.`];
+  if (l.a > l.b) return ["Het was lastiger dan je dacht", "En je hebt het toch gedaan. Doe deze stap gerust nog een keer voor je verdergaat."];
+  return ["Je schatte het goed in", "Het was zo eng als je dacht, en je hebt het toch gedaan."];
+}
+function body() {
+  if (S.step === 4) return `<section class="panel hero">${scene("party", ["mello", "bolt", "tor"], ["happy", "happy", "happy"], "Met wie spreek ik?")}<div><h1>Je hebt alle vier de stappen gehad</h1><p>Welk telefoontje stel je nog uit? Dat is je volgende oefening, en je weet nu hoe je begint.</p></div></section>`;
+  const st = STEPS[S.step], x = now(), pic = (mood, say) => scene(st.place, [st.who], [mood], say), tag = `<span class="tag">Stap ${S.step + 1} van 4${S.small ? ", kleiner" : ""}</span>`;
+  if (S.phase === "voor") return `<section class="panel hero">${pic(S.small ? "calm" : "happy", "")}<div>${tag}<h1>${x.t}</h1><p>${x.p}</p>${opening(x)}${nums("before", "Hoe eng lijkt dit je nu?")}${btn("Ik ga het doen", "go", "", S.before === null)}${S.small ? btn("Terug naar de gewone stap", "big", "alt") : btn("Ik durf deze nog niet", "small", "alt")}</div></section>`;
+  if (S.phase === "bezig") return `<section class="panel hero">${pic("talk", "Bibberen mag gewoon.")}<div>${tag}<h1>${x.t}</h1>${opening(x)}<p>Kom hier terug als je klaar bent. Neemt er niemand op? Dan telt het ook.</p>${btn("Ik heb het gedaan", "did")}${btn("Ik heb het niet gedaan", "didnt", "alt")}</div></section>`;
+  if (S.phase === "na") return `<section class="panel hero">${pic("happy", "")}<div>${tag}<h1>Goed gedaan</h1>${nums("after", "Hoe eng was het echt?")}${btn("Vergelijk", "compare", "", S.after === null)}</div></section>`;
+  const l = S.log[S.log.length - 1], [h, p] = verdict(l);
+  return `<section class="panel hero">${pic(l.a === null ? "calm" : "happy", "")}<div>${tag}<h1>${h}</h1><p>${p}</p>${l.a === null
+    ? btn("Probeer het nog eens", "again") + (S.small ? "" : btn("Maak de stap kleiner", "small", "alt"))
+    : btn(S.small ? "Nu de gewone stap" : S.step < 3 ? "Naar de volgende stap" : "Klaar", "next") + btn("Nog een keer", "again", "alt")}</div></section>`;
+}
+function draw(focus) {
+  $("main").innerHTML = `<div class="top"><div class="logo">Durf te bellen</div><div class="path" role="img" aria-label="${S.step} van de 4 stappen klaar">${STEPS.map((_, i) => `<i class="${i < S.step ? "on" : ""}"></i>`).join("")}</div></div>${body()}${results()}
+  <p>Dit is oefenen, geen therapie, en we beloven niets. Houdt angst je weg van school, werk of zorg? Praat dan met je huisarts.</p>${S.log.length ? '<button class="link" data-a="wipe">Wis alles en begin opnieuw</button>' : ""}`;
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).backgroundColor;
+  if (focus) { scrollTo(0, 0); $("main").focus({ preventScroll: true }); }
+}
+const go = o => { Object.assign(S, o); save(); draw(true); }, start = o => go({ phase: "voor", before: null, after: null, ...o });
+async function share() {
+  const text = report();
+  if (navigator.share) try { return await navigator.share({ text }); } catch (e) { if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("Gekopieerd. Plak het in een berichtje."); } catch { toast("Delen lukt hier niet. Maak een screenshot van je cijfers."); }
+}
+let sure = 0;
+const DO = {
+  num(e) { S[e.dataset.k] = Number(e.dataset.v); save(); const y = scrollY; draw(); scrollTo(0, y); document.querySelector(`[data-k="${e.dataset.k}"][data-v="${e.dataset.v}"]`).focus({ preventScroll: true }); },
+  go() { go({ phase: "bezig" }); }, did() { go({ phase: "na", after: null }); },
+  didnt() { S.log.push({ s: S.step, small: S.small, b: S.before, a: null }); go({ phase: "klaar" }); },
+  compare() { S.log.push({ s: S.step, small: S.small, b: S.before, a: S.after }); go({ phase: "klaar" }); },
+  small() { start({ small: true }); }, big() { start({ small: false }); }, again() { start({}); },
+  next() { start(S.small ? { small: false } : { step: S.step + 1 }); },
+  share,
+  wipe(e) { if (Date.now() - sure > 4000) { sure = Date.now(); e.textContent = "Tik nog eens om alles te wissen"; return; } sure = 0; S = fresh(); save(); draw(true); },
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) DO[b.dataset.a](b); });
+/* Pijltjestoetsen in de rij cijfers. */
+document.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], b = d && e.target.closest("[role=radio]"); if (!b) return; e.preventDefault(); const to = document.querySelector(`[data-k="${b.dataset.k}"][data-v="${(Number(b.dataset.v) + d + 11) % 11}"]`); DO.num(to); });
+draw();
+</script>
+</body>
+</html>
