@@ -1,5 +1,7 @@
 /* Drawings: four speech-bubble characters and seven simple places. All SVG, no image files. */
 let uid = 0;
+/* Wraps a drawing in a moving group. kind = a class in style.css, (x, y) = the point it turns or grows from, wait = seconds out of step. */
+const mv = (kind, inner, x = 0, y = 0, wait = 0) => `<g class="mv ${kind}" style="transform-origin:${x}px ${y}px;animation-delay:-${wait}s">${inner}</g>`;
 const INK = "#1f1016";
 const starPath = (n, r1, r2) => Array.from({ length: n * 2 }, (_, i) => {
   const a = Math.PI * i / n - Math.PI / 2, r = i % 2 ? r2 : r1;
@@ -26,17 +28,17 @@ const ARMS = {
 };
 /* A character with its feet at (x, y). */
 function character(who, mood = "happy", x = 0, y = 0, s = 1, flip = false) {
-  const c = CAST[who], id = "k" + ++uid, look = mood === "shy" ? 4 : 0, side = mood === "shy" ? -3 : 3;
-  const eye = X => `<g class="eye" style="transform-origin:${X}px -8px"><ellipse cx="${X}" cy="-8" rx="13" ry="15" fill="#fff"/><circle cx="${X + side}" cy="${-7 + look}" r="7" fill="${INK}"/><circle cx="${X + side + 2.5}" cy="${-10 + look}" r="2.2" fill="#fff"/></g>`;
+  const c = CAST[who], id = "k" + ++uid, wait = uid * 1.37 % 5, look = mood === "shy" ? 4 : 0, side = mood === "shy" ? -3 : 3;
+  const eye = X => `<g class="eye" style="transform-origin:${X}px -8px;animation-delay:-${wait.toFixed(2)}s"><ellipse cx="${X}" cy="-8" rx="13" ry="15" fill="#fff"/>${mv("look", `<circle cx="${X + side}" cy="${-7 + look}" r="7" fill="${INK}"/><circle cx="${X + side + 2.5}" cy="${-10 + look}" r="2.2" fill="#fff"/>`, 0, 0, wait.toFixed(2))}</g>`;
   const f = flip ? -1 : 1;
-  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="46" ry="7" fill="${INK}" opacity=".18"/>
-  <g class="bob"><g transform="translate(0 -72)">${line("M-15 40V68H-24M15 40V68H24")}
-  <g transform="scale(${f} 1)">${line(ARMS[mood][0])}${line(ARMS[mood][1])}</g>
+  return `<g class="chr" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="46" ry="7" fill="${INK}" opacity=".18"/>
+  <g class="bob" style="animation-delay:-${wait.toFixed(2)}s"><g transform="translate(0 -72)">${line("M-15 40V68H-24M15 40V68H24")}
+  <g transform="scale(${f} 1)">${mv(mood === "happy" ? "wave" : mood === "worry" ? "shiver" : "swing", line(ARMS[mood][0]), -46, 5, (wait + .3).toFixed(2))}${mv(mood === "happy" || mood === "talk" ? "wave" : mood === "worry" ? "shiver" : "swing", line(ARMS[mood][1]), 46, 5, wait.toFixed(2))}</g>
   <clipPath id="${id}"><path d="${c.d}"/></clipPath>
   <g transform="scale(${f} 1)"><path d="${c.tail}" fill="${c.dark}"/></g><path d="${c.d}" fill="${c.fill}"/>
   <g clip-path="url(#${id})"><path d="M-70 26Q0 50 70-20V80H-70Z" fill="${c.dark}" opacity=".45"/><ellipse cx="-26" cy="-34" rx="16" ry="7" fill="#fff" opacity=".35" transform="rotate(-28 -26 -34)"/></g>
-  <g transform="scale(${f} 1)">${eye(-17)}${eye(17)}</g>${MOUTH[mood]}
-  ${mood === "worry" ? line("M-28-30L-14-26M28-30L14-26", INK, 4) + '<path d="M44-34q7 11 0 14q-7-3 0-14Z" fill="#9be0ff"/>' : ""}
+  <g transform="scale(${f} 1)">${eye(-17)}${eye(17)}</g>${mood === "talk" ? mv("chat", MOUTH.talk, 0, 16) : MOUTH[mood]}
+  ${mood === "worry" ? line("M-28-30L-14-26M28-30L14-26", INK, 4) + mv("drip", '<path d="M44-34q7 11 0 14q-7-3 0-14Z" fill="#9be0ff"/>') : ""}
   ${mood === "shy" ? '<circle cx="-32" cy="10" r="6" fill="#ff6a5a" opacity=".55"/><circle cx="32" cy="10" r="6" fill="#ff6a5a" opacity=".55"/>' : ""}
   </g></g></g>`;
 }
@@ -44,26 +46,26 @@ const avatar = (who, mood = "happy") => `<svg viewBox="-72 -132 144 140" aria-hi
 
 const box = (x, y, w, h, f, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`;
 const disc = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${box(-5, -40, 10, 40, "#8a4b32")}${disc(0, -66, 32, "#3f9d63")}${disc(-22, -50, 22, "#358a55")}${disc(22, -52, 22, "#4fb374")}</g>`;
-const cloud = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".85"><circle r="16"/><circle cx="20" cy="-7" r="20"/><circle cx="43" r="15"/><rect x="-4" y="2" width="50" height="14" rx="7"/></g>`;
+const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${box(-5, -40, 10, 40, "#8a4b32")}${mv("sway", disc(0, -66, 32, "#3f9d63") + disc(-22, -50, 22, "#358a55") + disc(22, -52, 22, "#4fb374"), 0, -30, x % 5)}</g>`;
+const cloud = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".85">${mv("drift", '<circle r="16"/><circle cx="20" cy="-7" r="20"/><circle cx="43" r="15"/><rect x="-4" y="2" width="50" height="14" rx="7"/>', 0, 0, x % 9)}</g>`;
 const PLACES = {
   street: () => box(0, 0, 400, 240, "#ffc9a3") + disc(322, 58, 26, "#fff3cf") + cloud(60, 46, .9) +
-    [[0, 70, 70, "#f29a72"], [64, 44, 78, "#e87f5c"], [136, 84, 62, "#f29a72"], [262, 92, 66, "#f29a72"], [322, 66, 84, "#e87f5c"]].map(([x, y, w, f]) => box(x, y, w, 130, f) + [0, 1, 2].map(r => [0, 1].map(c => box(x + 13 + c * (w / 2 - 3), y + 16 + r * 28, 15, 17, r === c ? "#ffe9a8" : "#a94a3c", 2)).join("")).join("")).join("") +
+    [[0, 70, 70, "#f29a72"], [64, 44, 78, "#e87f5c"], [136, 84, 62, "#f29a72"], [262, 92, 66, "#f29a72"], [322, 66, 84, "#e87f5c"]].map(([x, y, w, f]) => box(x, y, w, 130, f) + [0, 1, 2].map(r => [0, 1].map(c => box(x + 13 + c * (w / 2 - 3), y + 16 + r * 28, 15, 17, r === c ? "#ffe9a8" : "#a94a3c", 2)).join("") + (r === 1 && x % 4 === 0 ? mv("flick", box(x + 13, y + 44, 15, 17, "#ffe9a8", 2), 0, 0, x % 7) : "")).join("")).join("") +
     box(0, 180, 400, 60, "#b9574a") + box(0, 180, 400, 7, "#ffe3cf") + [30, 130, 230, 330].map(x => box(x, 220, 48, 5, "#ffd9c2", 2)).join(""),
   park: () => box(0, 0, 400, 240, "#a9e0ff") + disc(66, 52, 24, "#fff3b8") + cloud(250, 44, 1) + `<path d="M0 150Q90 96 200 142T400 122V240H0Z" fill="#8fd19a"/><path d="M0 178Q150 146 400 176V240H0Z" fill="#5fb97b"/>` + tree(48, 176, 1) + tree(356, 172, 1.2) +
-    [[110, 218], [292, 212], [196, 228], [24, 222]].map(([x, y]) => disc(x, y, 4, "#fff") + disc(x, y, 1.7, "#ffb400")).join(""),
+    [[110, 218], [292, 212], [196, 228], [24, 222]].map(([x, y]) => disc(x, y, 4, "#fff") + disc(x, y, 1.7, "#ffb400")).join("") + `<g transform="translate(120 150)">${mv("flutter", mv("flap", '<ellipse cx="-5" rx="6" ry="8" fill="#ff4f8b"/><ellipse cx="5" rx="6" ry="8" fill="#ff9dc0"/>') + box(-1, -7, 2, 14, INK, 1))}</g>`,
   cafe: () => box(0, 0, 400, 240, "#ffd9b0") + box(0, 176, 400, 64, "#b8623f") + box(34, 34, 116, 90, "#fff", 6) + box(41, 41, 102, 76, "#9ed8f0", 3) + box(89, 41, 6, 76, "#fff") +
     box(244, 38, 126, 74, "#3b2430", 6) + [54, 68, 82, 96].map((y, i) => box(258, y, [74, 58, 82, 48][i], 5, "#ffd9b0", 2)).join("") +
-    [200].map(x => box(x - 1.5, 0, 3, 34, "#3b2430") + `<path d="M${x - 24} 56Q${x} 14 ${x + 24} 56Z" fill="#e2503a"/>` + disc(x, 58, 7, "#fff2b0")).join("") + box(0, 170, 400, 8, "#8f4630"),
+    [200].map(x => mv("lampsway", box(x - 1.5, 0, 3, 34, "#3b2430") + `<path d="M${x - 24} 56Q${x} 14 ${x + 24} 56Z" fill="#e2503a"/>` + disc(x, 58, 7, "#fff2b0"), x, 0)).join("") + box(0, 170, 400, 8, "#8f4630"),
   office: () => box(0, 0, 400, 240, "#c6dcf5") + box(0, 178, 400, 62, "#5f7fae") + [22, 144, 266].map(x => box(x, 28, 112, 88, "#eaf5ff", 4) + `<path d="M${x} 116V84l24-14 22 18 30-30 36 26v32Z" fill="#9fc3ea"/>` + box(x + 54, 28, 4, 88, "#7f9fca")).join("") +
-    `<g transform="translate(372 178)">${box(-13, -26, 26, 26, "#e2503a", 4)}<path d="M0-26Q-30-50-20-80Q0-60 0-26Q4-66 24-74Q26-44 0-26" fill="#3f9d63"/></g>`,
+    `<g transform="translate(372 178)">${box(-13, -26, 26, 26, "#e2503a", 4)}${mv("sway", '<path d="M0-26Q-30-50-20-80Q0-60 0-26Q4-66 24-74Q26-44 0-26" fill="#3f9d63"/>', 0, -26)}</g>`,
   party: () => box(0, 0, 400, 240, "#f7a8c9") + box(0, 178, 400, 62, "#a83c72") + `<path d="M-5 26Q100 70 200 34T405 30" fill="none" stroke="${INK}" stroke-width="2.5"/>` +
-    [[26, 38, "#ffd23f"], [74, 50, "#2f5bff"], [124, 51, "#fff"], [174, 42, "#e2503a"], [232, 32, "#8a5cf6"], [290, 34, "#ffd23f"], [346, 38, "#2f5bff"]].map(([x, y, f]) => `<path d="M${x - 11} ${y}h22l-11 24Z" fill="${f}"/>`).join("") +
-    [[30, 118, "#2f5bff"], [372, 110, "#ffd23f"], [346, 130, "#fff"]].map(([x, y, f]) => `<path d="M${x} ${y + 21}q6 22-3 40" stroke="${INK}" stroke-width="1.8" fill="none"/><ellipse cx="${x}" cy="${y}" rx="17" ry="21" fill="${f}"/>`).join(""),
+    [[26, 38, "#ffd23f"], [74, 50, "#2f5bff"], [124, 51, "#fff"], [174, 42, "#e2503a"], [232, 32, "#8a5cf6"], [290, 34, "#ffd23f"], [346, 38, "#2f5bff"]].map(([x, y, f]) => mv("flag", `<path d="M${x - 11} ${y}h22l-11 24Z" fill="${f}"/>`, x, y, x % 3)).join("") +
+    [[30, 118, "#2f5bff"], [372, 110, "#ffd23f"], [346, 130, "#fff"]].map(([x, y, f]) => mv("float", `<path d="M${x} ${y + 21}q6 22-3 40" stroke="${INK}" stroke-width="1.8" fill="none"/><ellipse cx="${x}" cy="${y}" rx="17" ry="21" fill="${f}"/>`, x, y + 60, x % 4)).join(""),
   home: () => box(0, 0, 400, 240, "#bfe5d8") + box(0, 180, 400, 60, "#c98052") + box(28, 40, 74, 58, "#fff", 4) + `<path d="M34 92l20-26 14 16 10-10 18 20Z" fill="#ff8a65"/>` + disc(84, 56, 6, "#ffd23f") +
     box(124, 118, 160, 56, "#e2503a", 16) + box(110, 138, 30, 48, "#c43c29", 12) + box(268, 138, 30, 48, "#c43c29", 12) + box(138, 156, 132, 24, "#f0705b", 8) +
-    box(345, 82, 5, 100, INK) + `<path d="M322 86h52l-12-36h-28Z" fill="#ffe08a"/>` + box(328, 180, 40, 5, INK, 2),
-  stage: () => box(0, 0, 400, 240, "#46204a") + `<path d="M200-20L70 200H330Z" fill="#ffe9a8" opacity=".28"/>` + box(0, 184, 400, 56, "#c47a45") + box(0, 184, 400, 6, "#e6a066") + `<ellipse cx="200" cy="208" rx="116" ry="15" fill="#ffe9a8" opacity=".5"/>` +
+    box(345, 82, 5, 100, INK) + mv("glow", '<circle cx="348" cy="76" r="44" fill="#fff3b8"/>', 348, 76) + `<path d="M322 86h52l-12-36h-28Z" fill="#ffe08a"/>` + box(328, 180, 40, 5, INK, 2),
+  stage: () => box(0, 0, 400, 240, "#46204a") + mv("beam", '<path d="M200-20L70 200H330Z" fill="#ffe9a8" opacity=".28"/>', 200, -20) + box(0, 184, 400, 56, "#c47a45") + box(0, 184, 400, 6, "#e6a066") + `<ellipse cx="200" cy="208" rx="116" ry="15" fill="#ffe9a8" opacity=".5"/>` +
     `<path d="M0 0H66Q70 110 28 190H0Z" fill="#d23b45"/><path d="M400 0H334Q330 110 372 190H400Z" fill="#d23b45"/><path d="M22 0Q32 100 10 190M44 0Q50 100 20 190M378 0Q368 100 390 190M356 0Q350 100 380 190" stroke="#a3262f" stroke-width="5" fill="none"/>`,
 };
 /* A place with one to three characters, and an optional line of speech above the one who talks. */

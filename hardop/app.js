@@ -187,7 +187,7 @@ function render(focus) {
   $("main").innerHTML = VIEW[tab]();
   $("nav").innerHTML = Object.entries(TABS).map(([k, n]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ""}>${icon(k)}${n}</a>`).join("");
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).backgroundColor;
-  if (focus) { scrollTo(0, 0); $("main").focus({ preventScroll: true }); }
+  if (focus) { const m = $("main"); m.classList.add("enter"); clearTimeout(render.t); render.t = setTimeout(() => m.classList.remove("enter"), 1300); scrollTo(0, 0); $("main").focus({ preventScroll: true }); }
 }
 function goToday() { tab = "today"; history.replaceState(null, "", "#today"); closeAll(); scrollTo(0, 0); }
 function route() { const h = location.hash.slice(1); tab = TABS[h] ? h : "today"; render(true); }
@@ -424,7 +424,11 @@ const DO = {
   wipe(v, el) { if (!confirmTap(el, "wipe")) return; S = normalize(); save(); F = { type: "intro", step: 0 }; intro(); },
   del(v, el) { if (!confirmTap(el, "del" + v)) return; S.log.splice(Number(v), 1); save(); render(); },
 };
-document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (el && !el.disabled) DO[el.dataset.a](el.dataset.v, el); });
+document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (el && !el.disabled) return DO[el.dataset.a](el.dataset.v, el);
+  /* Tap a character or the monster and it jumps. */
+  const c = e.target.closest(".chr,.fight svg"), body = c && c.querySelector(".bob,.ooze");
+  if (body && body.animate && !matchMedia("(prefers-reduced-motion:reduce)").matches) body.animate([{ transform: "none" }, { transform: "scale(1.14,.8)", offset: .18 }, { transform: "translateY(-34px) scale(.92,1.1) rotate(5deg)", offset: .5 }, { transform: "scale(1.1,.86)", offset: .82 }, { transform: "none" }], { duration: 620, easing: "ease-out" });
+});
 document.addEventListener("input", e => { if (e.target.dataset.num) $(e.target.dataset.num).textContent = e.target.value; if (e.target.id === "own") F.own = e.target.value; });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "iname") { e.preventDefault(); DO.istep(); } });
 document.addEventListener("change", async e => {

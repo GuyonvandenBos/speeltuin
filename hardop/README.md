@@ -22,6 +22,7 @@ On a phone, open the link and choose **Add to Home Screen**. After the first vis
 - **Three goals a day** open a chest with 25 to 45 notes, plus up to 20 for your streak.
 - **A monster every week**, eight in total, each one a voice that keeps people quiet. Everything you practise weakens it.
 - **App lock (iPhone):** a website can't block apps, so this uses Apple's Shortcuts app. An automation sends you back to the home screen when you open a chosen app, unless `hardop.txt` holds today's date. The **Unlock my apps** button writes that date after your first exercise. The steps are in the app. It is a nudge, not a real block: you can turn the automation off, and Android has no equivalent.
+- **Movement:** characters, places and the town are animated with CSS. Tap a character and it jumps. It all stands still when the device asks for reduced motion.
 
 There is also a breathing exercise ("I'm nervous"), a daily calendar reminder, and backup and restore.
 
