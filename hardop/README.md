@@ -43,6 +43,10 @@ The idea comes from [Unmute: Become Confident](https://apps.apple.com/us/app/unm
 - The transcript is off by default. It uses the browser's speech recognition, and some browsers send the sound to Google or Apple for that.
 - Fonts load from Google Fonts.
 
+## The calling trial
+
+`proef/` is a trial for the owner, not linked from the app or the calling route: a phone call with an AI that plays a bike shop. It runs on Groq's free tier with the visitor's own key, which stays on their device and only goes to Groq. The voice is the phone's own. Test with `node tools/test-proef.js sentence.wav`, a recording that ends in a few seconds of silence.
+
 ## Messages
 
 `push.js` (app), `sw.js` (shows the message) and `server/` (a Cloudflare Worker with one SQLite Durable Object and its alarm, so no cron trigger or separate database). At most one message a day, and none on a day someone has already practised. On an iPhone it needs iOS 16.4 and Hardop on the home screen.

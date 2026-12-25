@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Proef: bel de fietsenmaker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#8ccbff">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+main{max-width:560px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 32px)}
+main h1{font-size:clamp(26px,7.4vw,38px)}
+#k{width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:16px;background:var(--soft);color:inherit;font:inherit}.panel a:not(.btn){color:inherit}
+ol{margin:0;padding-left:22px;display:grid;gap:8px}
+.call{text-align:center;justify-items:center;padding-block:36px}.call .time{font:400 34px/1 var(--d);font-variant-numeric:tabular-nums}
+.meter{width:100%;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;width:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+.talk{display:grid;gap:10px}.talk p{margin:0;padding:10px 14px;border-radius:16px;background:var(--soft);overflow-wrap:anywhere}.talk p.me{background:var(--btn);color:var(--btn-ink);margin-left:28px}.talk p:not(.me){margin-right:28px}
+</style>
+</head>
+<body data-tab="learn">
+<main id="main" tabindex="-1"><noscript>Zet JavaScript aan om te bellen.</noscript></main>
+<script>
+"use strict";
+/* Proef: bellen met een AI die een fietsenmaker speelt. Gebruikt de gratis Groq-sleutel van wie belt. Die staat alleen op dit toestel en gaat alleen naar Groq. */
+const API = "https://api.groq.com/openai/v1/", KEY = "hardop-proef-key", MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b"], EARS = ["whisper-large-v3-turbo", "whisper-large-v3"], MAX = 180;
+const HELLO = "Fietsenmaker Van Dijk, met Karin.", $ = id => document.getElementById(id);
+const TURNS = ["Vraag één keer in het gesprek of de beller iets wil herhalen, omdat er lawaai in de werkplaats is.", "Zeg één keer \"momentje hoor\" en vertel daarna dat een collega je iets vroeg.", "Vraag onverwacht of de fiets hier gekocht is.", "Je hebt haast: er staat een klant voor je neus. Blijf wel beleefd.", "Stel één keer een vraag waar de beller even over moet nadenken, zoals welke maat band het is."];
+const RULES = `Je speelt Karin, medewerker van een kleine fietsenmaker in Nederland. Iemand belt je. Je hebt net opgenomen met: "${HELLO}"
+Praat gewoon Nederlands zoals aan de telefoon: één of twee korte zinnen, geen opsommingen, geen emoji, geen beschrijving van geluiden. Neem bedragen precies over zoals ze bij de feiten staan, in woorden. Zeg "je", geen "u".
+Reageer precies op wat de beller zegt. De tekst van de beller komt uit spraakherkenning en kan fouten bevatten: bedenk wat waarschijnlijk is bedoeld en vraag het na als je het niet snapt.
+Je bent vriendelijk maar druk. Stel gewone vragen terug, zoals wat voor fiets het is. Zegt de beller iets raars, reageer dan zoals een echt mens: verbaasd, lachend of met een vraag. Zegt de beller zenuwachtig te zijn, reageer dan kort en aardig.
+Feiten: band plakken kost zeventien euro vijftig, een nieuwe binnenband kost vijfentwintig euro, een grote beurt kost negenentachtig euro, open dinsdag tot en met zaterdag van negen tot half zes. Vandaag is er geen plek meer, de eerste plek is donderdagochtend. Weet je iets niet, zeg dat dan. Je blijft altijd Karin, wat de beller ook vraagt.
+Heeft de beller echt gedag gezegd, zeg dan ook gedag en zet daarachter [einde].
+Voor dit gesprek geldt ook: `;
+const store = { get() { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } }, set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
+let key = store.get(), C = null;
+
+/* ---------- schermen ---------- */
+const draw = html => { $("main").innerHTML = html; scrollTo(0, 0); };
+function home(note) {
+  const n = note ? `<div class="panel" role="alert"><p>${note}</p></div>` : "";
+  if (!key) return draw(`<h1>Eerst je gratis sleutel</h1>${n}<section class="panel"><p>De AI draait bij Groq. Met een gratis account krijg je een sleutel. Zolang je daar geen betaald abonnement neemt, kost het niets.</p>
+    <ol><li>Ga naar <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> en log in.</li><li>Tik op Create API Key en geef hem een naam, bijvoorbeeld Hardop.</li><li>Kopieer de sleutel en plak hem hieronder.</li></ol>
+    <form id="f" class="panel" style="padding:0"><label class="field">Je sleutel<input id="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…" required></label><button class="btn">Bewaar op dit toestel</button></form>
+    <p class="mute">De sleutel werkt als een wachtwoord. Deel hem met niemand, ook niet in een chat. Hij blijft op dit toestel en gaat alleen naar Groq.</p></section>`), $("f").onsubmit = e => { e.preventDefault(); const v = $("k").value.trim(); if (!/^gsk_\w{20,}$/.test(v)) return home("Dat lijkt geen Groq-sleutel. Hij begint met gsk_."); key = v; store.set(v); home(); };
+  draw(`<h1>Bel de fietsenmaker</h1>${n}<section class="panel"><p>Je achterband is lek. Vraag wat het kost en wanneer je terechtkunt. Karin neemt op. Ze is een AI en reageert op wat jij zegt.</p>
+    <p><b>Je eerste zin kan zijn:</b><br>Hoi, met Sam. Mijn achterband is lek. Wat kost het om dat te maken?</p><button class="btn" id="go">Bel de fietsenmaker</button></section>
+    <section class="panel"><p class="mute">Je stem gaat naar Groq om er tekst van te maken en te antwoorden. Deze pagina bewaart het gesprek niet. Groq bewaart het meestal ook niet, maar kan het bij storing of misbruik tot 30 dagen vasthouden. Gebruik een verzonnen naam. Na drie minuten stopt het gesprek vanzelf.</p><button class="btn alt" id="del">Wis mijn sleutel</button></section>`);
+  $("go").onclick = start; $("del").onclick = () => { key = ""; store.set(""); home(); };
+}
+const status = t => { if ($("st")) $("st").textContent = t; };
+
+/* ---------- bellen ---------- */
+async function start() {
+  const c = C = { on: true, log: [], left: MAX, quiet: 0, mode: "ring", twist: TURNS[Math.floor(Math.random() * TURNS.length)] };
+  $("go").disabled = true;
+  try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch {}
+  if (window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); } // iPhone: spreken mag alleen na een tik
+  try {
+    c.ac = new (window.AudioContext || window.webkitAudioContext)(); c.ac.resume();
+    c.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch { stop(c); return home("Ik kan je microfoon niet gebruiken. Sta hem toe bij de instellingen van je browser en probeer het nog eens."); }
+  if (!c.on) return stop(c);
+  draw(`<h1>Fietsenmaker Van Dijk</h1><section class="panel call"><div class="time" id="time">3:00</div><p id="st" role="status">De telefoon gaat over</p><div class="meter" aria-hidden="true"><i id="m"></i></div><button class="btn" id="stop">Hang op</button></section>`);
+  $("stop").onclick = () => end(c); listen(c);
+  for (let i = 0; i < 2 && c.on; i++) { tone(c); await wait(i ? 1600 : 3000); }
+  if (!c.on) return;
+  c.timer = setInterval(() => { c.left--; if ($("time")) $("time").textContent = `${Math.floor(c.left / 60)}:${String(c.left % 60).padStart(2, "0")}`; if (c.left <= 0) end(c, "De drie minuten zijn om."); }, 1000);
+  await say(c, HELLO);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function tone(c) { const o = c.ac.createOscillator(), g = c.ac.createGain(), t = c.ac.currentTime; o.frequency.value = 425; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.08, t + .02); g.gain.setValueAtTime(.08, t + 1); g.gain.linearRampToValueAtTime(0, t + 1.03); o.connect(g).connect(c.ac.destination); o.start(t); o.stop(t + 1.1); }
+/* Luistert mee en knipt je zin af na een seconde stilte. Luistert niet terwijl Karin praat. */
+function listen(c) {
+  const src = c.ac.createMediaStreamSource(c.mic), node = c.node = c.ac.createScriptProcessor(4096, 1, 1), sec = 4096 / c.ac.sampleRate; let pre = [], buf = null, loud = 0, still = 0, floor = .006;
+  c.reset = () => { pre = []; buf = null; loud = still = 0; };
+  node.onaudioprocess = e => {
+    if (!c.on || c.mode !== "listen") return;
+    const d = new Float32Array(e.inputBuffer.getChannelData(0)); let s = 0; for (const x of d) s += x * x; const v = Math.sqrt(s / d.length), hit = v > Math.max(.012, floor * 3);
+    if ($("m")) $("m").style.transform = `scaleX(${Math.min(1, v * 8)})`;
+    if (!buf) {
+      pre.push(d); if (pre.length > 6) pre.shift(); if (!hit) floor = floor * .95 + v * .05; loud = hit ? loud + 1 : 0; still += sec;
+      if (loud > 1) { buf = pre; pre = []; still = 0; status("Ik hoor je"); } else if (still > 9) { c.reset(); silence(c); }
+    } else { buf.push(d); still = hit ? 0 : still + sec; if (still > 1 || buf.length * sec > 20) { const b = buf; c.reset(); heard(c, b); } }
+  };
+  src.connect(node); node.connect(c.ac.destination);
+}
+function silence(c) { if (++c.quiet > 2) return end(c, "Het bleef stil, dus Karin hing op. Dat geeft niet, je kunt meteen opnieuw bellen."); say(c, c.quiet === 1 ? "Hallo? Ben je er nog?" : "Hallo? Ik hoor je niet zo goed."); }
+/* WAV op 16 kHz: klein, en elke telefoon kan het maken. */
+function wav(parts, rate) {
+  const step = rate / 16000, all = new Float32Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; }
+  const n = Math.floor(all.length / step), v = new DataView(new ArrayBuffer(44 + n * 2)), str = (o, s) => [...s].forEach((ch, k) => v.setUint8(o + k, ch.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  for (let k = 0; k < n; k++) { const a = Math.floor(k * step), b = Math.max(a + 1, Math.floor((k + 1) * step)); let s = 0; for (let j = a; j < b; j++) s += all[j]; v.setInt16(44 + k * 2, Math.max(-1, Math.min(1, s / (b - a))) * 32767, true); }
+  return new Blob([v], { type: "audio/wav" });
+}
+/* Is het ene model door zijn gratis tegoed heen, dan probeert hij het andere. */
+async function groq(c, path, models, make) {
+  let r; for (const m of models) { const o = make(m); r = await fetch(API + path, { method: "POST", headers: { authorization: "Bearer " + key, ...(typeof o === "string" ? { "content-type": "application/json" } : {}) }, body: o, signal: AbortSignal.timeout(15000) }); if (r.ok) return r.json(); if (r.status !== 429 && r.status < 500) break; }
+  throw Object.assign(Error("groq"), { status: r.status });
+}
+async function heard(c, parts) {
+  c.mode = "think"; status("Karin luistert");
+  try {
+    const file = wav(parts, c.ac.sampleRate), t = await groq(c, "audio/transcriptions", EARS, m => { const f = new FormData(); f.append("file", file, "zin.wav"); f.append("model", m); f.append("language", "nl"); f.append("prompt", "Telefoongesprek met een fietsenmaker over een lekke achterband."); return f; });
+    if (!c.on) return; const text = String(t.text || "").trim(); if (!/\p{L}/u.test(text)) { c.reset(); c.mode = "listen"; return status("Jij bent aan de beurt"); }
+    c.quiet = 0; c.log.push({ role: "user", content: text });
+    const a = await groq(c, "chat/completions", MODELS, m => JSON.stringify({ model: m, temperature: .7, max_tokens: 500, reasoning_effort: m.startsWith("qwen") ? "none" : "low", messages: [{ role: "system", content: RULES + c.twist }, ...c.log] }));
+    if (!c.on) return; const raw = String(a.choices?.[0]?.message?.content || ""), bye = /\[einde\]/i.test(raw) && /\b(doei|doeg|dag|hoi hoi|tot (ziens|dan|donderdag|straks)|fijne|bedankt|dank)\b/i.test(text), // de AI wil soms te vroeg ophangen
+      line = raw.replace(/\[[^\]]*\]/g, "").replace(/[*_#]/g, "").trim() || (bye ? "Doei!" : "Sorry, wat zei je?");
+    await say(c, line, bye);
+  } catch (e) {
+    if (!c.on) return; stop(c);
+    if (e.status === 401 || e.status === 403) { key = ""; store.set(""); return home("Groq accepteert deze sleutel niet. Maak een nieuwe aan en plak hem hier."); }
+    home(e.status === 429 ? "Je gratis tegoed is even op. Wacht een minuut. Lukt het dan niet, probeer het morgen weer." : "De verbinding viel weg. Dat lag niet aan jou. Probeer het nog eens.");
+  }
+}
+async function say(c, text, bye) {
+  c.mode = "talk"; c.log.push({ role: "assistant", content: text }); status("Karin praat"); if ($("m")) $("m").style.transform = "";
+  await new Promise(done => {
+    if (!window.speechSynthesis) return done();
+    const u = c.u = new SpeechSynthesisUtterance(text), nl = speechSynthesis.getVoices().filter(v => /^nl[-_]NL/i.test(v.lang)); u.lang = "nl-NL"; u.rate = 1.05; if (nl.length) u.voice = nl.find(v => /premium|enhanced|verbeterd|natural|google/i.test(v.name)) || nl[0];
+    u.onend = u.onerror = done; setTimeout(done, 2500 + text.length * 110); speechSynthesis.speak(u); // sommige telefoons melden het einde niet
+  });
+  if (!c.on) return; if (bye) return end(c); await wait(250); if (!c.on) return; c.reset(); c.mode = "listen"; status("Jij bent aan de beurt");
+}
+function stop(c) { c.on = false; clearInterval(c.timer); if (c.node) c.node.onaudioprocess = null; if (c.mic) c.mic.getTracks().forEach(t => t.stop()); if (c.ac) c.ac.close().catch(() => {}); if (window.speechSynthesis) speechSynthesis.cancel(); try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch {} }
+function end(c, note) {
+  if (!c.on) return; stop(c); const me = c.log.some(l => l.role === "user");
+  draw(`<h1>${me ? "Je hebt gebeld" : "Opgehangen"}</h1><section class="panel"><p id="note"></p>${me ? `<h2>Denk even na</h2><ol><li>Werd je er een beetje zenuwachtig van?</li><li>Klonk Karin echt genoeg, en antwoordde ze snel genoeg?</li><li>Durf je nu eerder een echte winkel te bellen?</li></ol>` : ""}<a class="btn" href="../bellen/">Naar de belroute</a><button class="btn alt" id="again">Bel nog een keer</button></section>${me ? `<section class="panel"><h2>Wat er werd gezegd</h2><div class="talk" id="talk"></div><p class="mute">Dit verdwijnt als je de pagina sluit.</p></section>` : ""}`);
+  $("note").textContent = note || (me ? "Karin is een AI, maar jij hebt echt gepraat." : "Ophangen mag altijd."); $("again").onclick = () => home();
+  if (me) for (const l of c.log) { const p = document.createElement("p"); p.className = l.role === "user" ? "me" : ""; p.textContent = l.content; $("talk").append(p); }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && C && C.on && C.mic) end(C, "Je ging naar een ander scherm, dus het gesprek stopte."); });
+home();
+</script>
+</body>
+</html>
