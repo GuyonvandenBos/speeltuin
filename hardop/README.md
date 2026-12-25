@@ -37,10 +37,17 @@ The idea comes from [Unmute: Become Confident](https://apps.apple.com/us/app/unm
 ## Privacy
 
 - Everyone who opens the link has their own profile, because it exists only on their own device. No login needed. People who share one browser on one device do share a profile.
-- Everything is saved in your own browser (`localStorage`, key `hardop-v1`). Nothing is sent to a server of ours, because there isn't one.
+- Everything is saved in your own browser (`localStorage`, key `hardop-v1`). Your name, diary, fears, scores and progress never leave the device.
+- Messages are off by default. When someone turns them on, a small server (see below) stores the push address of that device, the chosen time, the time zone, the language and the last day of practice. Turning messages off erases it, and so does 60 days without opening the app.
 - Recordings are never saved. They are gone when you close the screen.
 - The transcript is off by default. It uses the browser's speech recognition, and some browsers send the sound to Google or Apple for that.
 - Fonts load from Google Fonts.
+
+## Messages
+
+`push.js` (app), `sw.js` (shows the message) and `server/` (a Cloudflare Worker with one SQLite Durable Object and its alarm, so no cron trigger or separate database). At most one message a day, and none on a day someone has already practised. On an iPhone it needs iOS 16.4 and Hardop on the home screen.
+
+The signing key exists only as the secret `VAPID` on Cloudflare: JSON with `x`, `y` and `d` of a P-256 key. Its public half is `PUSH_KEY` in `push.js`. A new key means everyone has to turn messages on again. Deploy with `npx wrangler deploy` in `server/`. Test with `node tools/test-push.js`.
 
 ## Limits
 

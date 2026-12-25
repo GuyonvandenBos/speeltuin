@@ -74,7 +74,7 @@ function reward(k, xp, kind) {
   S.xp[k] += xp; S.notes += xp; S.days[d] = (S.days[d] || 0) + 1; acts()[kind]++;
   const hit = Math.min(xp, BOSS_HP - m.dmg); m.dmg += hit;
   const won = hit > 0 && m.dmg >= BOSS_HP; if (won) { S.notes += BOSS_PRIZE; S.wins.push(m.w); }
-  save();
+  save(); pushSync();
   const b = level(S.xp[k]).n, up = tier() > t ? L(`Your card is now ${TIERS[tier()][0]}!`, `Je kaart is nu ${TIERS[tier()][0]}!`) : b > a ? L(`${SKILLS[k].who} reached level ${b}!`, `${SKILLS[k].who} is nu niveau ${b}!`) : "";
   jingle(won || up);
   return `<div class="loot"><span class="k-${k}">+${xp} ${SKILLS[k].name}</span><span>${NOTE}+${xp}</span>${hit ? `<span>${esc(BOSSES[i][0])} −${hit}</span>` : ""}</div>${up ? `<p class="big mid">${esc(up)}</p>` : ""}
@@ -358,6 +358,7 @@ async function talkStop() {
 /* Settings, calm, data */
 function settings() {
   show([`<h2>${L("Settings", "Instellingen")}</h2><section class="panel"><label class="field">${L("Language", "Taal")}<select id="sui"><option value="nl">Nederlands</option><option value="en" ${S.ui === "en" ? "selected" : ""}>English</option></select></label><label class="field">${L("Your name", "Je naam")}<input type="text" id="sname" maxlength="30" value="${esc(S.name)}"></label><label class="field">${L("Quest size", "Grootte van je quests")}<select id="slvl">${L(["Tiny", "Small", "Medium", "Big", "Huge"], ["Piepklein", "Klein", "Gemiddeld", "Groot", "Enorm"]).map((t, i) => `<option value="${i + 1}" ${Math.round(S.lvl) === i + 1 ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="tick"><input type="checkbox" id="sdate" ${S.dating ? "checked" : ""}>${L("Include dating quests and chats", "Ook quests en gesprekken over daten")}</label><label class="tick"><input type="checkbox" id="ssound" ${S.sound ? "checked" : ""}>${L("Play a sound when I finish something", "Speel een geluidje als ik iets afmaak")}</label>${btn(L("Save", "Bewaar"), "ssave")}</section>
+  <section class="panel" id="pushbox">${pushBox()}</section>
   <section class="panel"><h3>${L("Daily reminder", "Dagelijkse herinnering")}</h3><p>${L("This makes a repeating event for your own calendar app, which will give you the nudge.", "Dit maakt een terugkerende afspraak voor je eigen agenda-app, en die geeft je dan een seintje.")}</p><label class="field">${L("Time", "Tijd")}<input type="time" id="rtime" value="17:00"></label>${btn(L("Add to calendar", "Zet in agenda"), "ics", "", "alt")}</section>
   <section class="panel"><h3>${L("Your data", "Je gegevens")}</h3><p>${L("Everything is stored only in this browser, so nobody else with this link can get to it. Clear your browser data and it's gone, so make a backup now and then, and don't share it.", "Alles staat alleen in deze browser, dus niemand anders met deze link kan erbij. Wis je je browsergegevens, dan is het weg. Maak dus af en toe een back-up en deel die met niemand.")}</p><div class="row">${btn(L("Save backup", "Bewaar back-up"), "backup", "", "alt")}${btn(L("Copy backup", "Kopieer back-up"), "copy", "", "alt")}</div><label class="field">${L("Put a backup back", "Zet een back-up terug")}<input type="file" id="restore" accept="application/json,.json"></label>${btn(L("Erase everything", "Wis alles"), "wipe", "", "alt")}</section>
   <section class="panel"><h3>${L("Need more than practice?", "Heb je meer nodig dan oefenen?")}</h3><p>${L("If fear keeps you from things that matter, talk to your doctor. In the Netherlands you can call 113 or 0800-0113, day and night, if you're thinking about suicide. Elsewhere:", "Houdt angst je weg van dingen die belangrijk voor je zijn? Praat met je huisarts. Denk je aan zelfmoord, bel dan 113 of 0800-0113, dag en nacht. In België bel je 1813. Andere landen:")} <a href="https://findahelpline.com" target="_blank" rel="noopener" style="color:inherit">findahelpline.com</a>.</p></section>`], { start: true });
@@ -426,11 +427,13 @@ const DO = {
   cmodel() { F.own = $("own").value; if (!F.own.trim()) { toast(L("Write something first, however messy.", "Schrijf eerst iets, hoe rommelig ook.")); $("own").focus(); return; } F.model = true; chat(); },
   cdone() { const { c, pts } = F, again = !!S.chats[c.id]; S.chats[c.id] = (S.chats[c.id] || 0) + 1; finale(c.k, again ? 5 : 10, "c", L("Chat finished", "Gesprek klaar"), pts >= c.turns.length * 2 - 1 ? L("Clear and kind the whole way through. Now with a real person.", "Van begin tot eind duidelijk en vriendelijk. Nu met een echt mens.") : L("Making mistakes here is free. Play it again and see what changes.", "Fouten maken is hier gratis. Speel het nog eens en kijk wat er verandert.")); },
   settings() { F = { type: "settings" }; settings(); },
-  ssave() { const ui = $("sui").value; if (ui !== S.ui) { S.ui = S.lang = ui; setLang(ui); } S.name = $("sname").value.trim(); const n = Number($("slvl").value), dating = $("sdate").checked, changed = n !== Math.round(S.lvl) || dating !== S.dating; if (n !== Math.round(S.lvl)) S.lvl = n; S.dating = dating; S.sound = $("ssound").checked; if (!dating && cat === "Dating") cat = "Everyday"; if (changed && S.today && !S.today.done && !S.run[S.today.id]) S.today = null; save(); closeAll(); toast(L("Saved", "Bewaard")); },
+  ssave() { const ui = $("sui").value; if (ui !== S.ui) { S.ui = S.lang = ui; setLang(ui); pushSync(); } S.name = $("sname").value.trim(); const n = Number($("slvl").value), dating = $("sdate").checked, changed = n !== Math.round(S.lvl) || dating !== S.dating; if (n !== Math.round(S.lvl)) S.lvl = n; S.dating = dating; S.sound = $("ssound").checked; if (!dating && cat === "Dating") cat = "Everyday"; if (changed && S.today && !S.today.done && !S.run[S.today.id]) S.today = null; save(); closeAll(); toast(L("Saved", "Bewaard")); },
+  pushon(v, el) { return pushOn(el); },
+  async pushoff(v, el) { el.disabled = true; await pushOff().catch(() => {}); pushDraw(); toast(L("Messages are off", "Berichten staan uit")); },
   ics() { const t = $("rtime").value; if (!/^\d\d:\d\d$/.test(t)) return toast(L("Pick a time first.", "Kies eerst een tijd.")); download("hardop-reminder.ics", "text/calendar", calendar(t)); toast(L("Open the file to add it to your calendar.", "Open het bestand om het in je agenda te zetten.")); },
   backup() { download(`hardop-backup-${ymd()}.json`, "application/json", JSON.stringify(S)); },
   copy() { const no = () => toast(L("Copying isn't allowed here.", "Kopiëren mag hier niet.")); try { navigator.clipboard.writeText(JSON.stringify(S)).then(() => toast(L("Backup copied", "Back-up gekopieerd")), no); } catch { no(); } },
-  wipe(v, el) { if (!confirmTap(el, "wipe")) return; S = normalize({ ui: S.ui }); save(); F = { type: "intro", step: 0 }; intro(); },
+  wipe(v, el) { if (!confirmTap(el, "wipe")) return; S = normalize({ ui: S.ui }); save(); pushOff().catch(() => {}); F = { type: "intro", step: 0 }; intro(); },
   del(v, el) { if (!confirmTap(el, "del" + v)) return; S.log.splice(Number(v), 1); save(); render(); },
 };
 document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (el && !el.disabled) return DO[el.dataset.a](el.dataset.v, el);
@@ -453,4 +456,4 @@ matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => rende
 setLang(S.ui);
 route();
 if (!S.ready) { F = { type: "intro", step: 0 }; intro(); }
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").then(pushSync).catch(() => {});
