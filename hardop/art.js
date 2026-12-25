@@ -83,6 +83,7 @@ const I = {
   today: '<path d="M12 2.5v3M12 18.500v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="4.5"/>',
   learn: '<path d="M12 6.500C9.5 4.5 6.5 4 3 4.500v14c3.5-.5 6.5 0 9 2 2.5-2 5.5-2.5 9-2v-14c-3.5-.5-6.5 0-9 2Zm0 0v14"/>',
   practice: '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/>',
+  town: '<path d="M3 21V10l6-4v15M9 21V3l12 5v13M2 21h20M14 12h2M14 16h2"/>',
   you: '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c1-5 4.5-7 8.5-7s7.5 2 8.5 7"/>',
   x: '<path d="M5 5l14 14M19 5L5 19"/>', back: '<path d="M15 4l-8 8 8 8"/>', next: '<path d="M9 4l8 8-8 8"/>', check: '<path d="M4 12.500l5.5 5.500L20 6.5"/>', gear: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/>',
 };

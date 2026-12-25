@@ -29,6 +29,13 @@ function normalize(r) {
     lessons: pick(r.lessons, k => lessons.has(k), day), chats: pick(r.chats, k => chats.has(k), v => num(v, 1, 9999, 1)),
     talks: arr(r.talks).filter(k => day(k.d)).map(k => ({ d: k.d, p: str(k.p, 200), secs: num(k.secs, 0, 600, 0) })),
     days: pick(r.days, day, v => num(v, 1, 999, 1)),
+    /* the game. Saves from before the game start with notes for what was already done. */
+    notes: Math.round(num(r.notes, 0, 1e6, Object.keys(SKILLS).reduce((a, k) => a + num(obj(r.xp)[k], 0, 1e6, 0), 0) / 2)),
+    town: Array.isArray(r.town) ? [...new Set(r.town)].filter(id => TOWN.some(b => b.id === id)) : [],
+    boss: day(obj(r.boss).w) ? { w: r.boss.w, dmg: num(r.boss.dmg, 0, BOSS_HP, 0) } : null,
+    wins: Array.isArray(r.wins) ? [...new Set(r.wins.filter(w => typeof w === "string" && day(w)))] : [],
+    acts: day(obj(r.acts).d) ? { d: r.acts.d, ...Object.fromEntries(["q", "l", "c", "t"].map(k => [k, num(r.acts[k], 0, 999, 0)])) } : null,
+    chest: typeof r.chest === "string" && day(r.chest) || "", lock: r.lock === true, sound: r.sound === true,
   };
 }
 let S;
@@ -53,11 +60,35 @@ function streak(days = S.days, today = ymd()) {
   }
   return n ? { n, rest } : { n: 0, rest: new Set() };
 }
-function reward(k, xp) {
-  const a = level(S.xp[k]).n, t = tier(); S.xp[k] += xp; const d = ymd(); S.days[d] = (S.days[d] || 0) + 1; save();
-  const b = level(S.xp[k]).n;
-  return tier() > t ? `Your card is now ${TIERS[tier()][0]}!` : b > a ? `${SKILLS[k].who} reached level ${b}!` : "";
+const acts = () => { const d = ymd(); return S.acts && S.acts.d === d ? S.acts : (S.acts = { d, q: 0, l: 0, c: 0, t: 0 }); };
+const boss = () => { const w = weekOf(ymd()); return S.boss && S.boss.w === w ? S.boss : (S.boss = { w, dmg: 0 }); };
+const didToday = () => { const a = acts(); return a.q + a.l + a.c + a.t > 0; };
+/* Hands out everything one exercise earns. kind: q quest, l lesson, c chat, t talk. */
+function reward(k, xp, kind) {
+  const a = level(S.xp[k]).n, t = tier(), d = ymd(), ready = goalsFor(d, acts()).every(g => g.done), m = boss(), i = bossOf(m.w);
+  S.xp[k] += xp; S.notes += xp; S.days[d] = (S.days[d] || 0) + 1; acts()[kind]++;
+  const hit = Math.min(xp, BOSS_HP - m.dmg); m.dmg += hit;
+  const won = hit > 0 && m.dmg >= BOSS_HP; if (won) { S.notes += BOSS_PRIZE; S.wins.push(m.w); }
+  save();
+  const b = level(S.xp[k]).n, up = tier() > t ? `Your card is now ${TIERS[tier()][0]}!` : b > a ? `${SKILLS[k].who} reached level ${b}!` : "";
+  jingle(won || up);
+  return `<div class="loot"><span class="k-${k}">+${xp} ${SKILLS[k].name}</span><span>${NOTE}+${xp}</span>${hit ? `<span>${esc(BOSSES[i][0])} −${hit}</span>` : ""}</div>${up ? `<p class="big mid">${esc(up)}</p>` : ""}
+  ${won ? `<section class="panel won"><div>${monster(i, 1)}</div><div><h3>${esc(BOSSES[i][0])} is gone</h3><p>${esc(BOSSES[i][2])} You get ${BOSS_PRIZE} notes.</p></div></section>` : ""}
+  ${!ready && S.chest !== d && goalsFor(d, acts()).every(g => g.done) ? '<p class="big mid">All three goals done. Your chest is waiting under Today.</p>' : ""}${S.lock ? unlockLink("alt") : ""}`;
 }
+/* Tells the iPhone shortcut that today is done. The date goes along, so yesterday's key doesn't work. */
+const unlockLink = (cls = "") => `<a class="btn ${cls}" href="shortcuts://run-shortcut?name=Hardop%20done&input=text&text=${ymd()}">Unlock my apps</a>`;
+/* Two or five soft notes, only when sound is on. */
+function jingle(big) {
+  try { navigator.vibrate && navigator.vibrate(big ? [40, 60, 90] : 30); } catch {}
+  if (!S.sound) return;
+  try {
+    const A = window.AudioContext || window.webkitAudioContext, x = new A(), notes = big ? [523, 659, 784, 1047, 1319] : [659, 988];
+    notes.forEach((f, i) => { const o = x.createOscillator(), g = x.createGain(), t = x.currentTime + i * .11; o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g).connect(x.destination); o.start(t); o.stop(t + .4); });
+    setTimeout(() => x.close(), 1500);
+  } catch {}
+}
+const confetti = () => `<div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${["#2f5bff", "#ffd23f", "#ff4f8b", "#8a5cf6", "#fff"][i % 5]};animation-delay:${(i % 9) * .09}s;animation-duration:${1.6 + (i % 5) * .25}s"></i>`).join("")}</div>`;
 function pickQuest(lvl = S.lvl, not = null) {
   const recent = new Set(S.log.slice(-20).map(l => l.id)), pool = QUESTS.filter(q => q.id !== not && (S.dating || q.k !== "s"));
   const want = Math.round(lvl), near = pool.filter(q => q.lvl === want), fresh = near.filter(q => !recent.has(q.id));
@@ -75,7 +106,7 @@ const nextLesson = () => LESSONS.find(l => !S.lessons[l.id]);
 const doneTask = id => S.log.some(l => l.id === id && l.done);
 const BADGES = () => {
   const q = S.log.filter(l => l.done).length, l = Object.keys(S.lessons).length, t = S.talks.length, c = Object.keys(S.chats).length, w = S.log.filter(x => x.done && x.before > x.after).length;
-  return [["c", 1, q, "First quest"], ["c", 5, q, "5 quests"], ["c", 25, q, "25 quests"], ["c", 50, q, "50 quests"], ["p", 1, t, "First talk"], ["p", 10, t, "10 talks"], ["w", 1, c, "First chat"], ["w", 8, c, "Every chat"], ["s", 6, l, "6 lessons"], ["s", 24, l, "Every lesson"], ["c", 5, w, "5 times easier than feared"], ["p", 7, streak().n, "7 days"], ["p", 30, streak().n, "30 days"]];
+  return [["c", 1, q, "First quest"], ["c", 5, q, "5 quests"], ["c", 25, q, "25 quests"], ["c", 50, q, "50 quests"], ["p", 1, t, "First talk"], ["p", 10, t, "10 talks"], ["w", 1, c, "First chat"], ["w", 8, c, "Every chat"], ["s", 6, l, "6 lessons"], ["s", 24, l, "Every lesson"], ["c", 5, w, "5 times easier than feared"], ["p", 7, streak().n, "7 days"], ["p", 30, streak().n, "30 days"], ["s", 1, S.wins.length, "First monster"], ["s", 8, S.wins.length, "8 monsters"], ["w", 6, S.town.length, "6 places awake"], ["w", 12, S.town.length, "Whole town awake"]];
 };
 
 /* ---------- pieces ---------- */
@@ -87,7 +118,7 @@ function toast(t) { const el = $("toast"); el.textContent = t; try { el.hidePopo
 
 /* ---------- tabs ---------- */
 let tab = "today", cat = "Everyday";
-const TABS = { today: "Today", learn: "Learn", practice: "Practice", you: "You" };
+const TABS = { today: "Today", learn: "Learn", practice: "Practice", town: "Town", you: "You" };
 const VIEW = {
   today() {
     const q = todayQuest(), r = S.run[q.id], done = S.today.done, st = streak(), now = ymd(), l = nextLesson(), who = SKILL_CAST[q.k];
@@ -100,6 +131,7 @@ const VIEW = {
       ${r ? `${r.when ? `<p><b>Your plan:</b> ${esc(r.when)}</p>` : ""}<button class="btn" data-a="finish" data-v="${q.id}">I'm back, let's compare</button><button class="link" data-a="unrun" data-v="${q.id}">Cancel this attempt</button>`
       : `<button class="btn" data-a="begin" data-v="${q.id}">I'm going to do this</button><div class="row three">${q.lvl > 1 ? btn("Smaller", "swap", -1, "alt") : ""}${btn("Different", "swap", 0, "alt")}${q.lvl < 5 ? btn("Bigger", "swap", 1, "alt") : ""}</div>`}`}
     </div></section>
+    ${gameToday(now, st.n)}
     ${open.map(m => `<section class="panel"><span class="tag">Mission in progress</span><h3>${esc(m.title)}</h3><p>${esc(m.tip)}</p><button class="btn" data-a="finish" data-v="${m.id}">I'm back, let's compare</button></section>`).join("")}
     <section class="panel"><h2>${st.n ? `${plural(st.n, "day")} in a row` : "Your week"}</h2><div class="week">${"MTWTFSS".split("").map((n, i) => { const d = shift(monday, i); return `<div><div class="day ${S.days[d] ? "on" : st.rest.has(d) ? "rest" : ""} ${d === now ? "now" : ""} ${d > now ? "off" : ""}" role="img" aria-label="${nice(d)}${S.days[d] ? ", practised" : ""}">${S.days[d] ? icon("check") : n}</div></div>`; }).join("")}</div><p class="mute">Anything you do here counts. You can miss one day a week without losing your streak.</p></section>
     ${l ? `<button class="panel item" data-a="lesson" data-v="${l.id}" style="display:flex;padding:14px 20px"><span style="width:58px;flex:none">${avatar(SKILL_CAST[l.k])}</span><span>${esc(l.title)}<small>Next lesson, about two minutes</small></span>${icon("next")}</button>` : ""}`;
@@ -120,6 +152,13 @@ const VIEW = {
     ${btn("Give me a topic", "talk")}<p class="mute">${S.talks.length ? `${plural(S.talks.length, "talk")} so far, ${plural(Math.max(1, Math.round(S.talks.reduce((a, t) => a + t.secs, 0) / 60)), "minute")} of speaking.` : "Your recording is never saved. It's gone when you close the screen."}</p></section>
     <section class="panel"><h2>Practice chats</h2><p>Awkward moments with nothing at stake. Pick the wrong answers too, they're often the funniest.</p><div class="list">${CHATS.filter(c => S.dating || c.k !== "s").map(c => `<button class="item k-${c.k}" data-a="chat" data-v="${c.id}"><span style="width:52px;flex:none">${avatar(SKILL_CAST[c.k], S.chats[c.id] ? "happy" : "calm")}</span><span>${esc(c.title)}<small>${esc(c.who)}</small></span>${S.chats[c.id] ? `<span class="dot done">${icon("check")}</span>` : icon("next")}</button>`).join("")}</div></section>`;
   },
+  town() {
+    const n = S.town.length, next = TOWN.filter(b => !S.town.includes(b.id)).sort((a, b) => a.price - b.price);
+    return `<div class="top"><h1>Town</h1><span class="pill" aria-label="${S.notes} notes">${NOTE}${S.notes}</span></div>
+    <section class="panel hero">${townScene(S.town)}<div><h2>${n === 0 ? "This town has gone silent" : n === TOWN.length ? "The whole town is awake" : `${n} of ${TOWN.length} places awake`}</h2><p>${n === 0 ? "Nobody dares to say anything any more. Every time you practise you earn notes. Use them to bring the sound back, place by place." : n === TOWN.length ? "Listen to that. You did this, out loud. Notes keep coming in for the next thing we build." : `Last heard: ${esc(TOWN.find(b => b.id === S.town[S.town.length - 1]).sound.replace(/\.$/, ""))}.`}</p></div></section>
+    ${next.length ? `<section class="panel"><h2>Wake up the next place</h2><div class="list">${next.map(b => `<div class="item"><span class="thumb">${townIcon(b)}</span><span>${esc(b.name)}<small>${esc(b.sound)}</small></span><button class="buy" data-a="buy" data-v="${b.id}" ${S.notes < b.price ? "disabled" : ""} aria-label="Wake up ${esc(b.name)} for ${b.price} notes">${NOTE}${b.price}</button></div>`).join("")}</div></section>` : ""}
+    ${S.wins.length ? `<section class="panel"><h2>Monsters you beat</h2><div class="badges">${[...new Set(S.wins.map(bossOf))].map(i => { const c = S.wins.filter(w => bossOf(w) === i).length; return `<div class="badge"><span style="width:84px">${monster(i, 1)}</span>${esc(BOSSES[i][0])}${c > 1 ? `<small>${c} times</small>` : ""}</div>`; }).join("")}</div></section>` : ""}`;
+  },
   you() {
     const t = tier(), total = totalXp(), nx = TIERS[t + 1], st = streak(), now = ymd(), best = Object.keys(SKILLS).reduce((a, b) => S.xp[b] > S.xp[a] ? b : a);
     const cmp = S.log.filter(l => l.done).slice(-8).reverse(), all = S.log.filter(l => l.done), easier = all.filter(l => l.before > l.after).length, feared = S.log.filter(l => l.fear && l.came), no = feared.filter(l => l.came === "no").length;
@@ -136,6 +175,13 @@ const VIEW = {
     ${S.log.length ? `<section class="panel"><h2>Diary</h2>${S.log.map((l, i) => [l, i]).slice(-15).reverse().map(([l, i]) => `<div class="log"><small>${nice(l.d)}${l.done ? "" : ", tried"}</small><h3>${esc(byId(l.id).title)}</h3>${l.fear ? `<p>Feared: ${esc(l.fear)}</p>` : ""}${l.note ? `<p>What happened: ${esc(l.note)}</p>` : ""}<button class="link" style="justify-self:start" data-a="del" data-v="${i}">Delete</button></div>`).join("")}</section>` : ""}`;
   },
 };
+/* Goals, monster and app lock on the Today tab. */
+function gameToday(now, days) {
+  const g = goalsFor(now, acts()), all = g.every(x => x.done), got = S.chest === now, m = boss(), i = bossOf(m.w), B = BOSSES[i], left = BOSS_HP - m.dmg;
+  return `<section class="panel"><h2>${got ? "Chest opened" : all ? "Your chest is ready" : "Three goals, one chest"}</h2><div class="goals"><div class="list">${g.map(x => `<div class="goal"><span class="dot ${x.done ? "done k-c" : ""}">${x.done ? icon("check") : `${x.n}/${x.need}`}</span>${x.text}</div>`).join("")}</div><div class="chest ${all && !got ? "ready" : ""}">${chestArt(got)}</div></div>${got ? '<p class="mute">Tomorrow there are three new goals and a new chest.</p>' : all ? btn("Open the chest", "chest") : ""}</section>
+  <section class="panel"><div class="fight"><div>${monster(i, m.dmg / BOSS_HP)}</div><div><small>This week's monster</small><h2>${esc(B[0])}</h2><p>${left ? `“${esc(B[1])}”` : esc(B[2])}</p></div></div>${left ? `<div class="hp"><div class="bar" role="img" aria-label="${left} of ${BOSS_HP} strength left"><i style="width:${left / BOSS_HP * 100}%"></i></div><b>${left}</b></div><p class="mute">Everything you practise makes it weaker. Beat it before Monday for ${BOSS_PRIZE} notes.</p>` : `<p class="mute">Beaten. A new one shows up on Monday.</p>`}</section>
+  <section class="panel"><h2>${!S.lock ? "Lock your apps until you've practised" : didToday() ? "You've earned your apps" : "Your apps are waiting"}</h2><p>${!S.lock ? "Instagram stays closed until you've done one thing here. You set it up once on your iPhone." : didToday() ? "Tap once and they work again until midnight." : "Do one thing in Hardop today. A lesson takes two minutes."}</p>${!S.lock ? btn("Set up the lock", "lock", "", "alt") : `${didToday() ? unlockLink() : ""}<button class="link" data-a="lock">Lock settings</button>`}</section>`;
+}
 function render(focus) {
   document.body.dataset.tab = tab;
   $("main").innerHTML = VIEW[tab]();
@@ -159,10 +205,10 @@ function show(html, { progress = null, start = false } = {}) {
 function closeAll() { stopMic(); if (F && F.url) URL.revokeObjectURL(F.url); F = null; if (dlg.open) dlg.close(); dlg.innerHTML = ""; render(); }
 dlg.addEventListener("cancel", e => { e.preventDefault(); if (F && F.type === "intro") return; closeAll(); });
 /* The happy end of every exercise. */
-function finale(k, xp, title, text) {
-  const extra = reward(k, xp);
+function finale(k, xp, kind, title, text) {
+  const loot = reward(k, xp, kind);
   F = { type: "end" };
-  show([`<div style="width:min(240px,60vw);margin:auto">${avatar(SKILL_CAST[k], "happy")}</div><h1 style="text-align:center">${esc(title)}</h1><p class="big" style="text-align:center">${esc(text)}</p><p style="text-align:center;font-weight:700">+${xp} ${SKILLS[k].name}${extra ? `<br>${esc(extra)}` : ""}</p>`, btn("Done", "close")]);
+  show([`<div style="width:min(240px,60vw);margin:auto">${avatar(SKILL_CAST[k], "happy")}</div><h1 style="text-align:center">${esc(title)}</h1><p class="big" style="text-align:center">${esc(text)}</p>${loot}${confetti()}`, btn("Done", "close")]);
 }
 
 /* First visit */
@@ -205,7 +251,7 @@ function saveQuest() {
   delete S.run[q.id];
   if (!q.mission) S.lvl = clamp(S.lvl + (!did || after >= 8 ? -.5 : after <= 4 ? .5 : 0), 1, 5);
   if (S.today && S.today.id === q.id) S.today.done = true;
-  finale(q.k, did ? (q.mission ? 30 : 15 + q.lvl * 5) : 5, did ? "You did that!" : "You showed up", !did ? "Trying and backing out still teaches you where the edge is. The next quest will be a bit smaller." : came === "no" ? "And what you were afraid of didn't happen. Let that sink in for a second." : after < r.before ? `You expected a ${r.before} and it was a ${after}. Your fear was exaggerating.` : came === "yes" ? "It happened, and you're still here. That's worth knowing too." : "It wasn't easy, and you did it anyway. That's what courage is.");
+  finale(q.k, did ? (q.mission ? 30 : 15 + q.lvl * 5) : 5, "q", did ? "You did that!" : "You showed up", !did ? "Trying and backing out still teaches you where the edge is. The next quest will be a bit smaller." : came === "no" ? "And what you were afraid of didn't happen. Let that sink in for a second." : after < r.before ? `You expected a ${r.before} and it was a ${after}. Your fear was exaggerating.` : came === "yes" ? "It happened, and you're still here. That's worth knowing too." : "It wasn't easy, and you did it anyway. That's what courage is.");
 }
 
 /* Practice chat */
@@ -291,22 +337,30 @@ async function talkStop() {
   }
   const r = feedback({ secs, sound, text, lang: S.lang });
   S.talks.push({ d: ymd(), p: f.p, secs: Math.round(secs) });
-  const extra = reward("p", 15);
+  const loot = reward("p", secs < 20 ? 5 : 15, "t");
   let shown = "", at = 0; for (const h of r.hits) { if (h.i < at) continue; shown += esc(text.slice(at, h.i)) + `<mark>${esc(text.slice(h.i, h.i + h.n))}</mark>`; at = h.i + h.n; } shown += esc(text.slice(at));
   const facts = [[clock(secs), "talked"]];
   if (sound) facts.push([sound.pauses, "pauses of a second or more"], [`${sound.long.toFixed(1)} s`, "longest silence"]);
   if (r.wpm) facts.push([r.wpm, "words a minute. Relaxed talking is about 110 to 160"]);
   if (r.words) facts.push([r.fill, "filler words"], [r.soft, "softeners, like sorry or maybe"]);
   f.type = "talked";
-  show([`<h1 style="font-size:clamp(26px,7vw,36px)">${esc(f.p)}</h1>${f.url ? `<audio controls src="${f.url}"></audio>` : ""}<section class="panel"><h3>Keep doing</h3><p>${esc(r.good)}</p><h3>Try next time</h3><p>${esc(r.next)}</p></section><section class="panel"><div class="facts">${facts.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>${sound ? "" : `<p class="mute">Without a microphone I can only time you.</p>`}${r.words ? `<p>${shown}</p><p class="mute">The transcript can contain mistakes, and browsers often leave out "um" and "uh" by themselves.</p>` : wanted ? `<p class="mute">No transcript this time. Some phones can't record and write along at once.</p>` : ""}</section><p style="font-weight:700">+15 Presence${extra ? `. ${esc(extra)}` : ""}</p>`, `<div class="row">${btn("Same topic again", "again", "", "alt")}${btn("Done", "close")}</div>`], { start: true });
+  show([`<h1 style="font-size:clamp(26px,7vw,36px)">${esc(f.p)}</h1>${f.url ? `<audio controls src="${f.url}"></audio>` : ""}<section class="panel"><h3>Keep doing</h3><p>${esc(r.good)}</p><h3>Try next time</h3><p>${esc(r.next)}</p></section><section class="panel"><div class="facts">${facts.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>${sound ? "" : `<p class="mute">Without a microphone I can only time you.</p>`}${r.words ? `<p>${shown}</p><p class="mute">The transcript can contain mistakes, and browsers often leave out "um" and "uh" by themselves.</p>` : wanted ? `<p class="mute">No transcript this time. Some phones can't record and write along at once.</p>` : ""}</section>${loot}`, `<div class="row">${btn("Same topic again", "again", "", "alt")}${btn("Done", "close")}</div>`], { start: true });
 }
 
 /* Settings, calm, data */
 function settings() {
-  show([`<h2>Settings</h2><section class="panel"><label class="field">Your name<input type="text" id="sname" maxlength="30" value="${esc(S.name)}"></label><label class="field">Quest size<select id="slvl">${["Tiny", "Small", "Medium", "Big", "Huge"].map((t, i) => `<option value="${i + 1}" ${Math.round(S.lvl) === i + 1 ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="tick"><input type="checkbox" id="sdate" ${S.dating ? "checked" : ""}>Include dating quests and chats</label>${btn("Save", "ssave")}</section>
+  show([`<h2>Settings</h2><section class="panel"><label class="field">Your name<input type="text" id="sname" maxlength="30" value="${esc(S.name)}"></label><label class="field">Quest size<select id="slvl">${["Tiny", "Small", "Medium", "Big", "Huge"].map((t, i) => `<option value="${i + 1}" ${Math.round(S.lvl) === i + 1 ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="tick"><input type="checkbox" id="sdate" ${S.dating ? "checked" : ""}>Include dating quests and chats</label><label class="tick"><input type="checkbox" id="ssound" ${S.sound ? "checked" : ""}>Play a sound when I finish something</label>${btn("Save", "ssave")}</section>
   <section class="panel"><h3>Daily reminder</h3><p>This makes a repeating event for your own calendar app, which will give you the nudge.</p><label class="field">Time<input type="time" id="rtime" value="17:00"></label>${btn("Add to calendar", "ics", "", "alt")}</section>
   <section class="panel"><h3>Your data</h3><p>Everything is stored only in this browser. Clear your browser data and it's gone, so make a backup now and then.</p><div class="row">${btn("Save backup", "backup", "", "alt")}${btn("Copy backup", "copy", "", "alt")}</div><label class="field">Put a backup back<input type="file" id="restore" accept="application/json,.json"></label>${btn("Erase everything", "wipe", "", "alt")}</section>
   <section class="panel"><h3>Need more than practice?</h3><p>If fear keeps you from things that matter, talk to your doctor. In the Netherlands you can call 113 or 0800-0113, day and night, if you're thinking about suicide. Elsewhere: <a href="https://findahelpline.com" target="_blank" rel="noopener" style="color:inherit">findahelpline.com</a>.</p></section>`], { start: true });
+}
+function lockSetup() {
+  const steps = (...a) => `<ol>${a.map(x => `<li>${x}</li>`).join("")}</ol>`;
+  show([`<h2>Lock your apps</h2><p class="big">Open Instagram before you've practised, and your iPhone sends you back to your home screen.</p><p>A website isn't allowed to block apps. Your iPhone's own Shortcuts app can, and you set it up once.</p>
+  <section class="panel"><h3>1. Make the key</h3>${steps("Open <b>Shortcuts</b>, tap <b>+</b> and name the shortcut exactly <b>Hardop done</b>.", "Add the action <b>Text</b>. Put the variable <b>Shortcut Input</b> in it.", "Add <b>Save File</b>. Turn off <b>Ask Where to Save</b>, choose the <b>Shortcuts</b> folder, use the file name <b>hardop.txt</b> and turn on <b>Overwrite If File Exists</b>.")}</section>
+  <section class="panel"><h3>2. Make the lock</h3>${steps("In Shortcuts, open <b>Automation</b>, tap <b>+</b> and choose <b>App</b>.", "Choose the apps that distract you, then <b>Is Opened</b> and <b>Run Immediately</b>. Leave out apps you may need in a hurry, like phone, messages, maps and your bank.", "Make a new blank automation. Add <b>Get File from Folder</b>: the Shortcuts folder, path <b>hardop.txt</b>, with <b>Error If Not Found</b> off.", "Add <b>Get Text from Input</b>.", "Add <b>Format Date</b> for the current date, with the custom format <b>yyyy-MM-dd</b>.", "Add <b>If</b>: the <b>Text</b> from the file <b>contains</b> the <b>Formatted Date</b>. Leave that part empty.", "Under <b>Otherwise</b>, add <b>Show Notification</b> with “First Hardop”, and then <b>Go to Home Screen</b>.")}</section>
+  <section class="panel"><h3>3. Try it</h3><p>Open a locked app: you should land on your home screen. Do one exercise here, tap <b>Unlock my apps</b>, and open it again. The names of the steps can differ a little between iOS versions.</p><p>You stay in charge. To stop, turn the automation off in Shortcuts.</p></section>
+  <section class="panel"><h3>Android?</h3><p>Android has no built-in version of this. Your goals, chest and monster work the same.</p></section>`, S.lock ? btn("Hide the unlock button", "lockoff", "", "alt") : btn("It's set up", "lockon")], { start: true });
 }
 function calm() {
   show([`<h2>Shaky is fine. You can go anyway.</h2><p>In through your nose while the circle grows, about four seconds. Out slowly while it shrinks, about six.</p><div class="breath" aria-hidden="true">Breathe</div><section class="panel"><h3>Then look outward</h3><p>Name three things you see and two sounds you hear. After that, pick one thing about the other person you'd like to know.</p><h3>And your first sentence?</h3><p>You only need that one. The rest comes when they answer.</p></section>`, btn("I'm ready", "close")], { start: true });
@@ -331,6 +385,15 @@ const DO = {
   calm() { F = { type: "calm" }; calm(); },
   swap(v) { const q = byId(S.today.id), n = pickQuest(q.lvl + Number(v), q.id); if (Number(v)) S.lvl = n.lvl; S.today = { d: ymd(), id: n.id, done: false }; save(); render(); },
   more() { S.today = { d: ymd(), id: pickQuest(S.lvl, S.today.id).id, done: false }; save(); render(true); },
+  chest() { const d = ymd(); if (S.chest === d || !goalsFor(d, acts()).every(g => g.done)) return render(); const n = chestSize(d, streak().n); S.chest = d; S.notes += n; save(); jingle(true); F = { type: "end" };
+    show([`<div style="width:min(240px,60vw);margin:auto">${chestArt(true)}</div><h1 class="mid">${n} notes</h1><p class="big mid">${streak().n > 1 ? `That includes a bonus for ${streak().n} days in a row.` : "Come back tomorrow and the next chest has a streak bonus."}</p>${confetti()}`, `<div class="row">${btn("Close", "close", "", "alt")}${btn("To my town", "totown")}</div>`]); },
+  totown() { closeAll(); location.hash = "town"; },
+  buy(id) { const b = TOWN.find(x => x.id === id); if (!b || S.town.includes(id) || S.notes < b.price) return; S.notes -= b.price; S.town.push(id); save(); jingle(true); F = { type: "end" };
+    const p = PEOPLE.find(x => x[3] === S.town.length), who = p && Object.values(SKILLS).find(k => k.who.toLowerCase() === p[0]).who;
+    show([`<div style="width:min(230px,56vw);margin:auto">${townIcon(b)}</div><h1 class="mid">${esc(b.name)} is awake</h1><p class="big mid">You hear: ${esc(b.sound)}</p>${who ? `<p class="mid"><b>${who} moved into your town.</b></p>` : ""}${confetti()}`, btn("Look at my town", "close")]); },
+  lock() { F = { type: "lock" }; lockSetup(); },
+  lockon() { S.lock = true; save(); closeAll(); toast("The unlock button appears after your first exercise each day."); },
+  lockoff() { S.lock = false; save(); closeAll(); toast("Button hidden. Turn off the automation in Shortcuts too."); },
   begin(id) { F = { type: "begin", q: byId(id) }; begin(); },
   mission(id) { S.run[id] ? DO.finish(id) : DO.begin(id); },
   run(id) { const q = byId(id); S.run[id] = { before: Number($("before").value), fear: $("fear").value.trim(), when: $("when").value.trim() }; if (!q.mission) S.today = { d: ymd(), id, done: false }; save(); goToday(); toast("Good luck. Come back when you've done it."); },
@@ -342,7 +405,7 @@ const DO = {
   lesson(id) { F = { type: "lesson", l: LESSONS.find(l => l.id === id), step: 0, answer: null, opts: shuffle([0, 1, 2]) }; lesson(); },
   lnext() { F.step++; lesson(); }, lprev() { F.step--; lesson(); },
   lans(v) { F.answer = Number(v); lesson(); },
-  ldone() { const { l } = F, again = !!S.lessons[l.id]; S.lessons[l.id] = ymd(); finale(l.k, again ? 2 : 10, "Got it", again ? "Repeating things is how they stick." : "Now try to spot it once in real life."); },
+  ldone() { const { l } = F, again = !!S.lessons[l.id]; S.lessons[l.id] = ymd(); finale(l.k, again ? 2 : 10, "l", "Got it", again ? "Repeating things is how they stick." : "Now try to spot it once in real life."); },
   cat(v) { cat = v; render(); },
   talk() { F = { type: "talk", secs: 60 }; newTopic(); talkStart(); },
   topic() { F.secs = Number($("secs").value); if ($("words")) { S.words = $("words").checked; S.lang = $("lang").value; } newTopic(); talkStart(); },
@@ -352,9 +415,9 @@ const DO = {
   csay(v) { const o = F.c.turns[F.step][1][v]; F.said = Number(v); F.pts += o[1]; F.past.push(["me", esc(o[0])], ["", esc(o[2])], ["fb", `<b>${["Hmm, look what happens", "Could be stronger", "Strong"][o[1]]}</b>${esc(o[3])}`]); chat(); },
   cnext() { F.step++; if (F.step < F.c.turns.length) chatTurn(); else chat(); },
   cmodel() { F.own = $("own").value; if (!F.own.trim()) { toast("Write something first, however messy."); $("own").focus(); return; } F.model = true; chat(); },
-  cdone() { const { c, pts } = F, again = !!S.chats[c.id]; S.chats[c.id] = (S.chats[c.id] || 0) + 1; finale(c.k, again ? 5 : 10, "Chat finished", pts >= c.turns.length * 2 - 1 ? "Clear and kind the whole way through. Now with a real person." : "Making mistakes here is free. Play it again and see what changes."); },
+  cdone() { const { c, pts } = F, again = !!S.chats[c.id]; S.chats[c.id] = (S.chats[c.id] || 0) + 1; finale(c.k, again ? 5 : 10, "c", "Chat finished", pts >= c.turns.length * 2 - 1 ? "Clear and kind the whole way through. Now with a real person." : "Making mistakes here is free. Play it again and see what changes."); },
   settings() { F = { type: "settings" }; settings(); },
-  ssave() { S.name = $("sname").value.trim(); const n = Number($("slvl").value), dating = $("sdate").checked, changed = n !== Math.round(S.lvl) || dating !== S.dating; if (n !== Math.round(S.lvl)) S.lvl = n; S.dating = dating; if (!dating && cat === "Dating") cat = "Everyday"; if (changed && S.today && !S.today.done && !S.run[S.today.id]) S.today = null; save(); closeAll(); toast("Saved"); },
+  ssave() { S.name = $("sname").value.trim(); const n = Number($("slvl").value), dating = $("sdate").checked, changed = n !== Math.round(S.lvl) || dating !== S.dating; if (n !== Math.round(S.lvl)) S.lvl = n; S.dating = dating; S.sound = $("ssound").checked; if (!dating && cat === "Dating") cat = "Everyday"; if (changed && S.today && !S.today.done && !S.run[S.today.id]) S.today = null; save(); closeAll(); toast("Saved"); },
   ics() { const t = $("rtime").value; if (!/^\d\d:\d\d$/.test(t)) return toast("Pick a time first."); download("hardop-reminder.ics", "text/calendar", calendar(t)); toast("Open the file to add it to your calendar."); },
   backup() { download(`hardop-backup-${ymd()}.json`, "application/json", JSON.stringify(S)); },
   copy() { const no = () => toast("Copying isn't allowed here."); try { navigator.clipboard.writeText(JSON.stringify(S)).then(() => toast("Backup copied"), no); } catch { no(); } },

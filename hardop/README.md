@@ -14,7 +14,14 @@ On a phone, open the link and choose **Add to Home Screen**. After the first vis
 | **Learn** | 4 courses, 24 short illustrated lessons and 8 missions. |
 | **Practice: talk** | Talk about a topic for 30 seconds to 2 minutes, listen back, and get one thing to keep and one to try. |
 | **Practice: chats** | 8 awkward conversations with a reaction and feedback on every answer, then write your own version. |
+| **Town** | A town that has gone silent. Practice earns notes, and notes wake up 12 places one by one. |
 | **You** | Card with four skills and four tiers, fear against reality, streak with rest days, badges, diary. |
+
+## The game
+
+- **Three goals a day** open a chest with 25 to 45 notes, plus up to 20 for your streak.
+- **A monster every week**, eight in total, each one a voice that keeps people quiet. Everything you practise weakens it.
+- **App lock (iPhone):** a website can't block apps, so this uses Apple's Shortcuts app. An automation sends you back to the home screen when you open a chosen app, unless `hardop.txt` holds today's date. The **Unlock my apps** button writes that date after your first exercise. The steps are in the app. It is a nudge, not a real block: you can turn the automation off, and Android has no equivalent.
 
 There is also a breathing exercise ("I'm nervous"), a daily calendar reminder, and backup and restore.
 
@@ -37,7 +44,7 @@ The idea comes from [Unmute: Become Confident](https://apps.apple.com/us/app/unm
 
 ## Code
 
-Plain HTML, CSS and JavaScript, no build step. `content.js` holds all texts, `art.js` the drawings, `speech.js` the measuring, `app.js` the rest.
+Plain HTML, CSS and JavaScript, no build step. `content.js` holds all texts, `art.js` the drawings, `speech.js` the measuring, `game.js` the town, monsters and goals, `app.js` the rest.
 
 ```sh
 python3 -m http.server 8000     # then open http://localhost:8000
