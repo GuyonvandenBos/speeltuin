@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trading Floor</title>
+<meta name="description" content="Four paper-trading desks and six agents on real crypto prices. Pretend money, honest scores.">
+<meta name="theme-color" content="#0d0f13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171c'/%3E%3Cpath d='M6 22l7-8 5 4 8-10' fill='none' stroke='%233987e5' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Trading Floor</h1><p id="status" role="status">Loading prices…</p></div>
+  <nav class="tabs" aria-label="Pages">
+    <button data-tab="floor" aria-pressed="true">Floor</button><button data-tab="exam" aria-pressed="false">Exam</button><button data-tab="how" aria-pressed="false">How it works</button>
+  </nav>
+</header>
+
+<main id="floor">
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Period">
+      <button data-mode="live" aria-pressed="true">Live</button><button data-mode="30" aria-pressed="false">Last 30 days</button><button data-mode="90" aria-pressed="false">Last 90 days</button>
+    </div>
+    <div class="seg" id="player" role="group" aria-label="Replay" hidden>
+      <button id="pause">Pause</button><button id="speed">Speed 2×</button><button id="skip">To the end</button>
+    </div>
+  </div>
+  <p id="note" class="note" hidden></p>
+  <div class="grid">
+    <section class="card board"><h2>Scoreboard</h2><p class="sub">Four desks, $10,000 of pretend money each, same prices, same rules.</p><div id="board"></div></section>
+    <section class="card"><h2>Result so far</h2><div id="curve" class="chart"></div></section>
+  </div>
+  <section><h2 class="solo">The six agents</h2><ol id="agents" class="agents"></ol></section>
+  <div class="grid">
+    <section class="card"><h2>Open positions</h2><div id="open"></div></section>
+    <section class="card"><h2>Was the Guard right?</h2><p class="sub">Every trade it blocks is followed as a ghost, as if it had gone ahead.</p><div id="guard"></div></section>
+  </div>
+  <section class="card"><div class="row"><h2>Journal</h2><div class="seg small" id="filter" role="group" aria-label="Show"><button data-f="" aria-pressed="true">All</button><button data-f="BUY" aria-pressed="false">Buys</button><button data-f="SELL" aria-pressed="false">Sells</button><button data-f="BLOCKED" aria-pressed="false">Blocked</button></div></div><div id="journal"></div></section>
+</main>
+
+<main id="exam" hidden></main>
+
+<main id="how" hidden class="prose">
+  <h2>How it works</h2>
+  <p>Every hour, each coin's closed price candle goes past six agents:</p>
+  <ol>
+    <li><b>Scanner</b> looks for each desk's setup in 15 coins.</li>
+    <li><b>Guard</b> can block a buy: thin market, price spike, falling market, cooldown after a loss, or a bad day for that desk.</li>
+    <li><b>Sizer</b> picks an amount so that a hit stop-loss costs about 1% of the desk, with at most 25% in one coin.</li>
+    <li><b>Executor</b> fills the order at the next hour's opening price, minus 0.10% fee and 0.05% slippage on each side.</li>
+    <li><b>Logger</b> writes down every buy, sell and block, with the reason.</li>
+    <li><b>Auditor</b> rebuilds every balance from the trade list each hour and checks that it matches.</li>
+  </ol>
+  <h3>Why it never sleeps</h3>
+  <p>There is no server. The same prices always lead to the same trades, so when you open this page it fetches every hour you missed and works through them in order. Everyone who opens it sees the same result. The live game started on 27 December 2026, with settings that were fixed before that.</p>
+  <h3>Why there is a monkey</h3>
+  <p>In a rising market almost everything makes money, also random buying. The Monkey desk rolls dice, but has the same Guard and Sizer. A desk that doesn't clearly beat it has shown no skill.</p>
+  <h3>What it can't do</h3>
+  <ul>
+    <li>It is pretend money. It has no wallet, no keys and no way to place a real order.</li>
+    <li>It only buys. In a falling market the best it can do is wait in cash.</li>
+    <li>Real orders can fill worse than here, mostly in small coins and in panic.</li>
+    <li>The coins are ones that still trade today. Coins that disappeared are missing, which flatters old results a little.</li>
+    <li>Good past results don't promise anything. This is a learning project, not financial advice.</li>
+  </ul>
+  <p>Prices: Binance public market data.</p>
+</main>
+
+<dialog id="trade"><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="tradeBody"></div></dialog>
+<div id="tip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ A place for small experiments and side projects. Each project lives in its own f
 | [vr-instrumenten/gitaar](vr-instrumenten/gitaar/) | Step 2: a guitar in VR. Fretting hand picks chords on the neck, the other hand strums. ([play](https://guyonvandenbos.github.io/speeltuin/vr-instrumenten/gitaar/)) |
 | [vr-instrumenten/piano](vr-instrumenten/piano/) | Step 3: a three-octave piano in VR, played with all ten fingers. ([play](https://guyonvandenbos.github.io/speeltuin/vr-instrumenten/piano/)) |
 | [hardop](hardop/) | A free trainer for social confidence: daily quests, short lessons, practice chats and speaking exercises. ([open](https://guyonvandenbos.github.io/speeltuin/hardop/)) |
+| [tradingfloor](tradingfloor/) | Four paper-trading desks and six agents on real crypto prices, with a random monkey as control group. Pretend money, honest scores. ([open](https://guyonvandenbos.github.io/speeltuin/tradingfloor/)) |
 | [wavemarrow-hq](wavemarrow-hq/) | Wavemarrow HQ: het hoofdkwartier van Wavemarrow, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt. ([open](https://guyonvandenbos.github.io/speeltuin/wavemarrow-hq/)) |
 
 De Wavemarrow-website en de Instagram-posts staan in de privérepo van Wavemarrow. Hier blijven alleen de demo's en de online versie van HQ, omdat die op GitHub Pages draaien.
