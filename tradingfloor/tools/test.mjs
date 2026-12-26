@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Floor, HOUR, WARMUP, COINS, DESK_IDS, RULES, hoursOf } from '../engine.js';
 import { load } from './data.mjs';
+import { Breakout, B } from '../breakout.js';
 
 const from = Date.UTC(2024, 1, 1), to = Date.UTC(2024, 6, 1);
 const data = await load(process.argv[2], Date.UTC(2023, 0, 1), Date.UTC(2026, 11, 26));
@@ -34,3 +35,26 @@ test('a price gap below the stop fills at the worse price', () => {
 });
 test('a coin without prices for some hours does not break anything', () => { const f = play(all.map(([t, K], i) => { if (i % 50 < 8) { const { ETH, ...rest } = K; return [t, rest]; } return [t, K]; })); assert(f.audit.worst < 0.01); });
 test('the memory table for a replay never comes from after its start', () => { const m = JSON.parse(fs.readFileSync(new URL('../memory.json', import.meta.url))); assert.deepEqual(m.map(x => x.asof), [Date.UTC(2026, 8, 1), Date.UTC(2026, 11, 27)]); });
+
+// ---------- Breakout desk ----------
+const early = cut(Date.UTC(2023, 9, 1), to), playB = (hours, o) => { const f = new Breakout({ tradeFrom: from, ...o }); for (const x of hours) f.step(...x); return f; }, bo = playB(early);
+test('breakout: trades both ways, and the books balance', () => { assert(bo.desk.trades.some(x => x.side === 1) && bo.desk.trades.some(x => x.side === -1)); assert(bo.audit.worst < 0.01); });
+test('breakout: extra older prices do not change the result', () => assert.equal(plain(playB(cut(Date.UTC(2023, 1, 1), to))), plain(bo)));
+test('breakout: no peeking', () => {
+  const at = Date.UTC(2024, 3, 15), wild = early.map(([t, K]) => t < at ? [t, K] : [t, Object.fromEntries(Object.entries(K).map(([c, k]) => [c, [k[0], k[1] / 3, k[2] / 3, k[3] / 3, k[4] / 3, k[5]]]))]);
+  const past = f => f.journal.filter(x => x.t <= at); assert(past(bo).length > 20); assert.deepEqual(past(playB(wild)), past(bo));
+});
+test('breakout: decides only every four hours, after the opening hour', () => { for (const x of bo.journal) { assert(x.t >= from); if (x.act === 'BLOCKED') assert.equal(x.t % (4 * HOUR), 0); if (x.act === 'BUY') assert.equal((x.t - HOUR) % (4 * HOUR), 0); } });
+test('breakout: cash never below zero, never more than 4 coins', () => { const f = new Breakout({ tradeFrom: from }); for (const x of early) { f.step(...x); assert(f.desk.cash >= -1e-6); assert(Object.keys(f.desk.pos).length <= RULES.maxOpen); } });
+test('breakout: a short by hand', () => {
+  const f = new Breakout({ coins: ['BTC'], tradeFrom: 0 }), d = f.desk; f.now = HOUR; f.time = 0;
+  d.orders = [{ coin: 'BTC', side: -1, dollars: 1000, dist: 10, why: '' }]; f.fill({ BTC: [0, 100, 100, 100, 100, 1] });
+  const p = d.pos.BTC, q = 1000 / (100 * (1 - RULES.slip)); assert(Math.abs(p.qty - q) < 1e-9 && p.stop > p.entry);
+  f.stops({ BTC: [0, 100, 101, 80, 80, 1] }); f.close('BTC', 80, '', 'signal'); // price falls 20%: a short earns
+  const want = q * (p.entry - 80 * (1 + RULES.slip)) - 1000 * RULES.fee - q * 80 * (1 + RULES.slip) * RULES.fee - q * p.entry * B.borrow;
+  assert(Math.abs(d.trades[0].pnl - want) < 1e-9 && want > 190); assert(Math.abs(d.cash - 10000 - want) < 1e-9);
+});
+test('breakout: a price gap over a short\'s stop fills at the worse price', () => {
+  const f = new Breakout({ coins: ['BTC'], tradeFrom: 0 }), d = f.desk; f.now = HOUR; f.time = 0; d.orders = [{ coin: 'BTC', side: -1, dollars: 1000, dist: 10, why: '' }]; f.fill({ BTC: [0, 100, 100, 100, 100, 1] });
+  f.stops({ BTC: [0, 130, 131, 129, 130, 1] }); assert(d.trades[0].exit > 130 && d.trades[0].r < -2.5);
+});

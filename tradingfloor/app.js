@@ -1,6 +1,9 @@
-import { Floor, COINS, DESKS, DESK_IDS, RULES, HOUR, WARMUP, hoursOf, pct, short } from './engine.js';
+import { Floor, COINS, DESKS as FIRST, DESK_IDS as FIRST_IDS, RULES, HOUR, WARMUP, hoursOf, pct, short } from './engine.js';
+import { Breakout, BREAKOUT, HISTORY, valueOf } from './breakout.js';
 
 const LAUNCH = Date.UTC(2026, 11, 27); // first hour of the live game; settings were fixed before this
+const LATER = Date.UTC(2026, 11, 28); // first hour of the Breakout desk, which was added later
+const DESKS = { ...FIRST, breakout: BREAKOUT }, DESK_IDS = [...FIRST_IDS, 'breakout'];
 const API = 'https://data-api.binance.vision/api/v3/';
 const $ = id => document.getElementById(id);
 const DAY = 24 * HOUR;
@@ -50,16 +53,17 @@ async function need(from) {
 }
 
 // ---------- running ----------
-let floor = null, mode = 'live', memories = null, queue = [], playing = null, speed = 1, live = {}, filter = '', shown = 40, run = 0, ready = false;
+let floor = null, extra = null, first = 0, mode = 'live', memories = null, queue = [], playing = null, speed = 1, live = {}, filter = '', shown = 40, run = 0, ready = false;
 const SPEEDS = [['1×', 12], ['2×', 24], ['5×', 72]];
 
 function build(from) {
   const m = memories.filter(x => x.asof <= from).at(-1); // never let the Memory desk peek ahead
   floor = new Floor({ tradeFrom: from, memory: m?.table });
-  const first = from - (WARMUP + 1) * HOUR;
-  queue = [...hoursOf(Object.fromEntries(COINS.map(c => [c, DATA[c].filter(k => k[0] >= first)])))];
+  extra = new Breakout({ tradeFrom: mode === 'live' ? LATER : from });
+  first = from - (WARMUP + 1) * HOUR; // the first four desks start here; Breakout needs older candles too
+  queue = [...hoursOf(DATA)];
 }
-const next = () => { const x = queue.shift(); if (x) floor.step(...x); return !!x; };
+const next = () => { const x = queue.shift(); if (x) { if (x[0] >= first) floor.step(...x); extra.step(...x); } return !!x; };
 
 async function start(m) {
   const me = ++run; mode = m; ready = false; stop(); live = {}; shown = 40;
@@ -69,7 +73,7 @@ async function start(m) {
     clockGap = (await ask('time')).serverTime - Date.now();
     memories ||= await (await fetch('memory.json')).json();
     const from = m === 'live' ? LAUNCH : Math.floor(now() / HOUR) * HOUR - m * DAY;
-    await need(from - (WARMUP + 1) * HOUR); if (me !== run) return;
+    await need(from - Math.max(HISTORY + 4 * HOUR, (WARMUP + 1) * HOUR)); if (me !== run) return;
     build(from); ready = true;
     if (m === 'live') {
       const upTo = Math.min(...COINS.map(c => DATA[c].at(-1)[0])); // tick() handles hours that are not complete yet
@@ -118,42 +122,57 @@ setInterval(tick, 10000); document.addEventListener('visibilitychange', tick);
 
 // ---------- drawing ----------
 const priceOf = c => live[c] || floor.S[c].close;
-const worth = d => { let e = d.cash; for (const c in d.pos) e += d.pos[c].qty * priceOf(c); return e; };
+const worth = d => { let e = d.cash; for (const c in d.pos) e += valueOf(d.pos[c], priceOf(c)); return e; };
+// The two engines side by side, as one floor.
+const desk = id => (id === 'breakout' ? extra.desk : floor.desks[id]);
+const since = id => (id === 'breakout' ? extra.tradeFrom : floor.tradeFrom);
+let merged = { key: '' };
+function J() {
+  const k = [run, floor.journal.length, extra.journal.length].join();
+  if (merged.key !== k) merged = { key: k, list: [...floor.journal, ...extra.journal].sort((a, b) => a.t - b.t) };
+  return merged.list;
+}
+function blocks() {
+  const out = {};
+  for (const b of [floor.blocks, extra.blocks]) for (const k in b) { const o = out[k] ||= { n: 0, done: 0, right: 0, r: 0 }; for (const f in o) o[f] += b[k][f]; }
+  return out;
+}
+const WORD = x => (x.act === 'BLOCKED' ? 'Blocked' : x.side === -1 ? (x.act === 'BUY' ? 'Shorted' : 'Closed short') : x.act === 'BUY' ? 'Bought' : 'Sold');
 
 function render() {
   const f = floor, open = !!f.started, t = mode === 'live' ? now() : f.now;
   $('status').textContent = mode === 'live'
     ? (now() < LAUNCH ? `Live game opens ${when(LAUNCH)}` : `Live since ${date(LAUNCH)} · next decision ${new Date(Math.ceil(now() / HOUR) * HOUR).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`)
     : `Replay · ${when(t)}`;
-  if (mode === 'live' && !f.journal.length) note(now() < LAUNCH ? 'The live game has not opened yet.' : 'The live game has just started, and good setups can take days.', 'Watch the last 30 days', () => start('30'));
-  else if (mode !== 'live') note('Real prices, pretend trades, played back fast. The rules were chosen on 2023 and 2024 prices only.');
+  if (mode === 'live' && !J().length) note(now() < LAUNCH ? 'The live game has not opened yet.' : 'The live game has just started, and good setups can take days.', 'Watch the last 30 days', () => start('30'));
+  else if (mode !== 'live') note('Real prices, pretend trades, played back fast. No desk was tuned on these prices.');
   else note('');
   board(); agents(); positions(); journal(); guard();
   lines($('curve'), open ? series() : []);
 }
 
 function board() {
-  const f = floor, rows = DESK_IDS.map(id => ({ id, e: worth(f.desks[id]), st: f.desks[id] }));
+  const f = floor, rows = DESK_IDS.map(id => ({ id, e: worth(desk(id)), st: desk(id) }));
   rows.sort((a, b) => b.e - a.e);
   const btc = f.bench ? priceOf('BTC') / f.bench.btc - 1 : 0;
   $('board').replaceChildren(...rows.map(({ id, e, st }) => {
     const r = e / RULES.startCash - 1, w = st.trades.filter(x => x.pnl > 0).length;
     return h('div', { class: 'desk' }, h('div', {}, key(id), h('b', {}, DESKS[id].name)), h('div', { class: 'num' }, money(e)),
-      h('div', { class: 'dim' }, `${DESKS[id].idea} ${st.trades.length ? `${w} of ${st.trades.length} trades won.` : 'No closed trades yet.'}`), h('div', { class: `num ${tone(r)}` }, pct(r)));
+      h('div', { class: 'dim' }, `${DESKS[id].idea} ${mode === 'live' && id === 'breakout' ? `${now() < LATER ? 'Starts' : 'Since'} ${date(LATER)}. ` : ''}${st.trades.length ? `${w} of ${st.trades.length} trades won.` : 'No closed trades yet.'}`), h('div', { class: `num ${tone(r)}` }, pct(r)));
   }), h('div', { class: 'desk' }, h('div', {}, key('btc'), h('b', {}, 'Just holding BTC')), h('div', { class: 'num' }, money(RULES.startCash * (1 + btc))), h('div', { class: 'dim' }, 'The score to beat.'), h('div', { class: `num ${tone(btc)}` }, pct(btc))));
 }
 
 const hot = {};
 function agents() {
-  const f = floor, J = f.journal, buys = J.filter(x => x.act === 'BUY'), sells = J.filter(x => x.act === 'SELL'), bl = J.filter(x => x.act === 'BLOCKED');
-  const last = a => a.at(-1), hours = f.started ? Math.round((f.now - f.started) / HOUR) + 1 : 0, lb = last(buys), lx = last([...buys, ...sells].sort((a, b) => a.n - b.n)), lk = last(bl);
+  const f = floor, all = J(), buys = all.filter(x => x.act === 'BUY'), sells = all.filter(x => x.act === 'SELL'), bl = all.filter(x => x.act === 'BLOCKED'), worst = Math.max(f.audit.worst, extra.audit.worst);
+  const last = a => a.at(-1), hours = f.started ? Math.round((f.now - f.started) / HOUR) + 1 : 0, lb = last(buys), lx = last(all.filter(x => x.act !== 'BLOCKED')), lk = last(bl);
   const list = [
     ['Scanner', (hours * COINS.length).toLocaleString('en-US'), 'coin-hours checked', hours],
     ['Guard', bl.length, lk ? `Last: ${lk.coin}, ${lk.rule}` : 'Nothing blocked yet', bl.length],
     ['Sizer', lb ? money(lb.dollars) : '–', lb ? `for ${lb.coin}, last buy` : 'No buys yet', buys.length],
-    ['Executor', buys.length + sells.length, lx ? `Last: ${lx.act.toLowerCase()} ${lx.coin}` : 'orders filled', buys.length + sells.length],
-    ['Logger', J.length, 'reasons written down', J.length],
-    ['Auditor', f.audit.worst < 0.01 ? 'Correct' : 'ERROR', `${f.audit.checks.toLocaleString('en-US')} balance checks`, f.audit.worst < 0.01],
+    ['Executor', buys.length + sells.length, lx ? `Last: ${WORD(lx).toLowerCase()} ${lx.coin}` : 'orders filled', buys.length + sells.length],
+    ['Logger', all.length, 'reasons written down', all.length],
+    ['Auditor', worst < 0.01 ? 'Correct' : 'ERROR', `${(f.audit.checks + extra.audit.checks).toLocaleString('en-US')} balance checks`, worst < 0.01],
   ];
   const el = $('agents');
   if (!el.children.length) el.append(...list.map(([n]) => h('li', {}, h('b', {}, n), h('span', { class: 'big' }), h('span', { class: 'dim' }))));
@@ -165,19 +184,18 @@ function agents() {
 }
 
 function positions() {
-  const rows = DESK_IDS.flatMap(id => Object.values(floor.desks[id].pos).map(p => ({ id, p, pnl: p.qty * priceOf(p.coin) - p.cost }))).sort((a, b) => b.pnl - a.pnl);
+  const rows = DESK_IDS.flatMap(id => Object.values(desk(id).pos).map(p => ({ id, p, pnl: valueOf(p, priceOf(p.coin)) - p.cost }))).sort((a, b) => b.pnl - a.pnl);
   $('open').replaceChildren(...(rows.length ? rows.map(({ id, p, pnl }) => h('button', { class: 'item', onclick: () => inspect(id, p.coin, p.t) },
     key(id), h('b', {}, `${p.coin} `, h('span', { class: 'dim' }, DESKS[id].name)), h('span', { class: `num ${tone(pnl)}` }, `${signed(pnl)} (${pct(pnl / p.cost)})`),
-    h('span', { class: 'why' }, `Bought at ${short(p.entry)}, now ${short(priceOf(p.coin))}, stop ${short(p.stop)}`))) : [h('p', { class: 'empty' }, 'Everything is in cash. That is a decision too.')]));
+    h('span', { class: 'why' }, `${p.side === -1 ? 'Shorted' : 'Bought'} at ${short(p.entry)}, now ${short(priceOf(p.coin))}, stop ${short(p.stop)}`))) : [h('p', { class: 'empty' }, 'Everything is in cash. That is a decision too.')]));
 }
 
 let journalKey = '';
 function journal() {
-  const J = floor.journal, k = [run, J.length, filter, shown].join(); if (k === journalKey) return; journalKey = k;
-  const list = J.filter(x => !filter || x.act === filter), view = list.slice(-shown).reverse();
-  const word = { BUY: 'Bought', SELL: 'Sold', BLOCKED: 'Blocked' };
+  const all = J(), k = [run, all.length, filter, shown].join(); if (k === journalKey) return; journalKey = k;
+  const list = all.filter(x => !filter || x.act === filter), view = list.slice(-shown).reverse();
   $('journal').replaceChildren(...view.map(x => h('button', { class: 'item', onclick: () => inspect(x.desk, x.coin, x.t) },
-    key(x.desk), h('b', {}, `${word[x.act]} ${x.coin} `, h('span', { class: 'dim' }, DESKS[x.desk].name)),
+    key(x.desk), h('b', {}, `${WORD(x)} ${x.coin} `, h('span', { class: 'dim' }, DESKS[x.desk].name)),
     x.act === 'SELL' ? h('span', { class: `num ${tone(x.pnl)}` }, signed(x.pnl)) : h('span', { class: 'num' }, x.dollars ? money(x.dollars) : ''),
     h('span', { class: 'why' }, h('time', {}, when(x.t)), ` · ${x.why}`))),
   ...(view.length ? [] : [h('p', { class: 'empty' }, 'Nothing here yet.')]), ...(list.length > shown ? [h('button', { class: 'more', onclick: () => { shown += 60; journal(); } }, 'Show more')] : []));
@@ -190,15 +208,16 @@ function guardTable(blocks) {
     ...rows.map(([k, b]) => h('tr', {}, h('td', {}, k[0].toUpperCase() + k.slice(1)), h('td', {}, String(b.n)), h('td', {}, b.done ? `${Math.round(b.right / b.done * 100)}%` : '–'),
       h('td', { class: tone(-b.r) }, b.done ? `${b.r <= 0 ? '+' : '−'}${Math.abs(b.r).toFixed(1)}R` : 'waiting')))));
 }
-function guard() { $('guard').replaceChildren(guardTable(floor.blocks), h('p', { class: 'dim' }, '1R is the amount one trade risks, about 1% of a desk. Minus means the block cost money.')); }
+function guard() { $('guard').replaceChildren(guardTable(blocks()), h('p', { class: 'dim' }, '1R is the amount one trade risks, about 1% of a desk. Minus means the block cost money.')); }
 
 // ---------- line chart ----------
 const NAMES = { ...Object.fromEntries(DESK_IDS.map(id => [id, DESKS[id].name])), btc: 'BTC', basket: 'All 15 coins' };
 function series() {
-  const B = floor.bench.curve, step = Math.max(1, Math.floor(B.length / 400)), pick = a => a.filter((_, i) => i % step === 0 || i === a.length - 1);
-  const out = DESK_IDS.map(id => ({ id, pts: pick(floor.desks[id].curve).map(x => [x[0], x[1] / RULES.startCash - 1]) }));
+  const B = floor.bench.curve, step = Math.max(1, Math.floor(B.length / 400)), end = B.at(-1)[0];
+  const pick = a => a.filter(x => ((end - x[0]) / HOUR) % step === 0); // the same hours for every desk, also one that started later
+  const out = DESK_IDS.filter(id => desk(id).curve.length).map(id => ({ id, pts: pick(desk(id).curve).map(x => [x[0], x[1] / RULES.startCash - 1]) }));
   out.push({ id: 'btc', pts: pick(B).map(x => [x[0], x[1] / RULES.startCash - 1]) });
-  if (mode === 'live' && live.BTC) { for (const o of out) o.pts.push([now(), o.id === 'btc' ? live.BTC / floor.bench.btc - 1 : worth(floor.desks[o.id]) / RULES.startCash - 1]); }
+  if (mode === 'live' && live.BTC) { for (const o of out) o.pts.push([now(), o.id === 'btc' ? live.BTC / floor.bench.btc - 1 : worth(desk(o.id)) / RULES.startCash - 1]); }
   return out;
 }
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 5, 10].find(k => k * p >= x) * p; }
@@ -220,7 +239,7 @@ function lines(box, all) {
     const r = svg.getBoundingClientRect(), t = ts[0] + ((e.clientX - r.left) * W / r.width - L) / (W - L - R) * (ts.at(-1) - ts[0]);
     let i = 0; while (i < ts.length - 1 && Math.abs(ts[i + 1] - t) <= Math.abs(ts[i] - t)) i++;
     cross.setAttribute('x1', X(ts[i])); cross.setAttribute('x2', X(ts[i])); cross.setAttribute('visibility', 'visible');
-    const tip = $('tip'); tip.hidden = false; tip.replaceChildren(h('div', {}, date(ts[i])), ...all.map(o => [o, o.pts[i]?.[1] ?? 0]).sort((a, b) => b[1] - a[1]).map(([o, v]) => h('div', {}, key(o.id), NAMES[o.id], h('b', {}, pct(v)))));
+    const tip = $('tip'); tip.hidden = false; tip.replaceChildren(h('div', {}, date(ts[i])), ...all.map(o => [o, o.pts[i - ts.length + o.pts.length]?.[1]]).filter(x => x[1] !== undefined).sort((a, b) => b[1] - a[1]).map(([o, v]) => h('div', {}, key(o.id), NAMES[o.id], h('b', {}, pct(v)))));
     tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px';
   };
   svg.onpointerleave = hide; svg.onpointercancel = hide;
@@ -228,20 +247,21 @@ function lines(box, all) {
 }
 
 // ---------- one trade, on the candles ----------
-function inspect(desk, coin, t) {
-  const f = floor, d = f.desks[desk], tr = d.trades.find(x => x.coin === coin && (x.t0 === t - HOUR || x.t0 === t || x.t1 === t)), pos = d.pos[coin], isPos = pos && (pos.t === t || pos.t === t - HOUR);
-  const log = f.journal.filter(x => x.desk === desk && x.coin === coin), entry = log.find(x => x.t === t) || log.find(x => x.t === t + HOUR);
+function inspect(who, coin, t) {
+  const f = who === 'breakout' ? extra : floor, d = desk(who), tr = d.trades.find(x => x.coin === coin && (x.t0 === t - HOUR || x.t0 === t || x.t1 === t)), pos = d.pos[coin], isPos = pos && (pos.t === t || pos.t === t - HOUR);
+  const log = f.journal.filter(x => x.desk === who && x.coin === coin), entry = log.find(x => x.t === t) || log.find(x => x.t === t + HOUR);
   const buy = tr ? log.find(x => x.act === 'BUY' && x.t === tr.t0 + HOUR) : isPos ? log.findLast(x => x.act === 'BUY') : null, sell = tr ? log.find(x => x.act === 'SELL' && x.t === tr.t1) : null;
   const t0 = tr ? tr.t0 : isPos ? pos.t : t - HOUR, t1 = tr ? tr.t1 : f.now, pad = Math.max(36 * HOUR, (t1 - t0) * 0.35);
-  const ghost = entry?.act === 'BLOCKED' ? f.ghostDone.find(g => g.desk === desk && g.coin === coin && g.t === t) : null;
+  const ghost = entry?.act === 'BLOCKED' ? f.ghostDone.find(g => g.desk === who && g.coin === coin && g.t === t) : null;
   const rows = DATA[coin].filter(k => k[0] >= t0 - pad && k[0] <= Math.min(f.time, (entry?.act === 'BLOCKED' ? t0 + 5 * DAY : t1 + pad)));
+  const down = (tr || (isPos ? pos : null))?.side === -1, names = down ? ['Shorted', 'Closed'] : ['Bought', 'Sold'];
   const fact = (a, b, c) => h('div', {}, h('span', {}, a), h('b', { class: c }, b));
-  const facts = tr ? [fact('Bought', short(tr.entry)), fact('Sold', short(tr.exit)), fact('Result', signed(tr.pnl), tone(tr.pnl)), fact('In units of risk', `${tr.r >= 0 ? '+' : '−'}${Math.abs(tr.r).toFixed(1)}R`)]
-    : isPos ? [fact('Bought', short(pos.entry)), fact('Now', short(priceOf(coin))), fact('Stop', short(pos.stop)), ...(pos.target ? [fact('Target', short(pos.target))] : [])]
+  const facts = tr ? [fact(names[0], short(tr.entry)), fact(names[1], short(tr.exit)), fact('Result', signed(tr.pnl), tone(tr.pnl)), fact('In units of risk', `${tr.r >= 0 ? '+' : '−'}${Math.abs(tr.r).toFixed(1)}R`)]
+    : isPos ? [fact(names[0], short(pos.entry)), fact('Now', short(priceOf(coin))), fact('Stop', short(pos.stop)), ...(pos.target ? [fact('Target', short(pos.target))] : [])]
       : ghost ? [fact('If it had gone ahead', `${ghost.r >= 0 ? '+' : '−'}${Math.abs(ghost.r).toFixed(1)}R`), fact('So the block was', ghost.r <= 0 ? 'right' : 'wrong', ghost.r <= 0 ? 'up' : 'down')] : [fact('Outcome', 'Still being followed')];
   const head = buy || entry;
-  $('tradeBody').replaceChildren(h('h2', {}, `${coin} · ${DESKS[desk].name} desk`), h('div', { class: 'facts' }, ...facts),
-    candles(rows, { buy: tr ? [tr.t0, tr.entry] : isPos ? [pos.t, pos.entry] : null, sell: tr ? [tr.t1 - HOUR, tr.exit] : null, stop: isPos ? pos.stop : buy?.stop, target: isPos ? pos.target : buy?.target, mark: entry?.act === 'BLOCKED' ? t - HOUR : null }),
+  $('tradeBody').replaceChildren(h('h2', {}, `${coin} · ${DESKS[who].name} desk`), h('div', { class: 'facts' }, ...facts),
+    candles(rows, { names, buy: tr ? [tr.t0, tr.entry] : isPos ? [pos.t, pos.entry] : null, sell: tr ? [tr.t1 - HOUR, tr.exit] : null, stop: isPos ? pos.stop : buy?.stop, target: isPos ? pos.target : buy?.target, mark: entry?.act === 'BLOCKED' ? t - HOUR : null }),
     ...(head ? [h('p', { class: 'dim', style: 'margin-top:12px' }, `${when(head.t)} · ${head.why}`)] : []), ...(sell ? [h('p', { class: 'dim' }, `${when(sell.t)} · ${sell.why}`)] : []));
   $('trade').showModal();
 }
@@ -254,7 +274,7 @@ function candles(rows, m) {
   C.forEach((k, i) => { const x = i * w + w / 2, col = k[4] >= k[1] ? 'var(--up)' : 'var(--down)'; svg.append(s('line', { x1: x, x2: x, y1: Y(k[2]), y2: Y(k[3]), stroke: col }), s('rect', { x: x - w * 0.32, width: Math.max(1, w * 0.64), y: Y(Math.max(k[1], k[4])), height: Math.max(1, Math.abs(Y(k[1]) - Y(k[4]))), fill: col })); });
   const used = [];
   const level = (v, name, dash) => { if (!v) return; let y = Y(v); svg.append(s('line', { x1: 0, x2: W - R, y1: y, y2: y, stroke: '#eceef1', 'stroke-opacity': 0.55, ...(dash ? { 'stroke-dasharray': '5 5' } : {}) })); while (used.some(u => Math.abs(u - y) < 15)) y += 15; used.push(y); const e = s('text', { x: W - R + 6, y: y + 4, fill: 'var(--ink)', 'font-size': 13 }); e.textContent = name; svg.append(e); };
-  level(m.target, 'Target', 1); level(m.buy?.[1], 'Bought'); level(m.sell?.[1], 'Sold'); level(m.stop, m.sell ? 'First stop' : 'Stop', 1);
+  level(m.target, 'Target', 1); level(m.buy?.[1], m.names[0]); level(m.sell?.[1], m.names[1]); level(m.stop, m.sell ? 'First stop' : 'Stop', 1);
   for (const p of [m.buy, m.sell]) if (p && at(p[0]) >= 0) svg.append(s('circle', { cx: at(p[0]) * w + w / 2, cy: Y(p[1]), r: 6, fill: 'var(--ink)', stroke: 'var(--card)', 'stroke-width': 2 }));
   if (m.mark && at(m.mark) >= 0) { const x = at(m.mark) * w + w / 2; svg.append(s('line', { x1: x, x2: x, y1: 0, y2: H, stroke: '#eceef1', 'stroke-dasharray': '3 4' })); const e = s('text', { x: x + 6, y: 14, fill: 'var(--ink)', 'font-size': 13 }); e.textContent = 'Blocked here'; svg.append(e); }
   return h('div', { class: 'chart' }, svg);
@@ -264,17 +284,20 @@ function candles(rows, m) {
 let examDone = false;
 async function exam() {
   if (examDone) return;
-  const R = await (await fetch('results.json')).json(); examDone = true;
+  const [R, X] = await Promise.all(['results.json', 'results-breakout.json'].map(async f => (await fetch(f)).json())); examDone = true;
+  for (const k in R.periods) { R.periods[k].desks.breakout = X.periods[k].desk; R.periods[k].curves.breakout = X.periods[k].curve; R.periods[k].flips = X.periods[k].coinflips;
+    for (const [b, v] of Object.entries(X.periods[k].blocks)) { const o = R.periods[k].blocks[b] ||= { n: 0, done: 0, right: 0, r: 0 }; for (const f in o) o[f] += v[f]; } }
   const show = (p, title, sub) => {
     const box = h('div', { class: 'chart' }), row = (id, name, d, extra) => h('tr', {}, h('td', {}, key(id), name), h('td', { class: tone(d.ret) }, pct(d.ret)), h('td', {}, extra && id !== 'monkey' ? `${Math.round(d.beats * 100)}%` : '–'), h('td', {}, pct(d.maxDD)), h('td', {}, extra ? String(d.trades) : '–'), h('td', {}, extra ? `${Math.round(d.winRate * 100)}%` : '–'));
-    const card = h('section', { class: 'card' }, h('h2', {}, title), h('p', { class: 'sub' }, sub), box, h('div', { class: 'scroll' }, h('table', {}, h('tr', {}, ...['Desk', 'Result', 'Beats monkeys', 'Worst dip', 'Trades', 'Won'].map(x => h('th', {}, x))),
+    const card = h('section', { class: 'card' }, h('h2', {}, title), h('p', { class: 'sub' }, sub), box, h('div', { class: 'scroll' }, h('table', {}, h('tr', {}, ...['Desk', 'Result', 'Beats dice', 'Worst dip', 'Trades', 'Won'].map(x => h('th', {}, x))),
       ...DESK_IDS.map(id => row(id, DESKS[id].name, p.desks[id], true)), row('btc', 'Holding BTC', p.btc), row('btc', 'All 15 coins', p.basket))),
-    h('p', { class: 'dim', style: 'margin-top:10px' }, `200 monkeys with different dice: the middle one made ${pct(p.monkeys.p50)}, and 9 in 10 landed between ${pct(p.monkeys.p5)} and ${pct(p.monkeys.p95)}.`));
+    h('p', { class: 'dim', style: 'margin-top:10px' }, `200 monkeys with different dice: the middle one made ${pct(p.monkeys.p50)}, and 9 in 10 landed between ${pct(p.monkeys.p5)} and ${pct(p.monkeys.p95)}. Breakout also shorts, so it is compared with 200 desks that flip a coin for up or down: the middle one made ${pct(p.flips.p50)}.`));
     return [card, () => lines(box, [...DESK_IDS, 'btc'].map(id => ({ id, pts: p.curves.t.map((t, i) => [t, p.curves[id][i] / RULES.startCash - 1]) })))];
   };
-  const { exam: E, tuning: T } = R.periods, a = show(E, 'The exam: 2025 and 2026', 'Run once, after the settings were fixed. This is the fair score.'), b = show(T, 'Tuning: 2023 and 2024', 'The settings were chosen on these prices, so this score is too kind.');
-  $('exam').replaceChildren(h('p', { class: 'lead' }, `In two years in which BTC fell ${Math.abs(E.btc.ret * 100).toFixed(0)}%, Trend made ${pct(E.desks.trend.ret)}, Leaders ${pct(E.desks.leaders.ret)} and Memory ${pct(E.desks.memory.ret)}. Memory failed its exam.`),
+  const { exam: E, tuning: T } = R.periods, a = show(E, 'The exam: 2025 and 2026', 'Run after the settings were fixed. This is the fair score.'), b = show(T, 'Tuning: 2023 and 2024', 'The first four desks got their settings from these prices, so this score is too kind.');
+  $('exam').replaceChildren(h('p', { class: 'lead' }, `In two years in which BTC fell ${Math.abs(E.btc.ret * 100).toFixed(0)}%, Trend made ${pct(E.desks.trend.ret)}, Leaders ${pct(E.desks.leaders.ret)}, Memory ${pct(E.desks.memory.ret)} and Breakout ${pct(E.desks.breakout.ret)}. Memory and Breakout failed.`),
     h('p', { class: 'note' }, 'Trend and Leaders did well mostly by waiting in cash while the market fell. In the rising years of 2023 and 2024, simply holding BTC beat every desk by far.'),
+    h('p', { class: 'note' }, `Breakout came from a trading video. It did well in 2023 and 2024, but in the exam it beat only ${Math.round(E.desks.breakout.beats * 100)}% of the coin-flip desks, so it was no better than guessing. Its bets on falling prices lost money too, in a falling market. It runs live to see if that changes.`),
     a[0], h('section', { class: 'card' }, h('h2', {}, 'Was the Guard right in the exam?'), h('p', { class: 'sub' }, 'Blocking buys in a falling market helped. Blocking price spikes cost money.'), guardTable(E.blocks)), b[0]);
   a[1](); b[1]();
 }
