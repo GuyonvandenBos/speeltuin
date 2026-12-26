@@ -28,6 +28,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*([Cc]loudflare|d1_database).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.js\"",
+            "timeout": 10
+          }
+        ]
       }
     ]
   }

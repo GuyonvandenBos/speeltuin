@@ -17,9 +17,9 @@ De Wavemarrow-website en de Instagram-posts staan in de privérepo van Wavemarro
 
 ## Guard for Claude Code
 
-[`.claude/hooks/guard.js`](.claude/hooks/guard.js) checks every shell command Claude Code wants to run in this repo.
+[`.claude/hooks/guard.js`](.claude/hooks/guard.js) checks every shell command and every Cloudflare connector action before Claude Code runs it in this repo.
 
 - **Blocked:** wiping the project, home folder or `.git`, force-pushing, `wrangler delete` (it would erase everything stored by `hardop-push`), dropping a whole database.
 - **Asks first:** other `rm -r`, `git reset --hard`, `git clean`, deleting branches or stashes, dropping or emptying tables, changing or deleting Cloudflare secrets, `DELETE` requests to online services.
 
-It catches accidents; it is not a sandbox, and it does not look inside scripts or at tools other than the shell. Test with `node .claude/hooks/test-guard.js`.
+It catches accidents; it is not a sandbox, and it does not look inside scripts or at other connectors. Test with `node .claude/hooks/test-guard.js`.
