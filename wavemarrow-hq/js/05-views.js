@@ -367,38 +367,44 @@ function renderDrawer() {
 function studioHtml() {
   const S = sites().sort((a, b) => b.aangemaakt - a.aangemaakt);
   return `
-  <div class="view-head"><div><h1>Studio</h1><p class="lead">Demo-sites om mee te nemen naar een gesprek. "Ik heb al iets voor jullie gemaakt" werkt beter dan een visitekaartje.</p></div>
+  <div class="view-head"><div><h1>Studio</h1><p class="lead">Demo-sites om mee te nemen naar een gesprek, gebouwd door Claude Code. "Ik heb al iets voor jullie gemaakt" werkt beter dan een visitekaartje.</p></div>
   <button class="btn primary" data-act="newSite">${icon('plus')}Nieuwe demo-site</button></div>
   ${S.length ? `<div class="sites">${S.map(s => {
     const l = leadById(s.leadId);
     return `<article class="site-card">
-      <div class="site-thumb"><iframe title="Voorbeeld van ${esc(s.naam)}" sandbox="" loading="lazy" tabindex="-1" srcdoc="${esc(s.html)}"></iframe></div>
+      <div class="site-thumb">${s.bouw === 'code'
+        ? (s.status === 'klaar' ? `<iframe title="Voorbeeld van ${esc(s.naam)}" sandbox="allow-scripts" loading="lazy" tabindex="-1" src="${esc(s.url)}"></iframe>` : `<div class="empty" style="height:100%;margin:0">${icon('spark')}<p>Wacht op Claude Code</p></div>`)
+        : `<iframe title="Voorbeeld van ${esc(s.naam)}" sandbox="" loading="lazy" tabindex="-1" srcdoc="${esc(s.html)}"></iframe>`}</div>
       <div class="site-info">
-        <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(s.naam)}</strong><span class="pill ${s.bron === 'ai' ? 'ai' : ''}">${s.bron === 'ai' ? 'Claude' : 'Sjabloon'}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(s.naam)}</strong><span class="pill ${s.bron === 'sjabloon' ? '' : 'ai'}">${s.bouw === 'code' ? (s.status === 'klaar' ? 'Claude Code · live' : 'Claude Code · bezig') : s.bron === 'ai' ? 'Schets' : 'Sjabloon'}</span></div>
         <span class="small muted">${esc(BRANCHE_NAAM[s.branche] || '')} · stijl ${esc(s.stijl || 'licht')} · ${esc(fmtDate(dstr(new Date(s.aangemaakt))))}${l ? ` · lead <button class="btn ghost sm" style="padding:0 2px;min-height:0" data-act="openLead" data-id="${esc(l.id)}">${esc(l.naam)}</button>` : ''}</span>
-        <div class="row" style="gap:6px"><button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Bekijk</button><button class="btn sm" data-act="downloadSite" data-id="${esc(s.id)}">${icon('download')}Download</button><button class="btn sm" data-act="copySite" data-id="${esc(s.id)}">${icon('copy')}HTML</button>
+        <div class="row" style="gap:6px">${s.bouw === 'code'
+          ? (s.status === 'klaar' ? `<button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Bekijk</button><a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('ext')}Live</a><button class="btn sm" data-act="copySiteLink" data-id="${esc(s.id)}">${icon('copy')}Link</button>` : `<button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Opdracht</button><a class="btn sm" href="${esc(codeLink(s.prompt))}" target="_blank" rel="noopener">${icon('spark')}Start</a>`)
+          : `<button class="btn sm primary" data-act="previewSite" data-id="${esc(s.id)}">Bekijk</button><button class="btn sm" data-act="downloadSite" data-id="${esc(s.id)}">${icon('download')}Download</button><button class="btn sm" data-act="copySite" data-id="${esc(s.id)}">${icon('copy')}HTML</button>`}
         ${ui.confirmDel === s.id ? `<button class="btn sm danger" data-act="delSite" data-id="${esc(s.id)}">Zeker?</button>` : `<button class="icon-btn" data-act="askDel" data-id="${esc(s.id)}" aria-label="Verwijder demo-site">${icon('trash')}</button>`}</div>
       </div>
     </article>`;
   }).join('')}</div>` : `<section class="panel"><div class="empty">${icon('studio')}<p>Nog geen demo-sites. Bouw er een voor Kapper Vertigo om mee te beginnen.</p><button class="btn primary" data-act="newSite">${icon('plus')}Nieuwe demo-site</button></div></section>`}
-  <section class="panel"><h3>Zo gebruik je een demo</h3><ol class="muted" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"><li>Open de demo op je telefoon en laat hem zien tijdens het gesprek.</li><li>Teksten tussen [haken] vul je samen met de ondernemer in; verzin geen reviews of jaartallen.</li><li>Download het HTML-bestand als basis voor de echte site, of bouw hem na in je eigen werkwijze.</li></ol></section>`;
+  <section class="panel"><h3>Zo gebruik je een demo</h3><ol class="muted" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"><li>Open de demo op je telefoon en laat hem zien tijdens het gesprek.</li><li>Teksten tussen [haken] vul je samen met de ondernemer in; verzin geen reviews of jaartallen.</li><li>Claude Code bouwt elke demo in de repo onder <code>demos/</code>; na het mergen stuur je de live-link naar de ondernemer.</li></ol></section>`;
 }
 
 /* ---------- Content ---------- */
 function contentHtml() {
   const f = ui.postFilter;
   const P_ = posts().filter(p => f === 'alle' || p.status === f).sort((a, b) => b.aangemaakt - a.aangemaakt);
-  const k = busy.posts;
+  const k = busy.posts || crew.bezig;
   return `
-  <div class="view-head"><div><h1>Content</h1><p class="lead">Je marketing-agent schrijft posts voor Instagram, LinkedIn en je Google Bedrijfsprofiel. Jij kopieert, past aan en plaatst.</p></div>
-  <div class="row"><button class="btn" data-act="newPost">${icon('plus')}Zelf schrijven</button><button class="btn ai" data-act="genPosts" ${k ? 'disabled' : ''}>${k ? '<span class="spinner"></span>Schrijven…' : icon('spark') + 'Schrijf 3 posts'}</button></div></div>
+  <div class="view-head"><div><h1>Content</h1><p class="lead">Je content-crew zoekt ideeën, schrijft posts en een reel-script, en controleert de feiten. Jij kopieert, past aan en plaatst.</p></div>
+  <div class="row"><button class="btn" data-act="newPost">${icon('plus')}Zelf schrijven</button><button class="btn ai" data-act="genPosts" ${k ? 'disabled' : ''}>${k ? '<span class="spinner"></span>Crew is bezig…' : icon('spark') + 'Zet de crew aan het werk'}</button></div></div>
+  ${crewHtml()}
   <div class="row">${[['alle', 'Alle'], ['idee', 'Idee'], ['klaar', 'Klaar om te plaatsen'], ['geplaatst', 'Geplaatst']].map(([id, n]) => `<button class="btn sm ${f === id ? 'primary' : ''}" data-act="postFilter" data-f="${id}">${n} <span class="mono">${id === 'alle' ? posts().length : posts().filter(p => p.status === id).length}</span></button>`).join('')}</div>
   ${P_.length ? `<div class="posts">${P_.map(p => `<article class="post">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="pill jij">${esc(KANALEN[p.kanaal] || p.kanaal)}</span><select class="input" style="width:auto;min-height:30px;padding:3px 8px;font-size:12.5px" data-change="postStatus" data-id="${esc(p.id)}" aria-label="Status">${['idee', 'klaar', 'geplaatst'].map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${{ idee: 'Idee', klaar: 'Klaar', geplaatst: 'Geplaatst' }[s]}</option>`).join('')}</select></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="pill jij">${esc(KANALEN[p.kanaal] || p.kanaal)}${p.vorm === 'reel' ? ' · ' + VORMEN.reel : ''}</span><select class="input" style="width:auto;min-height:30px;padding:3px 8px;font-size:12.5px" data-change="postStatus" data-id="${esc(p.id)}" aria-label="Status">${['idee', 'klaar', 'geplaatst'].map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${{ idee: 'Idee', klaar: 'Klaar', geplaatst: 'Geplaatst' }[s]}</option>`).join('')}</select></div>
     <strong>${esc(p.thema)}</strong>
     <div class="txt">${esc(p.tekst)}</div>
+    ${checkHtml(p)}
     <div class="row" style="gap:6px;margin-top:auto"><button class="btn sm" data-act="copyPost" data-id="${esc(p.id)}">${icon('copy')}Kopieer</button><button class="btn sm ghost" data-act="editPost" data-id="${esc(p.id)}">${icon('edit')}Bewerk</button><button class="icon-btn" data-act="delPost" data-id="${esc(p.id)}" aria-label="Verwijder post">${icon('trash')}</button>${p.bron === 'ai' ? '<span class="pill ai" style="margin-left:auto">Claude</span>' : ''}</div>
-  </article>`).join('')}</div>` : `<section class="panel"><div class="empty">${icon('content')}<p>${posts().length ? 'Geen posts met deze status.' : 'Nog geen content. Laat je marketing-agent drie posts schrijven.'}</p></div></section>`}`;
+  </article>`).join('')}</div>` : `<section class="panel"><div class="empty">${icon('content')}<p>${posts().length ? 'Geen posts met deze status.' : 'Nog geen content. Zet je content-crew aan het werk voor drie posts.'}</p></div></section>`}`;
 }
 
 /* ---------- Financiën ---------- */
