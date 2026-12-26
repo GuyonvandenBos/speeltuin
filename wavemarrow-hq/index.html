@@ -2420,7 +2420,8 @@ ${eerder.join('\n') || 'nog geen'}
 REGELS:
 - Elk idee gaat over één herkenbaar probleem of één concrete tip voor een lokale ondernemer. Niets algemeens als "waarom een website belangrijk is".
 - Wissel kanaal en invalshoek af.${n > 1 ? ' Precies één idee heeft vorm "reel" (kanaal instagram), de rest vorm "post".' : ''}
-- De haak is de eerste zin: kort, en je wilt weten hoe het verdergaat. Beloof niets wat het bedrijf niet kan waarmaken.
+- De haak is de eerste zin: kort, en je wilt weten hoe het verdergaat. Hij moet letterlijk kloppen als je hem hardop leest. Beloof niets wat het bedrijf niet kan waarmaken.
+- Kijk naar de datum van vandaag. Noem een feestdag of seizoen alleen als die nog moet komen, en noem dan welke dag.${n > 1 ? '\n- Precies één idee laat zien wat ${P().bedrijf} voor de lezer kan doen, met een pakket erbij. De andere geven een tip waar de lezer ook zonder ons iets aan heeft.' : ''}
 ${STYLE_RULES}
 
 Geef een JSON-array van precies ${n} objecten: [{"kanaal": "instagram" | "linkedin" | "google", "vorm": "post" | "reel", "thema": "kort thema, max 6 woorden", "haak": "de eerste zin", "invalshoek": "wat de lezer eraan heeft, 1 of 2 zinnen"}]`;
@@ -2445,8 +2446,14 @@ ${ideeen.map((x, i) => `${i + 1}. ${KANALEN[x.kanaal]} | ${x.vorm} | ${x.thema}\
 
 REGELS:
 - Begin met de haak; je mag hem scherper maken. Eén gedachte per tekst, korte alinea's, aan het eind één duidelijke vraag of stap.
+- Elke zin moet logisch volgen op de vorige en kloppen als je hem letterlijk neemt. Zeg niets twee keer.
+- Wees concreet: laat een moment uit de dag van de ondernemer zien in plaats van een algemene uitspraak.
+- Praat zoals je tegen een ondernemer aan de toonbank praat. Neem een pakketomschrijving niet letterlijk over, maar zeg wat de klant ermee kan. Leg vaktaal uit of laat het weg.
+- Geen disclaimers of zinnen over wat we niet beloven. Beloof het dan gewoon niet.
+- Laat de teksten verschillend eindigen, dus niet steeds met "ik denk graag met je mee". Noem een prijs alleen als het idee over een pakket gaat.
+- Feestdagen en seizoenen moeten kloppen met de datum van vandaag.
 - Vorm "post": Instagram max 120 woorden met 3 tot 5 hashtags, LinkedIn max 180 woorden zonder hashtags, Google max 80 woorden zonder hashtags.
-- Vorm "reel": een script van 20 tot 35 seconden, met deze kopjes elk op een eigen regel: "HAAK (0-3 sec)", "SCRIPT" (wat je letterlijk zegt, max 80 woorden, met tussen ronde haken wat je in beeld ziet) en "BIJSCHRIFT" (max 50 woorden met 3 tot 5 hashtags).
+- Vorm "reel": een script van 20 tot 35 seconden, met deze kopjes elk op een eigen regel: "HAAK (0-3 sec)", "SCRIPT" (wat je letterlijk zegt, max 80 woorden, met tussen ronde haken wat je in beeld ziet) en "BIJSCHRIFT" (max 50 woorden met 3 tot 5 hashtags). SCRIPT gaat verder waar de haak stopt en herhaalt hem niet. Het bijschrift voegt iets toe en vat het script niet samen.
 - Geen cijfers, onderzoeken of resultaten die niet hierboven staan.
 ${STYLE_RULES}
 
@@ -2474,7 +2481,7 @@ ${items.map((x, i) => `--- TEKST ${i + 1} (${KANALEN[x.kanaal]}, ${x.vorm}) ---\
 --- EINDE ---
 
 WERKWIJZE:
-- Loop elke feitelijke bewering na: prijzen, levertijd, aantallen, klanten, resultaten, "ik heb net…", en algemene beweringen over Google, klanten of websites.
+- Loop elke feitelijke bewering na: prijzen, levertijd, aantallen, klanten, resultaten, "ik heb net…", en algemene beweringen over Google, klanten of websites. Klopt een feestdag, seizoen of "deze week" niet met de datum van vandaag, dan is dat "fout".
 - "fout": het spreekt de bron tegen. "onbewezen": het staat niet in de bron en het is ook geen algemeen bekende, onomstreden kennis.
 - Je kunt niet op internet zoeken. Weet je iets niet zeker, dan is het onbewezen.
 - Verbeter de tekst zelf: herstel wat fout is en schrap of verzacht wat onbewezen is. Verander verder niets aan stijl, opbouw of kopjes.
