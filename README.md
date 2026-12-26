@@ -13,3 +13,12 @@ A place for small experiments and side projects. Each project lives in its own f
 | [wavemarrow-hq](wavemarrow-hq/) | Wavemarrow HQ: het hoofdkwartier van Wavemarrow, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt. ([open](https://guyonvandenbos.github.io/speeltuin/wavemarrow-hq/)) |
 
 De Wavemarrow-website en de Instagram-posts staan in de privérepo van Wavemarrow. Hier blijven alleen de demo's en de online versie van HQ, omdat die op GitHub Pages draaien.
+
+## Guard for Claude Code
+
+[`.claude/hooks/guard.js`](.claude/hooks/guard.js) checks every shell command Claude Code wants to run in this repo.
+
+- **Blocked:** wiping the project, home folder or `.git`, force-pushing, `wrangler delete` (it would erase everything stored by `hardop-push`), dropping a whole database.
+- **Asks first:** other `rm -r`, `git reset --hard`, `git clean`, deleting branches or stashes, dropping or emptying tables, changing or deleting Cloudflare secrets, `DELETE` requests to online services.
+
+It catches accidents; it is not a sandbox, and it does not look inside scripts or at tools other than the shell. Test with `node .claude/hooks/test-guard.js`.
