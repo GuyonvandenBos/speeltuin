@@ -1,14 +1,16 @@
 /* ================================================================== */
-/* De content-crew: drie agents na elkaar                               */
+/* De content-crew: vier agents na elkaar                               */
 /*   1. Ideeënzoeker   kiest invalshoeken die nog niet gebruikt zijn    */
 /*   2. Schrijver      werkt ze uit tot posts en een reel-script        */
 /*   3. Factchecker    legt elke bewering naast de gegevens in HQ       */
+/*   4. Vormgever      maakt er beelden en een video van (04d)         */
 /* Zonder AI, of als stap 1 of 2 mislukt, komen er sjablonen.           */
 /* ================================================================== */
 const CREW = [
   { id: 'ideeen', naam: 'Ideeënzoeker', doet: 'Zoekt nieuwe invalshoeken' },
   { id: 'schrijver', naam: 'Schrijver', doet: 'Schrijft posts en een reel-script' },
-  { id: 'checker', naam: 'Factchecker', doet: 'Controleert elke bewering' }
+  { id: 'checker', naam: 'Factchecker', doet: 'Controleert elke bewering' },
+  { id: 'vormgever', naam: 'Vormgever', doet: 'Maakt beelden en een reelvideo' }
 ];
 const crew = { bezig: false, stappen: {} };
 const VORMEN = { post: 'Post', reel: 'Reel-script' };
@@ -150,17 +152,25 @@ async function runPosts(n = 3, opts = {}) {
     const r = await withFallback(async () => {
       const ideeen = await crewStapDoen('ideeen', () => crewIdeeen(n, opts), x => `${x.length} ideeën`);
       const teksten = await crewStapDoen('schrijver', () => crewSchrijf(ideeen, opts), x => `${x.length} teksten`);
+      let items;
       try {
-        return { items: await crewStapDoen('checker', () => crewCheck(teksten, opts), x => {
+        items = await crewStapDoen('checker', () => crewCheck(teksten, opts), x => {
           const na = x.filter(i => i.check.status === 'nakijken' || i.check.status === 'niet').length;
           return na ? `${na} om na te kijken` : 'Alles in orde';
-        }) };
+        });
       } catch (e) {
         if (e && e.code === 'cancelled') throw e;
         // De teksten zijn er al: bewaar ze, maar zeg eerlijk dat niemand ze controleerde.
-        return { items: teksten.map(t => ({ ...t, check: { status: 'niet', punten: [] } })) };
+        items = teksten.map(t => ({ ...t, check: { status: 'niet', punten: [] } }));
       }
-    }, () => ({ items: postTemplates(n) }), opts);
+      try {
+        items = await crewStapDoen('vormgever', () => crewVorm(items, opts), x => `${x.reduce((a, i) => a + (i.vorm === 'reel' ? 1 : i.beeld.slides.length), 0)} beelden en video's`);
+      } catch (e) {
+        if (e && e.code === 'cancelled') throw e;
+        items = items.map(t => ({ ...t, beeld: beeldUitTekst(t) }));
+      }
+      return { items };
+    }, () => ({ items: postTemplates(n).map(t => ({ ...t, beeld: beeldUitTekst(t) })) }), opts);
     const nu = Date.now();
     r.items.forEach((it, i) => Store.put('posts', { id: uid('p'), ...it, status: 'idee', bron: r.bron, aangemaakt: nu - i }));
     logAct('marketing', `${r.items.length} posts geschreven${r.bron === 'sjabloon' ? ' (sjablonen)' : ' door de content-crew'}`);

@@ -3,7 +3,7 @@
 <meta name="description" content="Wavemarrow HQ: het hoofdkwartier van Wavemarrow, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
 <style>
 /* Layout: werkplaats-dashboard. Vaste zijbalk met de afdelingen van het bedrijf, rechts het werkvlak.
    Wavemarrow-blauw is de merkkleur; amber is gereserveerd voor "je cofounder is bezig". */
@@ -294,6 +294,14 @@ textarea.input { min-height: 90px; resize: vertical; line-height: 1.5; }
 .crew-stap.bezig .crew-nr { background: var(--ai-soft); color: var(--ai); }
 .crew-stap.klaar .crew-nr { background: var(--ok-soft); color: var(--ok); }
 .crew-stap.fout .crew-nr { background: var(--bad-soft); color: var(--bad); }
+.beeld-kaart { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface-2); cursor: pointer; }
+.beeld-kaart canvas { display: block; margin: 0 auto; max-width: 100%; height: 230px; }
+.beeld-kaart .pill { position: absolute; left: 8px; bottom: 8px; background: var(--surface); }
+.beeld-leeg { display: flex; gap: 8px; align-items: center; }
+.beeld-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.beeld-slides canvas, .beeld-reel canvas { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); }
+.beeld-reel { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 640px) { .beeld-reel { grid-template-columns: minmax(0, 1fr); } .beeld-reel canvas { max-width: 260px; margin: 0 auto; } }
 .feitcheck summary { cursor: pointer; }
 .feitcheck ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
 

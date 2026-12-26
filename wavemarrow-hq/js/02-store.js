@@ -385,14 +385,14 @@ async function saveFile(filename, data) {
     } catch (e) {
       if (e && e.code === 'declined') return;
       if (e && e.code === 'rate_limited') { toast('Er staat al een downloadvenster open.', 'err'); return; }
-      toast('Downloaden lukt hier niet. Gebruik Kopiëren.', 'err');
+      toast(data instanceof Blob ? 'Downloaden lukt hier niet. Open HQ in je browser en probeer het daar.' : 'Downloaden lukt hier niet. Gebruik Kopiëren.', 'err');
     }
     return;
   }
   if (AI.inClaude) { toast('Downloaden lukt hier niet. Gebruik Kopiëren.', 'err'); return; }
   try {
     const type = filename.endsWith('.json') ? 'application/json' : filename.endsWith('.html') ? 'text/html' : 'text/plain';
-    const url = URL.createObjectURL(new Blob([data], { type: type + ';charset=utf-8' }));
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: type + ';charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);

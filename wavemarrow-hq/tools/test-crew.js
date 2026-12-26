@@ -24,9 +24,16 @@ const mock = mode => `
       if ('${mode}' !== 'checkMist') out.push({ nr: 1, tekst: 'HAAK (0-3 sec)\\nJe klant belt je concurrent.<img src=x onerror="window.__xss=1">', punten: [] });
       return out;
     }
+    if (/Je bent de vormgever/.test(prompt)) {
+      if ('${mode}' === 'vormStuk') throw { code: 'rate_limited' };
+      return [
+        { nr: 1, slides: [{ kop: 'Je klant belt je concurrent.', accent: 'concurrent', icoon: 'telefoon' }, { kop: 'Al 200 klanten', icoon: 'vink' }, { kop: 'HAAK', accent: 'staat er niet in', icoon: 'constructor' }] },
+        { nr: 2, slides: [{ kop: 'Dicht op zondag?', accent: 'zondag', sub: '<img src=x onerror="window.__xss=1">' }, { kop: 'Te veel' }] }];
+    }
     throw { code: 'upstream_error' };
   };
-  window.claude = { use: async n => n === 'sample' && '${mode}' !== 'geenAI' ? sample : null };`;
+  const downloads = { save: async ({ filename, data }) => { window.__bestand = { naam: filename, maat: data.size, kop: [...new Uint8Array(await data.slice(0, 32).arrayBuffer())] }; return { status: 'saved' }; } };
+  window.claude = { use: async n => n === 'sample' && '${mode}' !== 'geenAI' ? sample : n === 'downloads' ? downloads : null };`;
 
 (async () => {
   const b = await chromium.launch();
@@ -52,7 +59,7 @@ const mock = mode => `
       ok((await p.evaluate(() => runPosts(3).catch(e => e.code))) === 'crew_bezig', 'tweede run tegelijk wordt geweigerd');
       await klaar(p);
       const st = await lees(p), pr = await p.evaluate(() => window.__prompts);
-      ok(Object.keys(st).length === 3 && pr.length === 3, 'drie agents, drie posts');
+      ok(Object.keys(st).length === 3 && pr.length === 4, 'vier agents, drie posts');
       ok(st.Belknop.vorm === 'reel' && st.Belknop.kanaal === 'instagram' && st.Belknop.check.status === 'goed', 'reel-script staat op Instagram en is gecheckt');
       ok(st.Openingstijden.check.status === 'nakijken' && /telefoonnummer/.test(st.Openingstijden.check.punten[0].claim), 'lege plek wordt gemeld');
       ok(st.Aanbod.check.status === 'aangepast' && st.Aanbod.tekst === 'Snel online.', 'verzonnen aantal is geschrapt, volgorde klopt');
@@ -60,18 +67,38 @@ const mock = mode => `
       ok(!pr.some(x => /Vertigo/.test(x)), 'leadnamen gaan niet mee naar de crew');
       ok(!(await p.evaluate(() => window.__xss)), 'HTML in een tekst wordt niet uitgevoerd');
       ok(/Kijk dit na/.test(await p.textContent('.posts')), 'oordeel zichtbaar bij de post');
+      const b1 = st.Belknop.beeld.slides;
+      ok(b1.length === 2 && b1[0].icoon === 'telefoon' && !b1.some(s => /200/.test(s.kop)), 'cijfer dat niet in de tekst staat komt niet in beeld');
+      ok(b1[1].accent === '' && b1[1].icoon === '', 'onbekend accent of icoon wordt genegeerd');
+      ok(st.Openingstijden.beeld.slides.length === 1 && st.Aanbod.beeld.slides[0].kop === 'Snel online.', 'los beeld is één slide; overgeslagen tekst krijgt eigen zinnen');
+      await p.waitForFunction(() => $$('canvas[data-mini]').length === 3 && $$('canvas[data-mini]').every(c => c.height > 200));
+      ok(true, 'voorbeeld staat op elke kaart');
+      await p.click(`[data-act="toonBeeld"][data-id="${st.Belknop.id}"]`); await p.waitForSelector('#reelCanvas');
+      await p.fill('.beeld-reel input[data-k="kop"]', 'Zelf aangepaste scène'); await p.click('[data-act="maakVideo"]');
+      const sel = '[data-act="videoOpslaan"]'; await p.waitForSelector(sel, { timeout: 20000 });
+      const bestand = async s => { await p.evaluate(() => { window.__bestand = null; }); await p.click(s); return (await p.waitForFunction(() => window.__bestand)).jsonValue(); };
+      const film = await bestand(sel);
+      ok(/\.mp4$/.test(film.naam) && film.maat > 20000 && String.fromCharCode(...film.kop.slice(4, 8)) === 'ftyp', 'reelvideo is een echt mp4-bestand');
+      ok((await lees(p)).Belknop.beeld.slides[0].kop === 'Zelf aangepaste scène', 'woorden in beeld zijn aan te passen');
+      await p.evaluate(() => closeModal());
+      await p.click(`[data-act="toonBeeld"][data-id="${st.Openingstijden.id}"]`);
+      const plaat = Buffer.from((await bestand('[data-act="beeldPng"]')).kop);
+      ok(plaat.readUInt32BE(16) === 1080 && plaat.readUInt32BE(20) === 1350, 'beeld is een png van 1080 x 1350');
+      await p.evaluate(() => closeModal());
       if (SHOT) { await p.screenshot({ path: SHOT + '-breed.png' }); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200); await p.screenshot({ path: SHOT + '-mobiel.png' }); }
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'geen horizontaal scrollen');
       await p.evaluate(id => postModal(id), st.Aanbod.id);
       await p.fill('[data-form="post"] textarea', 'Zelf herschreven'); await p.click('[data-form="post"] [type=submit]');
       const na = await lees(p);
-      ok(na.Aanbod.tekst === 'Zelf herschreven' && !na.Aanbod.check, 'zelf aanpassen haalt het oude oordeel weg');
+      ok(na.Aanbod.tekst === 'Zelf herschreven' && !na.Aanbod.check && !na.Aanbod.beeld, 'zelf aanpassen haalt het oude oordeel en beeld weg');
       await p.evaluate(async () => { const t = newTask({ titel: 'Content', eigenaar: 'ai', type: 'post', afdeling: 'marketing' }); Store.put('tasks', t); window.__t = t.id; await executeTask(t.id); });
       ok(await p.evaluate(() => { const t = Store.get('tasks', window.__t); return t.status === 'klaar' && /Kijk er 1 na/.test(t.output); }), 'werkdag-taak gebruikt de crew');
-      ok(/Belknop/.test((await p.evaluate(() => window.__prompts))[3]), 'ideeënzoeker ziet eerdere posts');
+      ok(/Belknop/.test((await p.evaluate(() => window.__prompts))[4]), 'ideeënzoeker ziet eerdere posts');
     }),
     run('checkStuk', async p => { await klaar(p); const st = Object.values(await lees(p));
       ok(st.length === 3 && st.every(x => x.bron === 'ai' && x.check.status === 'niet'), 'factchecker stuk: teksten bewaard als niet gecheckt'); }),
+    run('vormStuk', async p => { await klaar(p); const st = Object.values(await lees(p));
+      ok(st.length === 3 && st.every(x => x.bron === 'ai' && x.beeld.slides.length && x.check), 'vormgever stuk: teksten en oordeel bewaard, beeld uit de eigen zinnen'); }),
     run('checkMist', async p => { await klaar(p); const st = await lees(p);
       ok(st.Belknop.check.status === 'niet' && st.Aanbod.check.status === 'aangepast', 'overgeslagen tekst heet niet gecheckt'); }),
     run('ideeStuk', async p => { await klaar(p); const st = Object.values(await lees(p));
