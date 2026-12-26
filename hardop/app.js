@@ -27,7 +27,7 @@ function normalize(r) {
     today: day(t.d) && tasks.has(t.id) ? { d: t.d, id: t.id, done: t.done === true } : null,
     run: pick(r.run, k => tasks.has(k), v => ({ before: num(obj(v).before, 0, 10, 5), fear: str(obj(v).fear), when: str(obj(v).when, 200) })),
     log: arr(r.log).filter(l => day(l.d) && tasks.has(l.id)).map(l => ({ d: l.d, id: l.id, before: num(l.before, 0, 10, 5), after: num(l.after, 0, 10, 5), fear: str(l.fear), came: ["no", "part", "yes"].includes(l.came) ? l.came : "", note: str(l.note, 1000), done: l.done === true })),
-    lessons: pick(r.lessons, k => lessons.has(k), day), chats: pick(r.chats, k => chats.has(k), v => num(v, 1, 9999, 1)),
+    lessons: pick(r.lessons, k => lessons.has(k), day), know: pick(r.know, k => lessons.has(k), v => day(str(obj(v).d)) ? { b: Math.round(num(v.b, 0, 4, 0)), d: v.d } : null), chats: pick(r.chats, k => chats.has(k), v => num(v, 1, 9999, 1)),
     talks: arr(r.talks).filter(k => day(k.d)).map(k => ({ d: k.d, p: str(k.p, 200), secs: num(k.secs, 0, 600, 0) })),
     days: pick(r.days, day, v => num(v, 1, 999, 1)),
     /* the game. Saves from before the game start with notes for what was already done. */
@@ -143,8 +143,8 @@ const VIEW = {
     ${l ? `<button class="panel item" data-a="lesson" data-v="${l.id}" style="display:flex;padding:14px 20px"><span style="width:58px;flex:none">${avatar(SKILL_CAST[l.k])}</span><span>${esc(l.title)}<small>${L("Next lesson, about two minutes", "Volgende les, ongeveer twee minuten")}</small></span>${icon("next")}</button>` : ""}`;
   },
   learn() {
-    const up = nextLesson();
-    return `<div class="top"><h1>${L("Learn", "Leren")}</h1></div>${COURSES.map(c => {
+    const up = nextLesson(), due = dueLessons().length;
+    return `<div class="top"><h1>${L("Learn", "Leren")}</h1></div>${due ? `<section class="panel"><h2>${L("Do you still know this?", "Weet je dit nog?")}</h2><p>${L(`Questions about ${due === 1 ? "one lesson" : `${due} lessons`} you did earlier. ${due === 1 ? "" : "The ones you found hard come first."}`, `Vragen over ${due === 1 ? "één les" : `${due} lessen`} van eerder. ${due === 1 ? "" : "Wat je lastig vond, komt eerst."}`)}</p>${btn(L("Quiz me", "Overhoor me"), "review")}</section>` : ""}${COURSES.map(c => {
       const all = c.chapters.flatMap(h => h.lessons), n = all.filter(l => S.lessons[l.id]).length;
       return `<section class="panel course k-${c.k}"><div class="chead"><div><h2>${esc(c.title)}</h2><div class="bar" role="img" aria-label="${L(`${n} of ${all.length} lessons done`, `${n} van ${all.length} lessen gedaan`)}"><i style="width:${n / all.length * 100}%"></i></div></div>${avatar(SKILL_CAST[c.k], n === all.length ? "happy" : "calm")}</div>
       ${c.chapters.map(h => `<div class="list"><div class="chap">${esc(h.title)}</div>${h.lessons.map((l, i) => `<button class="item ${l === up ? "upnext" : ""}" data-a="lesson" data-v="${l.id}"><span class="dot ${S.lessons[l.id] ? "done" : ""}">${S.lessons[l.id] ? icon("check") : i + 1}</span><span>${esc(l.title)}${l === up ? `<small>${L("Up next", "Nu aan de beurt")}</small>` : ""}</span></button>`).join("")}
@@ -231,13 +231,35 @@ function intro() {
 
 /* Lesson */
 function lesson() {
-  const { l, step } = F, n = l.cards.length + 1;
+  const { l, step } = F, n = l.cards.length;
   if (step < l.cards.length) {
     const [text, moods, say] = l.cards[step];
     return show([`${step ? "" : `<h1 style="font-size:clamp(26px,7vw,36px)">${esc(l.title)}</h1>`}<div class="pic">${scene(l.bg, l.cast, moods, say)}</div><p class="big" aria-live="polite">${esc(text)}</p>`, `<div class="row">${step ? btn(L("Back", "Terug"), "lprev", "", "alt") : ""}${btn(L("Next", "Verder"), "lnext")}</div>`], { progress: step / n });
   }
-  const a = F.answer;
-  show([`<h2>${esc(l.q)}</h2>${F.opts.map(o => `<button class="opt ${a === null ? "" : o === 0 ? "yes" : "no"}" data-a="lans" data-v="${o}" ${a === null ? "" : "disabled"}>${esc(l.opts[o])}</button>`).join("")}${a === null ? "" : `<div class="panel" role="status"><h3>${a === 0 ? L("Exactly", "Precies") : L("Not quite, but it's a common thought", "Niet helemaal, maar veel mensen denken dit")}</h3><p>${esc(l.why)}</p></div>`}`, a === null ? btn(L("Back", "Terug"), "lprev", "", "alt") : btn(L("Finish", "Afronden"), "ldone")], { progress: step / n });
+  F.queue = [ask(l, "recall"), ask(l, "apply"), ...dueLessons(l.id).slice(0, 1).map(askOld)]; quizNext();
+}
+/* The quiz: after a lesson, or on its own to refresh older ones. Which question comes next is decided in quiz.js. */
+function quizNext() {
+  const it = F.it = F.queue.shift(); if (!it) return quizDone();
+  F.type = "quiz"; F.w = question(it); F.answer = null; quiz();
+}
+function quiz() {
+  const { it, w, answer: a } = F, right = a === 0; F.bar = Math.max(F.bar || 0, (F.asked || 0) / ((F.asked || 0) + F.queue.length + 1));
+  const label = it.tries ? L("One more time", "Nog een keer") : it.old ? L(`From before: ${it.l.title}`, `Van eerder: ${it.l.title}`) : it.t === "true" ? L("True or not true?", "Waar of niet waar?") : it.t === "hard" ? L("A harder one", "Een lastigere") : L("What do you remember?", "Wat weet je nog?");
+  show([`<span class="tag" style="justify-self:start">${esc(label)}</span><h2>${esc(w.q)}</h2>${w.order.filter(o => a === null || o === 0 || o === a).map(o => `<button class="opt ${a === null ? "" : o === 0 ? "yes" : "no"}" data-a="lans" data-v="${o}" ${a === null ? "" : "disabled"}>${esc(w.opts[o])}${a === null ? "" : o === 0 ? `<small>${L("Right answer", "Goede antwoord")}</small>` : o === a ? `<small>${L("Your answer", "Jouw antwoord")}</small>` : ""}</button>`).join("")}
+  ${a === null ? "" : `<div class="panel" role="status"><h3>${right ? L("Exactly", "Precies") : L("Not quite", "Niet helemaal")}</h3><p>${w.read ? `<b>${L("From the lesson:", "Uit de les:")}</b> ` : ""}${esc(w.why)}</p>${right ? "" : `<p>${L("This question comes back in a moment.", "Deze vraag komt zo nog een keer terug.")}</p>`}</div>`}`, a === null ? "" : btn(L("Next", "Verder"), "qnext")], { progress: F.bar });
+}
+function quizAnswer(a) {
+  const { it } = F; if (F.answer !== null) return; F.answer = a; const ok = a === 0; F.asked = (F.asked || 0) + 1;
+  if (!it.tries && !it.easy) { F.first = (F.first || 0) + 1; if (ok) F.good = (F.good || 0) + 1; else if (!it.old) F.missed = true; }
+  if (it.old && !it.tries) { learned(it.l, ok); save(); }
+  F.queue = adapt(F.queue, it, ok); quiz();
+}
+function quizDone() {
+  const { l, good = 0, first = 0 } = F, all = good === first, score = L(`${good} of ${first} right first time.`, `${good} van de ${first} in één keer goed.`), later = all ? L("Hardop will ask you again in a few days.", "Over een paar dagen vraagt Hardop het nog eens.") : L("What you missed comes back soon, so it sticks.", "Wat je miste komt snel terug, zo blijft het hangen.");
+  const title = all ? L("Got it", "Gesnapt") : L("Now you've got it", "Nu heb je het");
+  if (!l) return finale(F.k, 5, "l", title, `${score} ${later}`);
+  const again = !!S.lessons[l.id]; learned(l, !F.missed); S.lessons[l.id] = ymd(); finale(l.k, again ? 2 : 10, "l", title, `${score} ${later}`);
 }
 
 /* Quest: guess first, do it, compare */
@@ -412,10 +434,10 @@ const DO = {
   did(v) { F.did = v === "1"; F.step = 1; finish(); },
   came(v, el) { F.came = v; for (const b of el.parentNode.children) b.setAttribute("aria-pressed", b === el); },
   fsave: saveQuest,
-  lesson(id) { F = { type: "lesson", l: LESSONS.find(l => l.id === id), step: 0, answer: null, opts: shuffle([0, 1, 2]) }; lesson(); },
+  lesson(id) { F = { type: "lesson", l: LESSONS.find(l => l.id === id), step: 0 }; lesson(); },
+  review() { const d = dueLessons().slice(0, 5); if (!d.length) return; F = { type: "quiz", k: d[0].k, queue: d.map(askOld) }; quizNext(); },
   lnext() { F.step++; lesson(); }, lprev() { F.step--; lesson(); },
-  lans(v) { F.answer = Number(v); lesson(); },
-  ldone() { const { l } = F, again = !!S.lessons[l.id]; S.lessons[l.id] = ymd(); finale(l.k, again ? 2 : 10, "l", L("Got it", "Gesnapt"), again ? L("Repeating things is how they stick.", "Door herhalen blijft het hangen.") : L("Now try to spot it once in real life.", "Probeer het nu één keer in het echt te herkennen.")); },
+  lans(v) { quizAnswer(Number(v)); }, qnext() { quizNext(); },
   cat(v) { cat = v; render(); },
   talk() { F = { type: "talk", secs: 60 }; newTopic(); talkStart(); },
   topic() { F.secs = Number($("secs").value); if ($("words")) { S.words = $("words").checked; S.lang = $("lang").value; } newTopic(); talkStart(); },

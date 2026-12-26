@@ -84,7 +84,7 @@ dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-hei
 .grow{flex:1;display:grid;gap:18px;align-content:center}.grow.start{align-content:start}
 .pic{border-radius:28px;overflow:hidden}.big{font-size:20px;line-height:1.45;font-weight:600}
 .opt{width:100%;min-height:58px;padding:14px 18px;border-radius:18px;background:var(--panel);font-weight:600;border:3px solid transparent}
-.opt[aria-pressed=true],.opt.yes{border-color:var(--ink)}.opt.no{opacity:.6}.opt:disabled{cursor:default}
+.opt[aria-pressed=true],.opt.yes{border-color:var(--ink)}.opt.no{opacity:.75}.opt small{display:block;font-size:14px}.opt:disabled{cursor:default}
 .field{display:grid;gap:8px;font-weight:700}
 textarea,input[type=text],input[type=time],select{width:100%;min-height:54px;padding:13px 16px;border-radius:16px;border:2px solid transparent;background:var(--soft);font-size:17px;font-weight:500}
 textarea{min-height:92px;resize:vertical}::placeholder{color:var(--mute);opacity:1}
