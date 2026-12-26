@@ -287,6 +287,15 @@ textarea.input { min-height: 90px; resize: vertical; line-height: 1.5; }
 .posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .post .txt { white-space: pre-wrap; font-size: 13.5px; overflow-wrap: anywhere; }
+.crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.crew-stap { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.crew-nr { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); color: var(--muted); }
+.crew-nr svg { width: 15px; height: 15px; }
+.crew-stap.bezig .crew-nr { background: var(--ai-soft); color: var(--ai); }
+.crew-stap.klaar .crew-nr { background: var(--ok-soft); color: var(--ok); }
+.crew-stap.fout .crew-nr { background: var(--bad-soft); color: var(--bad); }
+.feitcheck summary { cursor: pointer; }
+.feitcheck ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
 
 /* ---------- Finance ---------- */
 .packages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

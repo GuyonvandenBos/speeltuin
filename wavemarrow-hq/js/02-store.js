@@ -266,6 +266,7 @@ function aiErrMsg(e) {
     case 'invalid_json': return 'Het antwoord kwam niet in het juiste formaat terug. Probeer het opnieuw.';
     case 'refused': return 'Claude wilde dit verzoek niet uitvoeren. Formuleer het anders.';
     case 'cancelled': return 'Gestopt.';
+    case 'crew_bezig': return 'De content-crew is al bezig. Wacht tot die klaar is.';
     case 'prompt_too_large': return 'Er is te veel tekst meegestuurd. Maak het verzoek korter.';
     case 'empty_completion': return 'Claude gaf een leeg antwoord. Probeer het opnieuw.';
     case 'network': return 'Geen verbinding met de API. Controleer je internet.';

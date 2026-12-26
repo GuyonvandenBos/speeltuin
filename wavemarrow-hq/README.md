@@ -10,7 +10,7 @@ Het hoofdkwartier van **Wavemarrow** (webdesign voor lokale ondernemers), met ee
 | **Cofounder** | Chat met een zakenpartner die het hele bedrijf kent. Hij kan leads en taken toevoegen, fases wijzigen en notities maken. |
 | **Leads** | Kanban van Gevonden tot Klant, kans-score, Leadfinder (Google Maps-zoeklinks per branche), lijst plakken (Claude haalt de bedrijven eruit), per lead een pitch (langsgaan, DM, e-mail), logboek en volgende stap. |
 | **Studio** | Demo-sites per lead, gebouwd door **Claude Code**: HQ zet de opdracht klaar en "Start in Claude Code" opent claude.ai/code met de opdracht en deze repo al ingevuld. Claude Code bouwt de site in `demos/<slug>/` en opent een PR; na het mergen staat hij live op GitHub Pages en zie je hem in HQ. Een snelle schets in HQ zelf (of een sjabloon) kan nog als tweede optie. |
-| **Content** | Posts voor Instagram, LinkedIn en Google Bedrijfsprofiel, met status idee / klaar / geplaatst. |
+| **Content** | Een crew van drie agents: de ideeënzoeker kiest nieuwe invalshoeken, de schrijver maakt posts en een reel-script, en de factchecker legt elke bewering naast de gegevens in HQ (niet naast internet). Wat jij nog moet bevestigen staat bij de post. Status idee / klaar / geplaatst. |
 | **Financiën** | Offertes met nummering en btw/KOR, statussen (akkoord maakt de lead klant), omzet per week tegen het weekdoel, rekenhulp en pakketten. |
 | **Groeiplan** | Vijf fases van fundament tot opschalen; cijfermatige mijlpalen vinken zichzelf af. Strategisch memo van de CEO-agent. |
 | **Instellingen** | Bedrijfsgegevens, prijzen, doelen, autonomie, back-up en terugzetten. |

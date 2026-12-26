@@ -467,7 +467,7 @@ const actions = {
   genPosts: async () => {
     if (busy.posts) return;
     setBusy('posts', true);
-    try { const items = await runPosts(3); toast(`${items.length} posts klaar.`); ui.postFilter = 'alle'; } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('posts', false); }
+    try { const items = await runPosts(3); toast(crewSamenvatting(items)); ui.postFilter = 'alle'; } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('posts', false); }
   },
   newPost: () => postModal(null),
   editPost: el => postModal(el.dataset.id),
@@ -526,7 +526,7 @@ const forms = {
   post: form => {
     const fd = Object.fromEntries(new FormData(form));
     const id = form.dataset.id;
-    if (id) Store.edit('posts', id, p => { p.kanaal = KANALEN[fd.kanaal] ? fd.kanaal : p.kanaal; p.thema = clip(fd.thema, 60); p.tekst = clip(fd.tekst, 2200); });
+    if (id) Store.edit('posts', id, p => { p.kanaal = KANALEN[fd.kanaal] ? fd.kanaal : p.kanaal; p.thema = clip(fd.thema, 60); const t = clip(fd.tekst, 2200); if (t !== p.tekst) delete p.check; p.tekst = t; }); // zelf aangepast: de oude controle geldt niet meer
     else Store.put('posts', { id: uid('p'), kanaal: KANALEN[fd.kanaal] ? fd.kanaal : 'instagram', thema: clip(fd.thema, 60), tekst: clip(fd.tekst, 2200), status: 'idee', bron: 'jij', aangemaakt: Date.now() });
     closeModal();
   },
