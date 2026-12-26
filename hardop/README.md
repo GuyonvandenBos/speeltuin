@@ -11,7 +11,7 @@ On a phone, open the link and choose **Add to Home Screen**. After the first vis
 | Part | What you do |
 | --- | --- |
 | **Today** | One real-life quest a day (54 in five sizes). You guess how hard it will be, do it, and compare. Quests grow or shrink with you. |
-| **Learn** | 4 courses, 24 short illustrated lessons and 8 missions. |
+| **Learn** | 4 courses, 24 short illustrated lessons and 8 missions. Each lesson ends in a quiz that gets harder or easier with your answers. Older lessons come back after 1, 3, 7, 16 and 35 days, sooner if you missed something. |
 | **Practice: talk** | Talk about a topic for 30 seconds to 2 minutes, listen back, and get one thing to keep and one to try. |
 | **Practice: chats** | 8 awkward conversations with a reaction and feedback on every answer, then write your own version. |
 | **Town** | A town that has gone silent. Practice earns notes, and notes wake up 12 places one by one. |
@@ -61,7 +61,7 @@ The signing key exists only as the secret `VAPID` on Cloudflare: JSON with `x`, 
 
 ## Code
 
-Plain HTML, CSS and JavaScript, no build step. `content.js` holds the lessons, quests and chats, `content.nl.js` the same in Dutch. Short texts on screen are written as `L("English", "Nederlands")`. `art.js` holds the drawings, `speech.js` the measuring, `game.js` the town, monsters and goals, `app.js` the rest.
+Plain HTML, CSS and JavaScript, no build step. `content.js` holds the lessons, quests and chats, `content.nl.js` the same in Dutch, `quiz.js` the quiz questions in both languages and the rules for which one comes next. Short texts on screen are written as `L("English", "Nederlands")`. `art.js` holds the drawings, `speech.js` the measuring, `game.js` the town, monsters and goals, `app.js` the rest.
 
 ```sh
 python3 -m http.server 8000     # then open http://localhost:8000
