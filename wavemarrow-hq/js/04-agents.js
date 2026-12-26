@@ -163,30 +163,6 @@ function prepareCodeSite(input, leadId) {
   return site;
 }
 
-/* ---------- Marketing: content ---------- */
-async function genPosts(n = 3, opts = {}) {
-  return withFallback(async () => {
-    const prompt = `Je bent de marketing-agent van ${P().bedrijf}. Schrijf ${n} posts voor de eigen kanalen van het bedrijf (Instagram, LinkedIn en Google Bedrijfsprofiel), om lokale ondernemers als klant te winnen. Wissel de kanalen en invalshoeken af (tips, achter de schermen, werkwijze, aanbod, mijlpaal).
-
-${companyContext()}
-
-${STYLE_RULES} Noem geen klanten bij naam tenzij ze in de context als klant staan. Instagram mag 3-5 hashtags hebben.
-
-Geef een JSON-array van precies ${n} objecten: [{"kanaal": "instagram" | "linkedin" | "google", "thema": "kort thema", "tekst": "de volledige post"}]`;
-    const arr = await AI.json(prompt, { signal: opts.signal });
-    if (!Array.isArray(arr)) throw { code: 'invalid_json' };
-    const out = arr.filter(x => x && x.tekst).slice(0, n).map(x => ({ kanaal: KANALEN[x.kanaal] ? x.kanaal : 'instagram', thema: clip(x.thema || 'Post', 60), tekst: clip(x.tekst, 2200) }));
-    if (!out.length) throw { code: 'invalid_json' };
-    return { items: out };
-  }, () => ({ items: postTemplates(n) }), opts);
-}
-async function runPosts(n = 3, opts = {}) {
-  const r = await genPosts(n, opts);
-  for (const it of r.items) Store.put('posts', { id: uid('p'), ...it, status: 'idee', bron: r.bron, aangemaakt: Date.now() });
-  logAct('marketing', `${r.items.length} posts geschreven${r.bron === 'sjabloon' ? ' (sjablonen)' : ''}`);
-  return r.items;
-}
-
 /* ---------- CEO: strategisch advies ---------- */
 async function genAdvies(vraag, opts = {}) {
   return withFallback(async () => {
@@ -252,7 +228,7 @@ async function executeTask(id, opts = {}) {
       else { prepareCodeSite(siteInputFromLead(l), l.id); output = `Opdracht voor Claude Code staat klaar in de Studio. Klik daar op "Start in Claude Code" om de demo voor ${l.naam} te laten bouwen.`; }
     } else if (t.type === 'post') {
       const items = await runPosts(3, opts);
-      output = `${items.length} posts klaar in Content: ${items.map(i => i.thema).join(', ')}.`;
+      output = crewSamenvatting(items);
     } else if (t.type === 'advies') {
       const r = await genAdvies(t.detail && t.detail.length > 10 ? t.detail : '', opts);
       output = r.tekst;
@@ -399,7 +375,7 @@ async function startWerkdag() {
     if (p.autonomie === 'uitvoeren') {
       for (const t of open) {
         if (signal.aborted) throw { code: 'cancelled' };
-        const label = { pitch: 'Pitch schrijven', demo: 'Demo-opdracht voor Claude Code', post: 'Content schrijven', advies: 'Advies schrijven' }[t.type] || 'Taak uitvoeren';
+        const label = { pitch: 'Pitch schrijven', demo: 'Demo-opdracht voor Claude Code', post: 'Content-crew aan het werk', advies: 'Advies schrijven' }[t.type] || 'Taak uitvoeren';
         const i = step(`${label}: ${t.titel}…`, 'busy');
         const ok = await executeTask(t.id, { signal, onFallbackMsg: false });
         const after = Store.get('tasks', t.id);
