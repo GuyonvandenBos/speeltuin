@@ -473,6 +473,12 @@ const actions = {
     try { const items = await runPosts(3); toast(crewSamenvatting(items)); ui.postFilter = 'alle'; } catch (e) { toast(aiErrMsg(e), 'err'); } finally { setBusy('posts', false); }
   },
   newPost: () => postModal(null),
+  maakBeeld: el => maakBeeld(el.dataset.id),
+  toonBeeld: el => beeldModal(el.dataset.id),
+  beeldPng: el => beeldPng(el.dataset.id, Number(el.dataset.i)),
+  beeldZip: el => beeldZip(el.dataset.id),
+  maakVideo: el => maakVideo(el.dataset.id),
+  videoOpslaan: el => { const p = Store.get('posts', el.dataset.id); if (p && speler.blob) return saveFile(`${beeldNaam(p)}.${/mp4/.test(speler.blob.type) ? 'mp4' : 'webm'}`, speler.blob); },
   editPost: el => postModal(el.dataset.id),
   copyPost: el => { const p = Store.get('posts', el.dataset.id); if (p) copyText(p.tekst, 'Post'); },
   delPost: el => Store.del('posts', el.dataset.id),
@@ -529,7 +535,7 @@ const forms = {
   post: form => {
     const fd = Object.fromEntries(new FormData(form));
     const id = form.dataset.id;
-    if (id) Store.edit('posts', id, p => { p.kanaal = KANALEN[fd.kanaal] ? fd.kanaal : p.kanaal; p.thema = clip(fd.thema, 60); const t = clip(fd.tekst, 2200); if (t !== p.tekst) delete p.check; p.tekst = t; }); // zelf aangepast: de oude controle geldt niet meer
+    if (id) Store.edit('posts', id, p => { p.kanaal = KANALEN[fd.kanaal] ? fd.kanaal : p.kanaal; p.thema = clip(fd.thema, 60); const t = clip(fd.tekst, 2200); if (t !== p.tekst) delete p.check, delete p.beeld; p.tekst = t; }); // zelf aangepast: de oude controle geldt niet meer
     else Store.put('posts', { id: uid('p'), kanaal: KANALEN[fd.kanaal] ? fd.kanaal : 'instagram', thema: clip(fd.thema, 60), tekst: clip(fd.tekst, 2200), status: 'idee', bron: 'jij', aangemaakt: Date.now() });
     closeModal();
   },
@@ -586,6 +592,7 @@ const lives = {
 };
 
 const changes = {
+  beeldTekst: el => beeldTekst(el),
   postStatus: el => Store.edit('posts', el.dataset.id, p => { p.status = el.value; }),
   quoteStatus: el => setQuoteStatus(el.dataset.id, el.value),
   quoteStatusModal: el => { setQuoteStatus(el.dataset.id, el.value); viewQuote(el.dataset.id); },

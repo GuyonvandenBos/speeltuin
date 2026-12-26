@@ -48,6 +48,7 @@ function render() {
   ms.textContent = AI.label();
   $('#main').innerHTML = `<div class="view">${viewHtml()}</div>`;
   renderDrawer();
+  tekenMinis();
 
   if (focusId) {
     const el = document.getElementById(focusId);
@@ -394,13 +395,14 @@ function contentHtml() {
   const P_ = posts().filter(p => f === 'alle' || p.status === f).sort((a, b) => b.aangemaakt - a.aangemaakt);
   const k = busy.posts || crew.bezig;
   return `
-  <div class="view-head"><div><h1>Content</h1><p class="lead">Je content-crew zoekt ideeën, schrijft posts en een reel-script, en controleert de feiten. Jij kopieert, past aan en plaatst.</p></div>
+  <div class="view-head"><div><h1>Content</h1><p class="lead">Je content-crew zoekt ideeën, schrijft posts en een reel-script, controleert de feiten en maakt er beelden en een video bij. Jij kijkt na, downloadt en plaatst.</p></div>
   <div class="row"><button class="btn" data-act="newPost">${icon('plus')}Zelf schrijven</button><button class="btn ai" data-act="genPosts" ${k ? 'disabled' : ''}>${k ? '<span class="spinner"></span>Crew is bezig…' : icon('spark') + 'Zet de crew aan het werk'}</button></div></div>
   ${crewHtml()}
   <div class="row">${[['alle', 'Alle'], ['idee', 'Idee'], ['klaar', 'Klaar om te plaatsen'], ['geplaatst', 'Geplaatst']].map(([id, n]) => `<button class="btn sm ${f === id ? 'primary' : ''}" data-act="postFilter" data-f="${id}">${n} <span class="mono">${id === 'alle' ? posts().length : posts().filter(p => p.status === id).length}</span></button>`).join('')}</div>
   ${P_.length ? `<div class="posts">${P_.map(p => `<article class="post">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="pill jij">${esc(KANALEN[p.kanaal] || p.kanaal)}${p.vorm === 'reel' ? ' · ' + VORMEN.reel : ''}</span><select class="input" style="width:auto;min-height:30px;padding:3px 8px;font-size:12.5px" data-change="postStatus" data-id="${esc(p.id)}" aria-label="Status">${['idee', 'klaar', 'geplaatst'].map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${{ idee: 'Idee', klaar: 'Klaar', geplaatst: 'Geplaatst' }[s]}</option>`).join('')}</select></div>
     <strong>${esc(p.thema)}</strong>
+    ${beeldKaartHtml(p)}
     <div class="txt">${esc(p.tekst)}</div>
     ${checkHtml(p)}
     <div class="row" style="gap:6px;margin-top:auto"><button class="btn sm" data-act="copyPost" data-id="${esc(p.id)}">${icon('copy')}Kopieer</button><button class="btn sm ghost" data-act="editPost" data-id="${esc(p.id)}">${icon('edit')}Bewerk</button><button class="icon-btn" data-act="delPost" data-id="${esc(p.id)}" aria-label="Verwijder post">${icon('trash')}</button>${p.bron === 'ai' ? '<span class="pill ai" style="margin-left:auto">Claude</span>' : ''}</div>
