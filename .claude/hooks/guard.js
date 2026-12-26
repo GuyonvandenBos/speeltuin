@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Guard against destructive shell commands (PreToolUse hook for Bash).
+// Guard against destructive commands (PreToolUse hook for Bash and the
+// Cloudflare connector, which HQ uses to write to the live database).
 //   deny: practically never intended, Claude cannot run it.
 //   ask:  sometimes needed, but only after a human says yes.
 // Commands are parsed instead of searched as text, so a commit message or a
@@ -115,6 +116,39 @@ function parse(src) {
 }
 
 // --- Rules ---
+function sqlRules(text, deny, ask) {
+  const sql = text.replace(/--[ \t][^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  if (/\bdrop\s+(database|schema)\b|\bdropDatabase\s*\(/i.test(sql)) deny('deletes a whole database');
+  if (/\bdrop\s+table\b|\btruncate\s+(table\s+)?["'`\w]|\bdrop\s+column\b/i.test(sql)) ask('drops or empties a database table');
+  if (/\bflush(all|db)\b|\.drop\s*\(|deleteMany\s*\(\s*(\{\s*\})?\s*\)/i.test(sql)) ask('empties a database');
+  for (const s of sql.split(';')) {
+    if (/\bdelete\s+from\b/i.test(s) && !/\bwhere\b/i.test(s)) ask('DELETE without WHERE empties the whole table');
+    if (/\bupdate\s+["'`\w.]+\s+set\b/i.test(s) && !/\bwhere\b/i.test(s)) ask('UPDATE without WHERE changes every row');
+  }
+}
+
+const worst = (found) => found.find((f) => f.level === 'deny') || found[0] || null;
+
+// Connector tools: judge the tool name and every text in its input.
+function checkTool(name, input) {
+  const found = [];
+  const deny = (why) => found.push({ level: 'deny', why });
+  const ask = (why) => found.push({ level: 'ask', why });
+  const tool = name.split('__').pop();
+  if (/d1.*delete|delete.*d1/i.test(tool)) deny('deletes a whole D1 database');
+  else if (/delete|destroy|purge/i.test(tool)) ask(`${tool} deletes something on Cloudflare`);
+  const texts = [];
+  (function collect(v) {
+    if (typeof v === 'string') texts.push(v);
+    else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+  })(input);
+  for (const t of texts) {
+    if (/^DELETE$/.test(t) || /\bmethod\b['"]?\s*:\s*['"`]DELETE\b/i.test(t)) ask('sends a DELETE request to Cloudflare');
+    sqlRules(t, deny, ask);
+  }
+  return worst(found);
+}
+
 function check(command, startDir, projectDir) {
   const found = [];
   const deny = (why) => found.push({ level: 'deny', why });
@@ -194,16 +228,7 @@ function check(command, startDir, projectDir) {
     try { return fs.statSync(file).size < 5e6 ? fs.readFileSync(file, 'utf8') : ''; } catch { return ''; }
   }
 
-  function checkSql(text) {
-    const sql = text.replace(/--[ \t][^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-    if (/\bdrop\s+(database|schema)\b|\bdropDatabase\s*\(/i.test(sql)) deny('deletes a whole database');
-    if (/\bdrop\s+table\b|\btruncate\s+(table\s+)?["'`\w]|\bdrop\s+column\b/i.test(sql)) ask('drops or empties a database table');
-    if (/\bflush(all|db)\b|\.drop\s*\(|deleteMany\s*\(\s*(\{\s*\})?\s*\)/i.test(sql)) ask('empties a database');
-    for (const s of sql.split(';')) {
-      if (/\bdelete\s+from\b/i.test(s) && !/\bwhere\b/i.test(s)) ask('DELETE without WHERE empties the whole table');
-      if (/\bupdate\s+["'`\w.]+\s+set\b/i.test(s) && !/\bwhere\b/i.test(s)) ask('UPDATE without WHERE changes every row');
-    }
-  }
+  const checkSql = (text) => sqlRules(text, deny, ask);
 
   // Other tools, matched on the command words joined with spaces.
   const OTHER = [
@@ -263,7 +288,7 @@ function check(command, startDir, projectDir) {
         const start = args[0] && !/^-/.test(args[0]) ? resolve(args[0]) : cwd;
         if ((args.includes('-delete') || args.some((a, n) => /^-(exec|execdir|ok)$/.test(a) && /(^|\/)rm$/.test(args[n + 1] || ''))) && !isTemp(start)) ask(`find deletes files under ${start}`);
       } else if (cmd === 'git') checkGit(args);
-      else if (cmd === 'wrangler') { checkWrangler(args); if (args[0] === 'd1' && args[1] === 'execute') sqlClient = true; }
+      else if (cmd === 'wrangler') { checkWrangler(args); if (args[0] === 'd1' && args[1] === 'execute' && !args.includes('--local')) sqlClient = true; }
       else if (cmd === 'curl' || cmd === 'wget') {
         const line = args.join(' ');
         if (/(^| )(-X ?|--request[ =]|--method[ =])DELETE\b/i.test(line) && !/\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(line)) ask('sends a DELETE request to an online service');
@@ -286,7 +311,7 @@ function check(command, startDir, projectDir) {
   }
 
   run(command, 0);
-  return found.find((f) => f.level === 'deny') || found[0] || null;
+  return worst(found);
 }
 
 function answer(level, why) {
@@ -306,11 +331,13 @@ if (require.main === module) {
   try {
     const input = JSON.parse(fs.readFileSync(0, 'utf8'));
     const cwd = input.cwd || process.cwd();
-    const hit = check((input.tool_input && input.tool_input.command) || '', cwd, process.env.CLAUDE_PROJECT_DIR || cwd);
+    const hit = /^mcp__/.test(input.tool_name || '')
+      ? checkTool(input.tool_name, input.tool_input)
+      : check((input.tool_input && input.tool_input.command) || '', cwd, process.env.CLAUDE_PROJECT_DIR || cwd);
     if (hit) answer(hit.level, hit.why);
   } catch (e) {
     answer('ask', `could not check this command (${e.message})`);
   }
 }
 
-module.exports = { check, parse };
+module.exports = { check, checkTool, parse };

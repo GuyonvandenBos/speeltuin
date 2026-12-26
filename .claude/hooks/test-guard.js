@@ -3,7 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { check } = require('./guard.js');
+const { check, checkTool } = require('./guard.js');
 
 const P = '/work/project';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-'));
@@ -26,14 +26,14 @@ const cases = {
     'npx wrangler secret delete VAPID', 'npx wrangler secret put VAPID', 'npx wrangler kv key delete a', `cd ${tmp} && npx wrangler deploy`,
     'curl -X DELETE https://api.cloudflare.com/client/v4/x', 'curl -sXDELETE https://api.example.com/x'.replace('-sXDELETE', '-s -XDELETE'), 'gh api -X DELETE repos/a/b/git/refs/heads/x',
     'psql -c "drop table users"', "sqlite3 a.db 'DELETE FROM users'", 'echo "TRUNCATE users" | psql', 'psql <<SQL\nDELETE FROM users;\nSQL', `psql -f ${tmp}/wipe.sql`, `psql < ${tmp}/wipe.sql`,
-    'npx wrangler d1 execute db --command "DROP TABLE users"', `python3 -c "db.execute('DROP TABLE users')"`, 'redis-cli FLUSHALL',
+    'npx wrangler d1 execute db --command "DROP TABLE users"', 'npx wrangler d1 execute wavemarrow --remote --command "DELETE FROM offertes"', 'rm -rf klanten/kapsalon-vertigo', `python3 -c "db.execute('DROP TABLE users')"`, 'redis-cli FLUSHALL',
     'npx prisma migrate reset', 'docker compose down -v', 'terraform destroy',
   ],
   ok: [
     'ls -la', 'rm file.txt', 'rm -rf node_modules', 'rm -rf hardop/dist', 'rm -rf /tmp/x', 'T=$(mktemp -d); rm -rf "$T"', 'D=/tmp/a; rm -rf $D/b', 'cd /tmp/x && rm -rf *',
     'git status', 'git push -u origin claude/x', 'git commit -m "block rm -rf / and git push --force"', 'git checkout main', 'git checkout -b fix', 'git restore --staged a.js', 'git clean -nd', 'git reset HEAD a', 'git branch -d x', 'git stash',
     `git commit -m "$(cat <<'EOF'\nDon't allow rm -rf ~ (or DROP TABLE)\nEOF\n)"`, 'grep -rn "DROP TABLE" .', 'echo "rm -rf /"', "cat > a.sh <<'EOF'\nrm -rf /\nEOF", '# rm -rf /\nls',
-    'npx wrangler deploy --dry-run', 'npx wrangler deploy', 'npx wrangler tail', 'psql -c "select 1"', `sqlite3 a.db "DELETE FROM users WHERE id=1"`, 'sqlite3 a.db "UPDATE u SET a=1 WHERE id=2"',
+    'npx wrangler deploy --dry-run', 'npx wrangler d1 execute wavemarrow --local --command "DELETE FROM offertes"', 'npx wrangler d1 execute wavemarrow --remote --file website/schema.sql', './website/deploy.sh', 'hq/build.sh', 'npx wrangler deploy', 'npx wrangler tail', 'psql -c "select 1"', `sqlite3 a.db "DELETE FROM users WHERE id=1"`, 'sqlite3 a.db "UPDATE u SET a=1 WHERE id=2"',
     'curl -X POST https://example.com', 'curl -X DELETE http://localhost:8787/x', 'node hardop/tools/test-push.js 2>&1 | tail -5', 'gh api repos/a/b/pulls', 'for f in *.js; do node --check "$f"; done', 'find . -name "*.js"',
   ],
 };
@@ -47,6 +47,27 @@ for (const [want, list] of Object.entries(cases)) {
     const got = hit ? hit.level : 'ok';
     if (got !== want) { failed++; console.log(`FAIL want ${want}, got ${got}: ${JSON.stringify(command)}${hit ? ' (' + hit.why + ')' : ''}`); }
   }
+}
+
+const CF = 'mcp__Cloudflare_Developer_Platform__';
+const tools = [
+  ['deny', 'd1_database_delete', { database_id: 'x' }],
+  ['deny', 'd1_database_query', { sql: 'DROP DATABASE x' }],
+  ['ask', 'kv_namespace_delete', { namespace_id: 'x' }],
+  ['ask', 'd1_database_query', { sql: 'DELETE FROM offertes' }],
+  ['ask', 'd1_database_query', { sql: "UPDATE aanvragen SET status = 'in-hq'" }],
+  ['ask', 'd1_database_query', { sql: 'DROP TABLE aanvragen' }],
+  ['ask', 'execute', { code: "cloudflare.request({ method: 'DELETE', path: '/x' })" }],
+  ['ok', 'd1_database_query', { sql: "SELECT * FROM aanvragen WHERE status = 'nieuw'" }],
+  ['ok', 'd1_database_query', { sql: 'INSERT INTO offertes (token) VALUES (?)', params: ['x'] }],
+  ['ok', 'd1_database_query', { sql: "UPDATE offertes SET status = 'ingetrokken' WHERE token = ?", params: ['x'] }],
+  ['ok', 'workers_list', {}],
+];
+for (const [want, name, input] of tools) {
+  total++;
+  const hit = checkTool(CF + name, input);
+  const got = hit ? hit.level : 'ok';
+  if (got !== want) { failed++; console.log(`FAIL want ${want}, got ${got}: ${name} ${JSON.stringify(input)}`); }
 }
 fs.rmSync(tmp, { recursive: true });
 console.log(`${total - failed}/${total} passed`);
