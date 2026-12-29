@@ -1,11 +1,13 @@
 """The listening itself. Started by listen.py, which sets up what this needs."""
 import argparse
+import html
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -76,6 +78,60 @@ def follow_share(link):
         if post:
             return f'https://www.instagram.com/reel/{post[1]}/'
     raise SystemExit('[ears] Instagram did not say which reel that share link is. Open it and copy the /reel/ link.')
+
+
+def read_url(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'ears/1.0'})
+    for wait in (4, 12, None):  # Apple limits how often you may search
+        try:
+            with urllib.request.urlopen(request, timeout=30) as reply:
+                return reply.read()
+        except OSError as problem:
+            if wait is None:
+                site = urllib.parse.urlsplit(url).hostname
+                raise SystemExit(f'[ears] {site} did not answer: {problem}. Try again in a few minutes.') from None
+            time.sleep(wait)
+
+
+def plain(text):
+    return re.sub(r'[\W_]+', ' ', text.casefold()).strip()
+
+
+def spotify_song(page):
+    """Title, artist and length from the public page of a Spotify track."""
+    tags = dict(re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]*)"', page))
+    try:
+        return {'title': html.unescape(tags['og:title']), 'artist': html.unescape(tags['music:musician_description']),
+                'seconds': int(tags['music:duration'])}
+    except (KeyError, ValueError):
+        raise SystemExit('[ears] Could not read the title and artist from that Spotify page.') from None
+
+
+def pick_preview(song, results):
+    """The same recording: same artist, same title, same length. Rather nothing than another version."""
+    for r in results:
+        title, wanted = plain(r.get('trackName', '')), plain(song['title'])
+        if (r.get('previewUrl') and (title.startswith(wanted) or wanted.startswith(title or '?'))
+                and set(plain(song['artist'].split(',')[0]).split()) <= set(plain(r.get('artistName', '')).split())
+                and abs(r.get('trackTimeMillis', 0) / 1000 - song['seconds']) <= 2):
+            return r['previewUrl']
+    return None
+
+
+def fetch_spotify(link, folder):
+    """Spotify gives no sound, but Apple publishes an open 30-second preview of most songs."""
+    track = re.search(r'track[/:](\w+)', link)
+    if not track:
+        raise SystemExit('[ears] From Spotify I can only use links to one song, not a playlist, album or podcast.')
+    song = spotify_song(read_url(f'https://open.spotify.com/track/{track[1]}').decode('utf-8', 'replace'))
+    for country in ('NL', 'US'):
+        query = urllib.parse.urlencode({'term': f"{song['artist']} {song['title']}", 'entity': 'song', 'limit': 25,
+                                        'country': country})
+        preview = pick_preview(song, json.loads(read_url(f'https://itunes.apple.com/search?{query}'))['results'])
+        if preview:
+            (folder / 'source.m4a').write_bytes(read_url(preview))
+            return folder / 'source.m4a', f"{song['artist']} – {song['title']}"
+    raise SystemExit(f"[ears] Found no open preview of {song['artist']} – {song['title']}.")
 
 
 def fetch(source, folder):
@@ -176,7 +232,10 @@ def find_bass(y):
     top = np.percentile(level, 95)
     if top < db(np.sqrt(np.mean(y ** 2))) - 20:
         return []
-    on = level > top - 12
+    on, inside = np.zeros(len(level), bool), False
+    for i, now in enumerate(level):  # easy to stay in, harder to come in: a wobble is not a drop
+        inside = now > top - (18 if inside else 10)
+        on[i] = inside
     edges = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0]))
     spans = [[float(a / 10), float(min(b / 10, len(y) / SR))] for a, b in zip(edges[::2], edges[1::2])]
     joined = []
@@ -415,11 +474,19 @@ def main():
         a.end, limited = a.start + 600, True
     else:
         limited = False
-    y = load(fetch(a.source, folder), a.start, a.end, folder)
-    found = listen(y, folder, title=a.source, offset=a.start, questions=questions)
+    title, preview = a.source, re.match(r'spotify:|https?://(open\.)?spotify\.', a.source)
+    if preview:
+        path, title = fetch_spotify(a.source, folder)
+    else:
+        path = fetch(a.source, folder)
+    y = load(path, a.start, a.end, folder)
+    found = listen(y, folder, title=title, offset=a.start, questions=questions)
     (folder / 'sound.wav').unlink()
     (folder / 'heard.json').write_text(json.dumps(found, indent=1, default=float))
     print(report(found, a.start))
+    if preview:
+        print(f'\n_This is {title}, but only a 30-second preview from Apple. The times are times in the preview, and '
+              'the rest of the song was not heard._')
     if limited and len(y) >= 599 * CLAP_SR:
         print('\n_Only the first 10 minutes were heard. Use --start and --end for the rest._')
 

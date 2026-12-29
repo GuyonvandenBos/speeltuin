@@ -1,6 +1,6 @@
 ---
 name: ears
-description: Listen to music or other sound from a link (Instagram, YouTube, SoundCloud, TikTok…) or a file. Measures tempo, key, structure, drops and chords, recognises genre, instruments, voice and mood with a model that runs on this machine, and draws the song as a picture. Use whenever the user shares a song, a music reel or a recording, or asks what something sounds like. No other AI service is involved.
+description: Listen to music or other sound from a link (Spotify, Instagram, YouTube, SoundCloud, TikTok…) or a file. Measures tempo, key, structure, drops and chords, recognises genre, instruments, voice and mood with a model that runs on this machine, and draws the song as a picture. Use whenever the user shares a song, a music reel or a recording, or asks what something sounds like. No other AI service is involved.
 ---
 
 # Ears
@@ -8,6 +8,10 @@ description: Listen to music or other sound from a link (Instagram, YouTube, Sou
 ```bash
 python3 .claude/skills/ears/scripts/listen.py "<link or file>" --out-dir <scratchpad>
 ```
+
+A Spotify link to one song works too. Spotify gives no sound, so the ears find the same recording's open 30-second
+preview at Apple. Say that you heard 30 seconds, not the whole song. Never try to download from Spotify itself, and
+don't get around a login or bot check on any site.
 
 Takes about 20 seconds for a short clip. The first run in a new container also installs its tools and
 downloads the sound model (about 410 MB) to `~/.cache/ears`.
