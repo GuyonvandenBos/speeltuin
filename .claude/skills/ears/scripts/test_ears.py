@@ -63,6 +63,11 @@ class Measuring(unittest.TestCase):
         self.assertTrue(said(song(120, 0, opening=True)))
         self.assertFalse(said(song(120, 0)))
 
+    def test_a_wobble_is_not_a_drop(self):
+        t = np.arange(30 * SR) / SR
+        wobble = 10 ** ((-6 + 6 * np.sin(2 * np.pi * t / 5)) / 20)  # up and down by 12 dB
+        self.assertEqual(len(ears.find_bass(0.5 * np.sin(2 * np.pi * 70 * t) * wobble)), 1)
+
     def test_does_not_invent_a_beat(self):
         t = np.arange(20 * SR) / SR
         for name, y in (('long tone', 0.2 * np.sin(2 * np.pi * 440 * t)),
@@ -82,6 +87,32 @@ class Measuring(unittest.TestCase):
                     ears.load(path, 0, None, Path(folder))
             with self.assertRaises(SystemExit):
                 ears.fetch('not-here.mp3', Path(folder))
+
+
+class Spotify(unittest.TestCase):
+    song = {'title': 'Outro', 'artist': 'M83', 'seconds': 247}
+
+    def result(self, **changes):
+        return {'artistName': 'M83', 'trackName': 'Outro', 'trackTimeMillis': 247027, 'previewUrl': 'yes', **changes}
+
+    def test_reads_the_page(self):
+        page = ('<meta property="og:title" content="Don&#x27;t Stop"/><meta name="music:duration" content="193"/>'
+                '<meta name="music:musician_description" content="Fleetwood Mac"/>')
+        self.assertEqual(ears.spotify_song(page), {'title': "Don't Stop", 'artist': 'Fleetwood Mac', 'seconds': 193})
+        with self.assertRaises(SystemExit):
+            ears.spotify_song('<html></html>')
+
+    def test_only_accepts_the_same_recording(self):
+        self.assertEqual(ears.pick_preview(self.song, [self.result()]), 'yes')
+        for name, changes in (('cover', {'artistName': 'Mermaid Rainbow Delight', 'trackName': 'Outro (M83 Cover)'}),
+                              ('other length', {'trackTimeMillis': 300000}), ('other song', {'trackName': 'Wait'}),
+                              ('no title', {'trackName': ''}), ('no preview', {'previewUrl': None})):
+            with self.subTest(result=name):
+                self.assertIsNone(ears.pick_preview(self.song, [self.result(**changes)]))
+
+    def test_refuses_playlists(self):
+        with self.assertRaises(SystemExit):
+            ears.fetch_spotify('https://open.spotify.com/playlist/abc', Path('.'))
 
 
 class Recognising(unittest.TestCase):

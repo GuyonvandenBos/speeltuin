@@ -17,7 +17,7 @@ De Wavemarrow-website en de Instagram-posts staan in de privérepo van Wavemarro
 
 ## Ears for Claude Code
 
-[`.claude/skills/ears`](.claude/skills/ears/SKILL.md) lets Claude Code listen to music from a link or a file. It measures tempo, key, chords and drops, recognises genre, instruments and mood, and draws the song as a picture. Everything runs on the machine itself; no other AI service is involved.
+[`.claude/skills/ears`](.claude/skills/ears/SKILL.md) lets Claude Code listen to music from a link or a file. For a Spotify link it hears the open 30-second preview that Apple publishes. It measures tempo, key, chords and drops, recognises genre, instruments and mood, and draws the song as a picture. Everything runs on the machine itself; no other AI service is involved.
 
 Try it with `python3 .claude/skills/ears/scripts/listen.py "<link or file>"`, and test it with `--self-test`.
 
