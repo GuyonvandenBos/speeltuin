@@ -1,5 +1,7 @@
 """The listening itself. Started by listen.py, which sets up what this needs."""
 import argparse
+import base64
+import gzip
 import html
 import json
 import os
@@ -10,6 +12,7 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 
 import librosa
@@ -18,6 +21,7 @@ from scipy.signal import butter, find_peaks, sosfiltfilt
 
 SR = 22050
 CLAP_SR = 48000
+PULSE_LEAD = 1.4  # how far one tempo must beat all others before it is believed
 NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
 MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
@@ -169,6 +173,83 @@ def load(path, start, end, folder):
     return y
 
 
+# ---------- two ways in: sound, or notes from the listen-along page ----------
+
+@dataclass
+class Heard:
+    """What the measuring works from. Loudness is mean square; `fps` is values per second."""
+    seconds: float
+    kick: np.ndarray       # loudness of the low end, fast enough to see each kick
+    kick_fps: float
+    onset: np.ndarray      # how much starts at each moment
+    onset_fps: float
+    low: np.ndarray        # loudness under 120 Hz, of everything, and over 2.5 kHz
+    full: np.ndarray
+    high: np.ndarray
+    loud_fps: float
+    chroma: np.ndarray     # 12 notes by time
+    chroma_fps: float
+    sounds: np.ndarray     # the picture in dB: low to high by time
+    sound_hz: np.ndarray   # what each row of the picture is
+
+
+def from_sound(y):
+    low = sosfiltfilt(butter(4, [35, 120], 'bandpass', fs=SR, output='sos'), y)
+    high = sosfiltfilt(butter(4, 2500, 'highpass', fs=SR, output='sos'), y)
+    hop = SR // 10
+    loud = lambda x: np.array([np.mean(x[i:i + hop] ** 2) for i in range(0, len(x), hop)])
+    return Heard(
+        seconds=len(y) / SR, kick=librosa.feature.rms(y=low, frame_length=1024, hop_length=128)[0] ** 2,
+        kick_fps=SR / 128, onset=librosa.onset.onset_strength(y=y, sr=SR, hop_length=256), onset_fps=SR / 256,
+        low=loud(low), full=loud(y), high=loud(high), loud_fps=10.0,
+        chroma=librosa.feature.chroma_cqt(y=librosa.effects.harmonic(y), sr=SR), chroma_fps=SR / 512,
+        sounds=librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=SR, n_mels=128, fmin=30), ref=np.max),
+        sound_hz=librosa.mel_frequencies(n_mels=128, fmin=30, fmax=SR / 2))
+
+
+def from_notes(text):
+    """Read a file from the listen-along page. Returns what was heard and the song's name."""
+    try:
+        first, head, data = text.strip().split('\n', 2)
+        head, data = json.loads(head), base64.b64decode(data)
+        if first.split() != ['LISTEN-ALONG', '1']:
+            raise ValueError('unknown version')
+        data = np.frombuffer(gzip.decompress(data) if head['packed'] == 'gzip' else data, np.uint8)
+        kick, onset, rows = np.split(data[:sum(head['sizes'])], np.cumsum(head['sizes'])[:2])
+        bands = int(head['bands'])
+        rows = rows.reshape(-1, bands + 15).astype(float)
+        fast = head['rate'] / head['hop']
+        slow = fast / head['slow_every']
+    except (ValueError, KeyError, TypeError, OSError, EOFError, ZeroDivisionError) as problem:
+        raise SystemExit(f'[ears] That listen-along file is damaged or incomplete ({problem}).') from None
+    power = lambda v: 10 ** ((v.astype(float) / 2.4 - 100) / 10)
+    low, full, high = (power(rows[:, bands + i]) for i in (12, 13, 14))
+    # Leave out the quiet before and after the song, if the room was clearly quieter than the music.
+    level, a, b = db(np.sqrt(full)), 0, len(full)
+    loudest = np.percentile(level, 95) if len(level) else -100
+    if loudest < -75:
+        raise SystemExit('[ears] The microphone heard almost nothing.')
+    for flip in (False, True):
+        side = level[::-1] if flip else level
+        room = np.median(side[1:6])
+        if room < loudest - 15:
+            begin = int(np.argmax(side > room + 8))
+            a, b = (a, b - begin) if flip else (max(begin - 1, 0), b)
+    if (b - a) / slow < 10:
+        raise SystemExit('[ears] There is less than 10 seconds of music in it.')
+    fa, fb = int(a * head['slow_every']), int(b * head['slow_every'])
+    audible = level[a:b] > loudest - 45
+    edges = head['low_hz'] * (head['high_hz'] / head['low_hz']) ** (np.arange(bands + 1) / bands)
+    sounds = rows[a:b, :bands].T / 2.4
+    # Kicks are timed to the middle of the measuring window, which ends 1024 samples later.
+    shift = round(1024 / head['hop'])
+    return Heard(
+        seconds=(b - a) / slow, kick=power(kick[fa + shift:fb + shift]), kick_fps=fast,
+        onset=onset[fa + shift:fb + shift].astype(float), onset_fps=fast, low=low[a:b], full=full[a:b], high=high[a:b],
+        loud_fps=slow, chroma=rows[a:b, bands:bands + 12].T / 255 * audible, chroma_fps=slow,
+        sounds=sounds - sounds.max(), sound_hz=np.sqrt(edges[:-1] * edges[1:])), str(head.get('song', ''))[:120]
+
+
 # ---------- measuring ----------
 
 def grid_from(times):
@@ -190,30 +271,42 @@ def grid_from(times):
     return 60 / np.polyfit(np.arange(len(run)), run, 1)[0], float(steady.mean())
 
 
-def find_rhythm(y):
-    hop = 128
-    low = sosfiltfilt(butter(4, [35, 120], 'bandpass', fs=SR, output='sos'), y)
-    level = librosa.feature.rms(y=low, frame_length=1024, hop_length=hop)[0]
+def find_pulse(onset, fps):
+    """The tempo that keeps coming back over the whole song, and how far it beats every other tempo.
+
+    A real beat also shows at half and double speed, so those count along.
+    """
+    size = 2 ** int(np.ceil(np.log2(len(onset) * 8)))
+    strength = np.abs(np.fft.rfft((onset - onset.mean()) * np.hanning(len(onset)), size))
+    tempos = np.arange(70, 180, 0.05)
+    at = lambda bpm: np.interp(bpm / 60, np.arange(len(strength)) * fps / size, strength)
+    score = at(tempos / 2) + at(tempos) + at(tempos * 2)
+    best = int(np.argmax(score))
+    others = score[np.abs(tempos / tempos[best] - 1) > 0.05]
+    return float(tempos[best]), float(score[best] / max(others.max(), 1e-9))
+
+
+def find_rhythm(heard):
+    level, fps = np.sqrt(heard.kick), heard.kick_fps
     rise = np.maximum(np.diff(level), 0)
-    peaks, _ = find_peaks(rise, height=rise.max() * 0.25, distance=int(0.2 * SR / hop))
-    kicks = peaks * hop / SR
-    onset = librosa.onset.onset_strength(y=y, sr=SR, hop_length=256)
-    rough, beats = librosa.beat.beat_track(onset_envelope=onset, sr=SR, hop_length=256, units='time')
-    rough = float(np.atleast_1d(rough)[0])
-    fit_kick, fit_beat = grid_from(kicks), grid_from(beats)
+    peaks, _ = find_peaks(rise, height=rise.max() * 0.25, distance=int(0.2 * fps))
+    kicks = peaks / fps
+    fit_kick = grid_from(kicks)
+    pulse, lead = find_pulse(heard.onset, heard.onset_fps)
     kick_steady = fit_kick is not None and fit_kick[1] > 0.7 and 70 <= fit_kick[0] <= 190
     if kick_steady:
         bpm, sure, how = fit_kick[0], 'high', 'steady kick'
-    elif fit_beat and fit_beat[1] > 0.8:
-        bpm, sure, how = fit_beat[0], 'medium', 'steady beat'
+    elif lead > PULSE_LEAD:
+        bpm, sure, how = pulse, 'medium', 'one beat keeps coming back; could also be half or double this'
     else:
-        bpm, sure, how = rough, 'low', 'no steady beat; may be free or half/double this'
+        bpm, sure, how = pulse, 'low', 'no steady beat; may be free'
+    _, beats = librosa.beat.beat_track(onset_envelope=heard.onset, sr=heard.onset_fps, hop_length=1, bpm=bpm,
+                                       units='time')
     return {'bpm': round(float(bpm), 1), 'sure': sure, 'how': how, 'kick_on_every_beat': bool(kick_steady),
             'kicks': kicks, 'beats': beats}
 
 
-def find_key(harmonic):
-    chroma = librosa.feature.chroma_cqt(y=harmonic, sr=SR)
+def find_key(chroma):
     mean = chroma.mean(axis=1)
     scores = sorted(((np.corrcoef(np.roll(shape, i), mean)[0, 1], f'{NOTES[i]} {kind}')
                      for i in range(12) for shape, kind in ((MAJOR, 'major'), (MINOR, 'minor'))), reverse=True)
@@ -221,23 +314,22 @@ def find_key(harmonic):
     sure = 'high' if scores[0][0] > 0.75 and lead > 0.12 else 'medium' if lead > 0.05 else 'low'
     share = mean / mean.max()
     return {'key': scores[0][1], 'sure': sure, 'runner_up': scores[1][1],
-            'notes': {n: round(float(v), 2) for n, v in zip(NOTES, share)}}, chroma
+            'notes': {n: round(float(v), 2) for n, v in zip(NOTES, share)}}
 
 
-def find_bass(y):
+def find_bass(heard):
     """When the low end (kick and bass) is in: [(from, to), ...] in seconds."""
-    low = sosfiltfilt(butter(4, [35, 120], 'bandpass', fs=SR, output='sos'), y)
-    hop = SR // 10
-    level = db(np.array([np.sqrt(np.mean(low[max(0, i - SR // 2):i + SR // 2] ** 2)) for i in range(0, len(y), hop)]))
+    fps, half = heard.loud_fps, max(int(heard.loud_fps / 2), 1)
+    level = db(np.sqrt([np.mean(heard.low[max(0, i - half):i + half]) for i in range(len(heard.low))]))
     top = np.percentile(level, 95)
-    if top < db(np.sqrt(np.mean(y ** 2))) - 20:
+    if top < db(np.sqrt(np.mean(heard.full))) - 20:
         return []
     on, inside = np.zeros(len(level), bool), False
     for i, now in enumerate(level):  # easy to stay in, harder to come in: a wobble is not a drop
         inside = now > top - (18 if inside else 10)
         on[i] = inside
     edges = np.flatnonzero(np.diff(np.r_[0, on.astype(int), 0]))
-    spans = [[float(a / 10), float(min(b / 10, len(y) / SR))] for a, b in zip(edges[::2], edges[1::2])]
+    spans = [[float(a / fps), float(min(b / fps, heard.seconds))] for a, b in zip(edges[::2], edges[1::2])]
     joined = []
     for span in spans:
         if joined and span[0] - joined[-1][1] < 1.5:
@@ -253,9 +345,9 @@ def snap(t, hits, reach=0.8):
     return float(near[np.argmin(np.abs(near - t))]) if len(near) else t
 
 
-def find_moments(y, bass, kicks):
+def find_moments(heard, bass, kicks):
     """Entrances, drops and jumps in volume. `kicks` sharpens the timing; pass none if there is no steady kick."""
-    end, out = len(y) / SR, []
+    end, fps, out = heard.seconds, heard.loud_fps, []
     for i, (a, b) in enumerate(bass):
         if a > 1:
             out.append((snap(a, kicks), 'the low end comes in' if i == 0 else 'the low end comes back'))
@@ -264,24 +356,23 @@ def find_moments(y, bass, kicks):
             last = [k for k in kicks if a <= k <= b + 0.8]
             out.append((float(last[-1]) if last else b, 'the low end drops out' +
                         (f' (for about {back - b:.0f}s)' if back else ' (for good)')))
-    level = np.array([db(np.sqrt(np.mean(y[int(s * SR):int((s + 2) * SR)] ** 2))) for s in np.arange(0, end - 2, 1)])
+    level = [db(np.sqrt(np.mean(heard.full[int(s * fps):int((s + 2) * fps)]))) for s in np.arange(0, end - 2, 1)]
     for s in range(2, len(level) - 2):
         change = level[s] - level[s - 2]
         if abs(change) >= 6 and level[max(s - 2, 0)] > -60 and all(abs(s - t) > 4 for t, _ in out):
             out.append((float(s), f'it gets clearly {"louder" if change > 0 else "quieter"} ({change:+.0f} dB)'))
-    out += find_opening(y, sorted(t for t, _ in out))
+    out += find_opening(heard, sorted(t for t, _ in out))
     return sorted(out)
 
 
-def find_opening(y, cuts):
+def find_opening(heard, cuts):
     """Slow changes in brightness between two moments, like a filter that opens up."""
-    high = sosfiltfilt(butter(4, 2500, 'highpass', fs=SR, output='sos'), y)
-    out, edges = [], [0, *cuts, len(y) / SR]
+    fps, out, edges = heard.loud_fps, [], [0, *cuts, heard.seconds]
     for a, b in zip(edges, edges[1:]):
         if b - a < 12:
             continue
-        thirds = [db(np.sqrt(np.mean(part ** 2)))
-                  for part in np.array_split(high[int((a + 1) * SR):int((b - 1) * SR)], 3)]
+        thirds = [db(np.sqrt(np.mean(part)))
+                  for part in np.array_split(heard.high[int((a + 1) * fps):int((b - 1) * fps)], 3)]
         change = thirds[2] - thirds[0]
         if abs(change) >= 6 and (thirds[1] - thirds[0]) * change > 0 and (thirds[2] - thirds[1]) * change > 0:
             out.append((a + 0.01, f'from here it slowly gets {"brighter" if change > 0 else "darker"} for '
@@ -289,7 +380,7 @@ def find_opening(y, cuts):
     return out
 
 
-def find_chords(chroma, beats, bpm, sure):
+def find_chords(heard, beats, sure):
     """One chord guess per bar of four beats. Plain major and minor only."""
     if sure == 'low' or len(beats) < 8:
         return []
@@ -298,8 +389,10 @@ def find_chords(chroma, beats, bpm, sure):
     shapes += [(np.roll([1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0], i), NOTES[i] + 'm') for i in range(12)]
     out = []
     for a, b in zip(bars, bars[1:]):
-        lo, hi = librosa.time_to_frames([a, b], sr=SR)
-        part = chroma[:, lo:hi].mean(axis=1)
+        lo = int(a * heard.chroma_fps)
+        part = heard.chroma[:, lo:max(int(b * heard.chroma_fps), lo + 1)].mean(axis=1)
+        if part.std() < 1e-6:  # silence
+            continue
         out.append((float(a), max((np.corrcoef(s, part)[0, 1], n) for s, n in shapes)[1]))
     return out
 
@@ -360,36 +453,30 @@ def recognise(model, heard, starts, choices):
 
 # ---------- drawing ----------
 
-def draw(y, chroma, bass, moments, offset, title, path):
+def draw(heard, moments, offset, title, path):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    end = len(y) / SR
     fig, axes = plt.subplots(4, 1, figsize=(14, 11), sharex=True, constrained_layout=True,
                              gridspec_kw={'height_ratios': [1, 3, 1.6, 1.4]})
-    span = [offset, offset + end]
-    step = max(len(y) // 4000, 1)
-    peaks = np.abs(y[:len(y) // step * step]).reshape(-1, step).max(axis=1)
-    x = np.linspace(*span, len(peaks))
-    axes[0].fill_between(x, -peaks, peaks, color='#4a5568', linewidth=0)
+    span = [offset, offset + heard.seconds]
+    loud = np.sqrt(heard.full)
+    axes[0].fill_between(np.linspace(*span, len(loud)), -loud, loud, color='#4a5568', linewidth=0)
     axes[0].set_ylabel('volume')
-    mel = librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=SR, n_mels=128, fmin=30), ref=np.max)
-    axes[1].imshow(mel, origin='lower', aspect='auto', cmap='magma', vmin=-70, vmax=0, extent=[*span, 0, 128])
+    rows = len(heard.sounds)
+    axes[1].imshow(heard.sounds, origin='lower', aspect='auto', cmap='magma', vmin=-70, vmax=0, extent=[*span, 0, rows])
     marks = [100, 250, 500, 1000, 2000, 4000, 8000]
-    axes[1].set_yticks([float(np.interp(m, librosa.mel_frequencies(n_mels=128, fmin=30, fmax=SR / 2), range(128)))
-                        for m in marks], [f'{m} Hz' for m in marks])
+    axes[1].set_yticks([float(np.interp(m, heard.sound_hz, np.arange(rows) + 0.5)) for m in marks], [f'{m} Hz' for m in marks])
     axes[1].set_ylabel('low → high sounds')
-    axes[2].imshow(chroma, origin='lower', aspect='auto', cmap='viridis', extent=[*span, -0.5, 11.5])
+    axes[2].imshow(heard.chroma, origin='lower', aspect='auto', cmap='viridis', extent=[*span, -0.5, 11.5])
     axes[2].set_yticks(range(12), NOTES, fontsize=8)
     axes[2].set_ylabel('notes')
-    power = np.abs(librosa.stft(y)) ** 2
-    freqs = librosa.fft_frequencies(sr=SR)
-    for name, lo, hi, colour in (('low (<120 Hz)', 0, 120, '#c05621'), ('middle', 120, 2500, '#2b6cb0'),
-                                 ('high (>2.5 kHz)', 2500, SR, '#2f855a')):
-        band = np.sqrt(power[(freqs >= lo) & (freqs < hi)].sum(axis=0))
-        band = np.convolve(band, np.ones(22) / 22, mode='same')
-        axes[3].plot(np.linspace(*span, len(band)), db(band) - db(np.sqrt(power.sum(axis=0)).max()), label=name,
-                     color=colour)
+    middle = np.maximum(heard.full - heard.low - heard.high, 0)
+    smooth = np.ones(max(int(heard.loud_fps / 2), 1)) / max(int(heard.loud_fps / 2), 1)
+    for name, band, colour in (('low (<120 Hz)', heard.low, '#c05621'), ('middle', middle, '#2b6cb0'),
+                               ('high (>2.5 kHz)', heard.high, '#2f855a')):
+        level = db(np.sqrt(np.convolve(band, smooth, mode='same'))) - db(np.sqrt(heard.full.max()))
+        axes[3].plot(np.linspace(*span, len(level)), level, label=name, color=colour)
     axes[3].set(ylim=(-60, 3), ylabel='dB', xlabel='seconds')
     axes[3].legend(loc='lower right', ncol=3, fontsize=8)
     for t, _ in moments:
@@ -417,6 +504,9 @@ def report(found, offset):
     if found['chords']:
         lines += ['', '## Chord per bar (rough; bar lines are a guess)', '',
                   ' | '.join(f'{at(t)} {c}' for t, c in found['chords'][:48])]
+    if not found['recognised']:
+        lines += ['', '_Heard through a microphone, as measurements only. Genre, instruments and mood were not judged._']
+        return '\n'.join(lines)
     lines += ['', '## Recognised by the sound model (guesses, best first)', '',
               '_"stands out" is how far a guess sits above the other options: 2+ is strong, under 1.5 is weak._', '']
     for group, result in found['recognised'].items():
@@ -430,21 +520,32 @@ def report(found, offset):
     return '\n'.join(lines)
 
 
+def measure(heard, folder, title, offset=0.0):
+    rhythm = find_rhythm(heard)
+    bass = find_bass(heard)
+    moments = find_moments(heard, bass, rhythm['kicks'] if rhythm['kick_on_every_beat'] else np.array([]))
+    picture = folder / 'picture.png'
+    draw(heard, moments, offset, title, picture)
+    return {'seconds': heard.seconds, 'rhythm': {k: v for k, v in rhythm.items() if k not in ('kicks', 'beats')},
+            'key': find_key(heard.chroma), 'bass': bass, 'moments': moments,
+            'chords': find_chords(heard, rhythm['beats'], rhythm['sure']), 'recognised': {}, 'picture': str(picture)}
+
+
 def listen(y48, folder, title='', offset=0.0, questions=None, model=None):
-    y = librosa.resample(y48, orig_sr=CLAP_SR, target_sr=SR)
-    rhythm = find_rhythm(y)
-    key, chroma = find_key(librosa.effects.harmonic(y))
-    bass = find_bass(y)
-    moments = find_moments(y, bass, rhythm['kicks'] if rhythm['kick_on_every_beat'] else np.array([]))
-    chords = find_chords(chroma, rhythm['beats'], rhythm['bpm'], rhythm['sure'])
+    found = measure(from_sound(librosa.resample(y48, orig_sr=CLAP_SR, target_sr=SR)), folder, title, offset)
     model = model or SoundModel(Path(os.environ['EARS_MODELS']))
     heard, starts = model.hear(y48)
     choices = {**CHOICES, **({'your question': ('{}', questions)} if questions else {})}
-    picture = folder / 'picture.png'
-    draw(y, chroma, bass, moments, offset, title, picture)
-    return {'seconds': len(y) / SR, 'rhythm': {k: v for k, v in rhythm.items() if k not in ('kicks', 'beats')},
-            'key': key, 'bass': bass, 'moments': moments, 'chords': chords,
-            'recognised': recognise(model, heard, starts, choices), 'picture': str(picture)}
+    return {**found, 'recognised': recognise(model, heard, starts, choices)}
+
+
+def is_notes(source):
+    path = Path(source).expanduser()
+    try:
+        with open(path, 'rb') as file:
+            return file.read(12) == b'LISTEN-ALONG'
+    except (OSError, ValueError):
+        return False
 
 
 def seconds(text):
@@ -456,7 +557,7 @@ def seconds(text):
 
 def main():
     ask = argparse.ArgumentParser(prog='listen.py', description='Listen to music from a link or a file.')
-    ask.add_argument('source', help='link (YouTube, Instagram, SoundCloud, …) or a sound/video file')
+    ask.add_argument('source', help='link (YouTube, Instagram, SoundCloud, …) a sound/video file, or a listen-along file')
     ask.add_argument('--start', type=seconds, default=0, help='begin here, like 45 or 1:30')
     ask.add_argument('--end', type=seconds, help='stop here')
     ask.add_argument('--ask', help='your own options to choose between, separated by |')
@@ -470,6 +571,12 @@ def main():
     if a.out_dir:
         a.out_dir.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix='ears-', dir=a.out_dir)).resolve()
+    if is_notes(a.source):
+        heard, song = from_notes(Path(a.source).expanduser().read_text())
+        found = measure(heard, folder, song or 'Heard through the listen-along page')
+        (folder / 'heard.json').write_text(json.dumps(found, indent=1, default=float))
+        print(report(found, 0) + (f'\n\nThe person typed this name for the song: "{song}"' if song else ''))
+        return
     if not a.end:  # a long mix would take minutes and say little
         a.end, limited = a.start + 600, True
     else:
