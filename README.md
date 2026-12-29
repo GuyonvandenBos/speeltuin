@@ -15,6 +15,12 @@ A place for small experiments and side projects. Each project lives in its own f
 
 De Wavemarrow-website en de Instagram-posts staan in de privérepo van Wavemarrow. Hier blijven alleen de demo's en de online versie van HQ, omdat die op GitHub Pages draaien.
 
+## Ears for Claude Code
+
+[`.claude/skills/ears`](.claude/skills/ears/SKILL.md) lets Claude Code listen to music from a link or a file. It measures tempo, key, chords and drops, recognises genre, instruments and mood, and draws the song as a picture. Everything runs on the machine itself; no other AI service is involved.
+
+Try it with `python3 .claude/skills/ears/scripts/listen.py "<link or file>"`, and test it with `--self-test`.
+
 ## Guard for Claude Code
 
 [`.claude/hooks/guard.js`](.claude/hooks/guard.js) checks every shell command and every Cloudflare connector action before Claude Code runs it in this repo.
