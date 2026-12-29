@@ -13,6 +13,13 @@ A Spotify link to one song works too. Spotify gives no sound, so the ears find t
 preview at Apple. Say that you heard 30 seconds, not the whole song. Never try to download from Spotify itself, and
 don't get around a login or bot check on any site.
 
+**For a whole song from Spotify**, the person can use the listen-along page:
+https://guyonvandenbos.github.io/speeltuin/listen-along/. They play the song out loud on another device, and the page
+follows along through the phone's microphone. It keeps measurements only, not the sound, and makes a small text file
+that starts with `LISTEN-ALONG`. Give that file to `listen.py` as the source; don't read it yourself, it is packed data.
+The report then has tempo, key, moments, chords and the picture. For genre, instruments and mood, also run the song's
+Spotify link. Through a microphone the key and chords are less certain than the tempo and the moments.
+
 Takes about 20 seconds for a short clip. The first run in a new container also installs its tools and
 downloads the sound model (about 410 MB) to `~/.cache/ears`.
 
@@ -31,7 +38,8 @@ in the report.
 
 ## How far to trust it
 
-- **Tempo, low end and volume are measured.** Trust them when the certainty is high. "Low" means there is no steady beat.
+- **Tempo, low end and volume are measured.** "Medium" tempo can be half or double what people count. "Low" means there is
+  no steady beat, so ignore the number.
 - **Key is calculated from the notes.** Relative keys (C major and A minor) and close neighbours can be mixed up.
 - **Chords are rough.** Only plain major and minor, one per bar, and the bar lines are a guess. Use them for the general
   pattern, and ignore them where the music stops.

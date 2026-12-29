@@ -1,5 +1,7 @@
 """Checks the ears against sounds whose answers are known. Run: listen.py --self-test"""
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,10 @@ import numpy as np
 import ears
 
 SR = ears.SR
+
+
+def heard(y):
+    return ears.from_sound(y)
 
 
 def song(bpm, root, minor=False, seconds=40, kick=((0, 999),), opening=False):
@@ -39,7 +45,7 @@ class Measuring(unittest.TestCase):
     def test_tempo(self):
         for bpm in (84, 100, 123, 124, 140.5, 174):
             with self.subTest(bpm=bpm):
-                found = ears.find_rhythm(song(bpm, 0))
+                found = ears.find_rhythm(heard(song(bpm, 0)))
                 self.assertAlmostEqual(found['bpm'], bpm, delta=0.2)
                 self.assertEqual(found['sure'], 'high')
 
@@ -47,10 +53,10 @@ class Measuring(unittest.TestCase):
         for root, minor, name in ((0, False, 'C major'), (9, True, 'A minor'), (3, False, 'Eb major'),
                                   (6, True, 'F# minor')):
             with self.subTest(key=name):
-                self.assertEqual(ears.find_key(song(110, root, minor, 20))[0]['key'], name)
+                self.assertEqual(ears.find_key(heard(song(110, root, minor, 20)).chroma)['key'], name)
 
     def test_low_end_comes_and_goes(self):
-        y = song(120, 0, seconds=50, kick=((12, 30), (36, 99)))
+        y = heard(song(120, 0, seconds=50, kick=((12, 30), (36, 99))))
         kicks = ears.find_rhythm(y)['kicks']
         moments = [(t, what) for t, what in ears.find_moments(y, ears.find_bass(y), kicks) if 'low end' in what]
         self.assertEqual([what.split(' (')[0] for _, what in moments],
@@ -59,21 +65,21 @@ class Measuring(unittest.TestCase):
             self.assertAlmostEqual(t, expected, delta=0.15)
 
     def test_slow_opening(self):
-        said = lambda y: any('brighter' in what for _, what in ears.find_moments(y, [], np.array([])))
+        said = lambda y: any('brighter' in what for _, what in ears.find_moments(heard(y), [], np.array([])))
         self.assertTrue(said(song(120, 0, opening=True)))
         self.assertFalse(said(song(120, 0)))
 
     def test_a_wobble_is_not_a_drop(self):
         t = np.arange(30 * SR) / SR
         wobble = 10 ** ((-6 + 6 * np.sin(2 * np.pi * t / 5)) / 20)  # up and down by 12 dB
-        self.assertEqual(len(ears.find_bass(0.5 * np.sin(2 * np.pi * 70 * t) * wobble)), 1)
+        self.assertEqual(len(ears.find_bass(heard(0.5 * np.sin(2 * np.pi * 70 * t) * wobble))), 1)
 
     def test_does_not_invent_a_beat(self):
         t = np.arange(20 * SR) / SR
         for name, y in (('long tone', 0.2 * np.sin(2 * np.pi * 440 * t)),
                         ('noise', np.random.default_rng(0).normal(size=len(t)) * 0.1)):
             with self.subTest(sound=name):
-                found = ears.find_rhythm(y)
+                found = ears.find_rhythm(heard(y))
                 self.assertFalse(found['kick_on_every_beat'])
                 self.assertNotEqual(found['sure'], 'high')
 
@@ -113,6 +119,48 @@ class Spotify(unittest.TestCase):
     def test_refuses_playlists(self):
         with self.assertRaises(SystemExit):
             ears.fetch_spotify('https://open.spotify.com/playlist/abc', Path('.'))
+
+
+NOTES_JS = Path(__file__).resolve().parents[4] / 'listen-along' / 'notes.js'
+PLAY = """
+const { Notes } = require(process.argv[1]), b = require('fs').readFileSync(0), notes = new Notes(48000);
+const y = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+for (let i = 0; i < y.length; i += 2048) notes.add(y.subarray(i, i + 2048));
+notes.file('A test').then(text => process.stdout.write(text));
+"""
+
+
+@unittest.skipUnless(shutil.which('node') and NOTES_JS.exists(), 'needs Node and the listen-along page')
+class ListeningAlong(unittest.TestCase):
+    """The web page's own code does the listening; the ears read what it wrote."""
+
+    def notes(self, y):
+        y = librosa.resample(y, orig_sr=SR, target_sr=48000).astype(np.float32)
+        return subprocess.run(['node', '-e', PLAY, str(NOTES_JS)], input=y.tobytes(), capture_output=True,
+                              check=True).stdout.decode()
+
+    def test_hears_the_same_as_the_ears(self):
+        room = np.random.default_rng(2).normal(size=3 * SR) * 1e-4
+        y = np.r_[room, song(124, 9, minor=True, seconds=50, kick=((12, 30), (36, 99))), room]
+        found, name = ears.from_notes(self.notes(y))
+        self.assertEqual(name, 'A test')
+        self.assertAlmostEqual(found.seconds, 50, delta=0.9)  # the quiet before and after is left out
+        rhythm = ears.find_rhythm(found)
+        self.assertAlmostEqual(rhythm['bpm'], 124, delta=0.3)
+        self.assertEqual(ears.find_key(found.chroma)['key'], 'A minor')
+        moments = [(t, w) for t, w in ears.find_moments(found, ears.find_bass(found), rhythm['kicks']) if 'low end' in w]
+        self.assertEqual(len(moments), 3, moments)
+        for (t, _), expected in zip(moments, (12.1, 29.5, 36.3)):
+            self.assertAlmostEqual(t, expected, delta=0.4)
+
+    def test_refuses_bad_files(self):
+        good = self.notes(song(120, 0, seconds=15))
+        head, rest = good.split('\n', 1)
+        for name, text in (('cut off', good[:len(good) // 2]), ('other version', 'LISTEN-ALONG 9\n' + rest),
+                           ('empty', 'LISTEN-ALONG 1'), ('silence', self.notes(np.zeros(15 * SR))),
+                           ('too short', self.notes(song(120, 0, seconds=5)))):
+            with self.subTest(file=name), self.assertRaises(SystemExit):
+                ears.from_notes(text)
 
 
 class Recognising(unittest.TestCase):
