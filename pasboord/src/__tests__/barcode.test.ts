@@ -55,6 +55,19 @@ test.each(cases)('$type "$data" scans back exactly', async (barcode) => {
   expect(result.format).toBe(format[barcode.type]);
 });
 
+test.each(cases)('$type "$data" fills its drawing, with an even quiet zone', (barcode) => {
+  const symbol = encode(barcode);
+  const { width, height, rects } = draw(symbol, 1146, 810);
+  const m = width / (symbol.columns + symbol.quiet * 2);
+  const edge = symbol.quiet * m;
+  expect(Number.isInteger(m)).toBe(true);
+  expect(Math.min(...rects.map((r) => r.x))).toBe(edge);
+  expect(Math.max(...rects.map((r) => r.x + r.w))).toBe(width - edge);
+  const vertical = symbol.kind === 'grid' ? edge : 0;
+  expect(Math.min(...rects.map((r) => r.y))).toBe(vertical);
+  expect(Math.max(...rects.map((r) => r.y + r.h))).toBe(height - vertical);
+});
+
 test('UPC-A is the same barcode as EAN-13 with an extra zero in front', async () => {
   const upca: Barcode = { type: 'upca', data: '012345678905' };
   expect((await scan(upca)).text).toBe('0012345678905');

@@ -10,6 +10,7 @@ import { sampleCards } from '@/cards/sample';
 import { FLAG_SMALL, FLAG_X, HALYARD_X } from '@/components/hoist';
 import { Txt } from '@/components/Txt';
 import { Flag } from '@/flags/Flag';
+import { FLAG_HEIGHT, flags } from '@/flags/flags';
 import { useBrightScreen } from '@/hooks/useBrightScreen';
 import { useStrings } from '@/i18n';
 import { barcodeColors, useTheme } from '@/theme/colors';
@@ -24,9 +25,11 @@ export default function OpenCard() {
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
   const card = sampleCards.find((c) => c.id === id);
+  // Number pennants are longer than letter flags, so the width can be the limit too.
+  const shape = card ? flags[card.flag].width / FLAG_HEIGHT : 1;
   useBrightScreen(useIsFocused());
 
-  const flagHeight = Math.round(Math.min(200, height * 0.23));
+  const flagHeight = Math.round(Math.min(200, height * 0.23, (width - FLAG_X - 20) / shape));
   const flagTop = insets.top + 12;
 
   // The flag starts at the size and place it had on the home screen, and is hoisted from there.

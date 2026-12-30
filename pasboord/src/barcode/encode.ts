@@ -23,7 +23,7 @@ const encoders: Record<BarcodeType, { bcid: string; quiet: number; rowHeight?: n
 };
 
 type RawBars = { sbs: number[] };
-type RawGrid = { pixs: number[]; pixx: number; pixy: number };
+type RawGrid = { pixs: number[]; pixx: number };
 
 /** Throws when the data does not fit the type, for example a wrong check digit. */
 export function encode({ type, data }: Barcode): BarcodeSymbol {
@@ -31,7 +31,9 @@ export function encode({ type, data }: Barcode): BarcodeSymbol {
   const [raw] = (bwip as unknown as { raw(o: object): (RawBars | RawGrid)[] }).raw({ bcid, text: data });
 
   if ('pixs' in raw) {
-    return { kind: 'grid', cells: raw.pixs, columns: raw.pixx, rows: raw.pixy, rowHeight, quiet };
+    // Not raw.pixy: for PDF417 that counts each row three times.
+    const rows = raw.pixs.length / raw.pixx;
+    return { kind: 'grid', cells: raw.pixs, columns: raw.pixx, rows, rowHeight, quiet };
   }
   // The list may end with a white space, which belongs to the quiet zone.
   const widths = raw.sbs.length % 2 === 0 ? raw.sbs.slice(0, -1) : raw.sbs;
