@@ -3,6 +3,9 @@ import type { ExpoConfig } from 'expo/config';
 // The visible name lives in one place: src/config/app-name.json.
 import appName from './src/config/app-name.json';
 
+// The project at expo.dev. Not a secret: publishing still needs an access token.
+const projectId = '03fc30dc-3636-4a32-96c2-048dcecd2822';
+
 const config: ExpoConfig = {
   name: appName.name,
   // Never change the slug: Expo Go stores the cards under it, so a new slug looks like an empty app.
@@ -16,6 +19,10 @@ const config: ExpoConfig = {
   web: { favicon: './assets/favicon.png' },
   plugins: ['expo-router', 'expo-status-bar', 'expo-font', 'expo-splash-screen', 'expo-localization'],
   experiments: { typedRoutes: true },
+  // Expo Go only opens updates made for its own SDK version.
+  runtimeVersion: { policy: 'sdkVersion' },
+  updates: { url: `https://u.expo.dev/${projectId}` },
+  extra: { eas: { projectId } },
 };
 
 export default config;
