@@ -1,15 +1,20 @@
 import { useColorScheme } from 'react-native';
 
-/** The colours of the flags themselves. They never change with light or dark mode. */
-export const flagColors = {
-  white: '#F7F8F7',
-  blue: '#005EB8',
-  red: '#C8102E',
-  yellow: '#FFD100',
-  black: '#1C1B1A',
+const navy = '#0B1D33';
+const offWhite = '#F7F8F7';
+
+/** The colours a card can have, with the text colour that reads well on each. Same in light and dark mode. */
+export const cardColors = {
+  navy: { fill: '#14304F', ink: offWhite },
+  blue: { fill: '#005EB8', ink: offWhite },
+  red: { fill: '#C8102E', ink: offWhite },
+  yellow: { fill: '#FFD100', ink: navy },
+  white: { fill: offWhite, ink: navy },
+  green: { fill: '#1D5C4A', ink: offWhite },
+  ice: { fill: '#A9CDE0', ink: navy },
 } as const;
 
-export type FlagColor = keyof typeof flagColors;
+export type CardColor = keyof typeof cardColors;
 
 export interface Theme {
   dark: boolean;
@@ -17,12 +22,11 @@ export interface Theme {
   text: string;
   muted: string;
   line: string;
-  halyard: string;
   field: string;
   action: string;
   onAction: string;
-  /** Thin edge around a flag, so white shows on off-white and black shows on navy. */
-  flagEdge: string;
+  /** Thin edge around a card, so white shows on off-white and navy shows on navy. */
+  cardEdge: string;
 }
 
 const light: Theme = {
@@ -31,11 +35,10 @@ const light: Theme = {
   text: '#0B1D33',
   muted: '#4A5A6C',
   line: '#CCD4D8',
-  halyard: '#0B1D33',
   field: '#FFFFFF',
   action: '#0B1D33',
   onAction: '#F7F8F7',
-  flagEdge: 'rgba(11,29,51,0.22)',
+  cardEdge: 'rgba(11,29,51,0.22)',
 };
 
 const dark: Theme = {
@@ -44,11 +47,10 @@ const dark: Theme = {
   text: '#F1F4F4',
   muted: '#A9B8C6',
   line: '#27405C',
-  halyard: '#C4D0DA',
   field: '#16304D',
   action: '#FFD100',
   onAction: '#0B1D33',
-  flagEdge: 'rgba(241,244,244,0.28)',
+  cardEdge: 'rgba(241,244,244,0.28)',
 };
 
 export function useTheme(): Theme {

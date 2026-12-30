@@ -32,7 +32,7 @@ export default function Layout() {
   return (
     <>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      {/* No screen transition: the barcode is there at once, only the flag moves. */}
+      {/* No screen transition: the barcode is there at once, only the card itself moves. */}
       <Stack
         screenOptions={{
           headerShown: false,

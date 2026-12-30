@@ -1,11 +1,11 @@
 import type { Barcode } from '@/barcode/types';
-import type { FlagId } from '@/flags/flags';
+import type { CardColor } from '@/theme/colors';
 
 export interface Card {
   id: string;
   name: string;
   note?: string;
-  flag: FlagId;
+  color: CardColor;
   barcode?: Barcode;
   favourite: boolean;
   timesUsed: number;

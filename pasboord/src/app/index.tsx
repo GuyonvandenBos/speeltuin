@@ -6,8 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchCards, splitCards } from '@/cards/order';
 import { sampleCards } from '@/cards/sample';
 import type { Card } from '@/cards/types';
-import { CardRow } from '@/components/CardRow';
-import { FLAG_X, HALYARD_X } from '@/components/hoist';
+import { CardTile } from '@/components/CardTile';
 import { Icon } from '@/components/Icon';
 import { Txt } from '@/components/Txt';
 import appName from '@/config/app-name.json';
@@ -15,8 +14,8 @@ import { useStrings } from '@/i18n';
 import { useTheme } from '@/theme/colors';
 import { fonts } from '@/theme/type';
 
-const open = (card: Card, flagY: number) =>
-  router.push({ pathname: '/card/[id]', params: { id: card.id, from: Math.round(flagY) } });
+const open = (card: Card, y: number) =>
+  router.push({ pathname: '/card/[id]', params: { id: card.id, from: Math.round(y) } });
 
 export default function Home() {
   const theme = useTheme();
@@ -31,7 +30,7 @@ export default function Home() {
     cards.length > 0 && (
       <View>
         <Txt variant="small" muted accessibilityRole="header" style={styles.section}>{title}</Txt>
-        {cards.map((card) => <CardRow key={card.id} card={card} onOpen={open} />)}
+        {cards.map((card) => <CardTile key={card.id} card={card} onOpen={open} />)}
       </View>
     );
 
@@ -45,7 +44,6 @@ export default function Home() {
         <Txt variant="display" accessibilityRole="header" style={styles.heading}>{appName.name}</Txt>
         {found.length > 0 ? (
           <View>
-            <View style={[styles.halyard, { backgroundColor: theme.halyard }]} />
             {section(t.favourites, favourites)}
             {section(t.mostUsed, others)}
           </View>
@@ -87,12 +85,11 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  heading: { paddingHorizontal: HALYARD_X, paddingBottom: 14 },
-  halyard: { position: 'absolute', left: HALYARD_X, top: 0, bottom: 0, width: 2 },
-  section: { paddingLeft: FLAG_X, paddingTop: 14, paddingBottom: 6 },
-  empty: { paddingHorizontal: HALYARD_X, paddingTop: 24 },
+  heading: { paddingHorizontal: 20, paddingBottom: 6 },
+  section: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  empty: { paddingHorizontal: 20, paddingTop: 24 },
   bar: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 16, borderWidth: 1, borderRadius: 4 },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 16, borderWidth: 1, borderRadius: 6 },
   input: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 17, paddingVertical: 12 },
-  add: { width: 72, minHeight: 54, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+  add: { width: 72, minHeight: 54, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
 });

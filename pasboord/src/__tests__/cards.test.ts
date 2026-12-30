@@ -1,21 +1,17 @@
 import { searchCards, splitCards } from '@/cards/order';
 import { sampleCards } from '@/cards/sample';
-import { flagIds } from '@/flags/flags';
-import { suggestFlag } from '@/flags/suggest';
+import { cardColors } from '@/theme/colors';
 
-test('there are 26 letters and 10 numerals', () => expect(flagIds).toHaveLength(36));
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
 
-test('the first letter picks the flag', () => {
-  expect(suggestFlag('Jumbo')).toBe('J');
-  expect(suggestFlag('Één pas')).toBe('E');
-  expect(suggestFlag('3-daagse')).toBe('N3');
-  expect(suggestFlag('')).toBe('A');
-});
-
-test('a second card with the same letter gets another flag', () => {
-  expect(suggestFlag('Jysk', ['J'])).toBe('Y');
-  expect(suggestFlag('J', ['J'])).toBe('A');
-  expect(suggestFlag('J', flagIds)).toBe('J');
+test.each(Object.entries(cardColors))('text on a %s card has good contrast', (_name, { fill, ink }) => {
+  const [light, dark] = [luminance(fill), luminance(ink)].sort((a, b) => b - a);
+  expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5);
 });
 
 test('search ignores capitals and accents, and looks in notes', () => {
