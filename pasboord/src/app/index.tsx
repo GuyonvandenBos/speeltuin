@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { searchCards, splitCards } from '@/cards/order';
@@ -14,14 +14,21 @@ import { useStrings } from '@/i18n';
 import { useTheme } from '@/theme/colors';
 import { fonts } from '@/theme/type';
 
-const open = (card: Card, y: number) =>
-  router.push({ pathname: '/card/[id]', params: { id: card.id, from: Math.round(y) } });
+const open = (card: Card, from: { x: number; y: number; width: number }) =>
+  router.push({ pathname: '/card/[id]', params: { id: card.id, ...from } });
+
+const GAP = 12;
 
 export default function Home() {
   const theme = useTheme();
   const t = useStrings();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const [query, setQuery] = useState('');
+
+  // Two cards side by side. With large text one per row, so names stay readable.
+  const columns = fontScale > 1.35 ? 1 : 2;
+  const cardWidth = Math.floor((width - 16 * 2 - GAP * (columns - 1)) / columns);
 
   const found = searchCards(sampleCards, query);
   const { favourites, others } = splitCards(found);
@@ -30,7 +37,9 @@ export default function Home() {
     cards.length > 0 && (
       <View>
         <Txt variant="small" muted accessibilityRole="header" style={styles.section}>{title}</Txt>
-        {cards.map((card) => <CardTile key={card.id} card={card} onOpen={open} />)}
+        <View style={styles.grid}>
+          {cards.map((card) => <CardTile key={card.id} card={card} width={cardWidth} onOpen={open} />)}
+        </View>
       </View>
     );
 
@@ -87,6 +96,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   heading: { paddingHorizontal: 20, paddingBottom: 6 },
   section: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: 16 },
   empty: { paddingHorizontal: 20, paddingTop: 24 },
   bar: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 16, borderWidth: 1, borderRadius: 6 },

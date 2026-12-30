@@ -1,5 +1,6 @@
 import { searchCards, splitCards } from '@/cards/order';
 import { sampleCards } from '@/cards/sample';
+import { suggestColor } from '@/cards/suggestColor';
 import { cardColors } from '@/theme/colors';
 
 const luminance = (hex: string) => {
@@ -9,9 +10,19 @@ const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-test.each(Object.entries(cardColors))('text on a %s card has good contrast', (_name, { fill, ink }) => {
-  const [light, dark] = [luminance(fill), luminance(ink)].sort((a, b) => b - a);
-  expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5);
+test.each(Object.entries(cardColors))('text on a %s card has good contrast', (_name, { fill, fade, ink }) => {
+  for (const end of [fill, fade]) {
+    const [light, dark] = [luminance(end), luminance(ink)].sort((a, b) => b - a);
+    expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5);
+  }
+});
+
+test('a known shop gets the colour of its real card, anything else a colour not used much yet', () => {
+  expect(suggestColor('Jumbo Extra', [])).toBe('yellow');
+  expect(suggestColor('albert heijn', ['sky'])).toBe('sky');
+  expect(suggestColor('AH', [])).toBe('sky');
+  expect(suggestColor('Bahnhof', ['yellow'])).toBe('sky');
+  expect(suggestColor('Sportschool', ['yellow', 'sky', 'blue', 'navy', 'red', 'green'])).toBe('white');
 });
 
 test('search ignores capitals and accents, and looks in notes', () => {

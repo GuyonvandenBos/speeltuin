@@ -3,15 +3,18 @@ import { useColorScheme } from 'react-native';
 const navy = '#0B1D33';
 const offWhite = '#F7F8F7';
 
-/** The colours a card can have, with the text colour that reads well on each. Same in light and dark mode. */
+/**
+ * The colours a card can have. Each one fades from `fill` to `fade`: darker under light text and
+ * lighter under dark text, so the name only gets easier to read.
+ */
 export const cardColors = {
-  navy: { fill: '#14304F', ink: offWhite },
-  blue: { fill: '#005EB8', ink: offWhite },
-  red: { fill: '#C8102E', ink: offWhite },
-  yellow: { fill: '#FFD100', ink: navy },
-  white: { fill: offWhite, ink: navy },
-  green: { fill: '#1D5C4A', ink: offWhite },
-  ice: { fill: '#A9CDE0', ink: navy },
+  yellow: { fill: '#FFC900', fade: '#FFE680', ink: navy },
+  sky: { fill: '#2BA9E0', fade: '#9ADAF3', ink: navy },
+  blue: { fill: '#0A62B8', fade: '#063A73', ink: offWhite },
+  navy: { fill: '#24486F', fade: '#0F2540', ink: offWhite },
+  red: { fill: '#D0142F', fade: '#850B1D', ink: offWhite },
+  green: { fill: '#23705A', fade: '#0F3F31', ink: offWhite },
+  white: { fill: offWhite, fade: '#CBD6DC', ink: navy },
 } as const;
 
 export type CardColor = keyof typeof cardColors;
