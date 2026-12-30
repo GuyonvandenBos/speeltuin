@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ear" x1="0" y1="80" x2="0" y2="440" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff0c8"/><stop offset=".45" stop-color="#f79148"/><stop offset="1" stop-color="#c2406a"/></linearGradient>
+    <radialGradient id="night" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#3a2068"/><stop offset="1" stop-color="#0d1021"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#night)"/>
+  <path transform="translate(-6 -12)" d="M142 230C142 150 194 98 264 98s122 52 122 122c0 54-30 80-56 106-22 22-26 38-32 58-8 26-30 44-56 44-30 0-50-18-56-46" fill="none" stroke="url(#ear)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <path transform="translate(-6 -12)" d="M212 210v44M264 172v120M316 206v52" stroke="#fff0c8" stroke-width="30" stroke-linecap="round"/>
+</svg>
