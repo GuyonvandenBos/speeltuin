@@ -82,6 +82,17 @@ export function draw(symbol: BarcodeSymbol, maxWidth: number, maxHeight: number)
   return { width: across * m, height: down * m, rects };
 }
 
+/** Same, but turned a quarter when a long barcode would otherwise get bars too thin to scan. */
+export function drawToFit(symbol: BarcodeSymbol, maxWidth: number, maxHeight: number, maxLength: number) {
+  const across = symbol.columns + symbol.quiet * 2;
+  const enough = 3;
+  if (symbol.kind === 'grid' || maxWidth / across >= enough || maxLength <= maxWidth) {
+    return { ...draw(symbol, maxWidth, maxHeight), turned: false };
+  }
+  const { width, height, rects } = draw(symbol, maxLength, maxHeight);
+  return { width: height, height: width, rects: rects.map(({ x, y, w, h }) => ({ x: y, y: x, w: h, h: w })), turned: true };
+}
+
 export function toPath(rects: Rect[]): string {
   return rects.map(({ x, y, w, h }) => `M${x} ${y}h${w}v${h}h${-w}z`).join('');
 }

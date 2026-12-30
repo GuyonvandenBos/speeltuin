@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 
-import { draw, encode, type BarcodeDrawing } from '@/barcode/encode';
+import { draw, drawToFit, encode, type BarcodeDrawing } from '@/barcode/encode';
 import { readable } from '@/barcode/readable';
 import { barcodeTypes, type Barcode, type BarcodeType } from '@/barcode/types';
 import { sampleCards } from '@/testing/samples';
@@ -66,6 +66,16 @@ test.each(cases)('$type "$data" fills its drawing, with an even quiet zone', (ba
   const vertical = symbol.kind === 'grid' ? edge : 0;
   expect(Math.min(...rects.map((r) => r.y))).toBe(vertical);
   expect(Math.max(...rects.map((r) => r.y + r.h))).toBe(height - vertical);
+});
+
+test('a long Code 128 is turned on a small screen and still scans', async () => {
+  const long: Barcode = { type: 'code128', data: 'ABCDEFGHIJ-0123456789-KLMNOP' };
+  const drawing = drawToFit(encode(long), 742, 320, 1000);
+  expect(drawing.turned).toBe(true);
+  expect(drawing.width).toBe(320);
+  const [found] = await readBarcodes(toImage(drawing), { tryHarder: true, tryRotate: true });
+  expect(found.text).toBe(long.data);
+  expect(drawToFit(encode({ type: 'ean13', data: '8712345678906' }), 742, 320, 1000).turned).toBe(false);
 });
 
 test('UPC-A is the same barcode as EAN-13 with an extra zero in front', async () => {

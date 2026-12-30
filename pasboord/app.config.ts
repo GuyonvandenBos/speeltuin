@@ -17,7 +17,19 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   ios: { supportsTablet: false },
   web: { favicon: './assets/favicon.png' },
-  plugins: ['expo-router', 'expo-status-bar', 'expo-font', 'expo-splash-screen', 'expo-localization'],
+  plugins: [
+    'expo-router',
+    'expo-status-bar',
+    'expo-font',
+    'expo-splash-screen',
+    'expo-localization',
+    'expo-asset',
+    'expo-sqlite',
+    'expo-sharing',
+    // Only used in an own build. In Expo Go the questions are asked in Expo Go's own words.
+    ['expo-camera', { cameraPermission: 'To scan the barcode on your card.', microphonePermission: false, recordAudioAndroid: false }],
+    ['expo-image-picker', { photosPermission: false, cameraPermission: 'To take a photo of your card.', microphonePermission: false }],
+  ],
   experiments: { typedRoutes: true },
   // Expo Go only opens updates made for its own SDK version.
   runtimeVersion: { policy: 'sdkVersion' },

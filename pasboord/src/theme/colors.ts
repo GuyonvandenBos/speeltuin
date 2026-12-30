@@ -28,6 +28,7 @@ export interface Theme {
   field: string;
   action: string;
   onAction: string;
+  danger: string;
   /** Thin edge around a card, so white shows on off-white and navy shows on navy. */
   cardEdge: string;
 }
@@ -41,6 +42,7 @@ const light: Theme = {
   field: '#FFFFFF',
   action: '#0B1D33',
   onAction: '#F7F8F7',
+  danger: '#B00E27',
   cardEdge: 'rgba(11,29,51,0.22)',
 };
 
@@ -53,6 +55,7 @@ const dark: Theme = {
   field: '#16304D',
   action: '#FFD100',
   onAction: '#0B1D33',
+  danger: '#FF9AA5',
   cardEdge: 'rgba(241,244,244,0.28)',
 };
 

@@ -10,6 +10,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useTheme } from '@/theme/colors';
 
@@ -30,16 +31,13 @@ export default function Layout() {
 
   if (!ready) return null;
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.background }}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      {/* No screen transition: the barcode is there at once, only the card itself moves. */}
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: 'none',
-          contentStyle: { backgroundColor: theme.background },
-        }}
-      />
-    </>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
+        {/* No screen transition: the barcode is there at once, only the card itself moves. */}
+        <Stack.Screen name="card/[id]" options={{ animation: 'none' }} />
+        <Stack.Screen name="add" options={{ animation: 'fade' }} />
+      </Stack>
+    </GestureHandlerRootView>
   );
 }
