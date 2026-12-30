@@ -1,5 +1,5 @@
 import { searchCards, splitCards } from '@/cards/order';
-import { sampleCards } from '@/cards/sample';
+import { sampleCards } from '@/testing/samples';
 import { suggestColor } from '@/cards/suggestColor';
 import { cardColors } from '@/theme/colors';
 

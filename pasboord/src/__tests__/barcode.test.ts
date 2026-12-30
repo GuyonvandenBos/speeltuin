@@ -6,7 +6,7 @@ import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import { draw, encode, type BarcodeDrawing } from '@/barcode/encode';
 import { readable } from '@/barcode/readable';
 import { barcodeTypes, type Barcode, type BarcodeType } from '@/barcode/types';
-import { sampleCards } from '@/cards/sample';
+import { sampleCards } from '@/testing/samples';
 
 // A second, independent library reads back exactly the rectangles the app puts on screen.
 beforeAll(async () => {
