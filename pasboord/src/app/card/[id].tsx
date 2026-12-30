@@ -26,7 +26,7 @@ export default function OpenCard() {
   const card = sampleCards.find((c) => c.id === id);
   useBrightScreen(useIsFocused());
 
-  const flagHeight = Math.round(Math.min(150, height * 0.18));
+  const flagHeight = Math.round(Math.min(200, height * 0.23));
   const flagTop = insets.top + 12;
 
   // The flag starts at the size and place it had on the home screen, and is hoisted from there.
