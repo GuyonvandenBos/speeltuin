@@ -6,7 +6,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs');
 
-const VERSIE = 3;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const VERSIE = 4;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
 const WEG = 3, KRUISPUNT = 4, STAD = 12;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
@@ -24,7 +24,7 @@ function grenzen(b, q) {
   // Getal 4 en 5 zijn de diagonalen: (x + z) / 2 en (x - z) / 2. Die moeten bij x en z passen, anders is het toeval.
   const [x, , z, d, e, x2, , z2, d2, e2] = f, r = 2;
   if (d < (x + z) / 2 - r || d2 > (x2 + z2) / 2 + r || e < (x - z2) / 2 - r || e2 > (x2 - z) / 2 + r) return null;
-  return { x: (f[0] + f[5]) / 2, z: (f[2] + f[7]) / 2 };
+  return { x: (x + x2) / 2, z: (z + z2) / 2, vak: [x, z, x2, z2] };
 }
 
 function leesSector(b, uit) {
@@ -33,7 +33,7 @@ function leesSector(b, uit) {
     if ((t === WEG || t === KRUISPUNT || t === STAD) && !b[q + 1] && !b[q + 2] && !b[q + 3]) {
       const g = grenzen(b, q + 12), nr = b.readBigUInt64LE(q + 4);
       if (g && nr > 0xffffffffn) {
-        if (t === STAD) { if (q + 65 <= b.length) { const n = b.readBigUInt64LE(q + 57); if (n > 0n && n < 38n ** 12n) uit.steden.push([token(n), g.x, g.z]); } }
+        if (t === STAD) { if (q + 65 <= b.length) { const n = b.readBigUInt64LE(q + 57); if (n > 0n && n < 38n ** 12n) uit.steden.push([token(n), nr, g.x, g.z]); } }
         else uit.delen.set(nr, { t, vlag: b.readUInt32LE(q + 52), ...g });
       }
     }
@@ -58,9 +58,12 @@ function leesArchief(bestand) {
   for (const [nr, d] of uit.delen) {
     if (d.vlag >>> VERBORGEN[d.t] & 1) continue;
     const s = d.t === WEG && uit.begin.get(nr), e = d.t === WEG && uit.eind.get(nr);
-    rij.push(s && e ? [nr, d.t, ...s, ...e] : [nr, d.t, d.x, d.z, d.x, d.z]);
+    // Begin en eind horen binnen de grenzen van de weg te liggen. Zo niet, dan was het knooppunt toeval en tekenen we een punt.
+    const binnen = ([x, z]) => x > d.vak[0] - 30 && x < d.vak[2] + 30 && z > d.vak[1] - 30 && z < d.vak[3] + 30;
+    rij.push(s && e && binnen(s) && binnen(e) ? [nr, d.t, ...s, ...e] : [nr, d.t, d.x, d.z, d.x, d.z]);
   }
-  return { delen: rij, steden: uit.steden };
+  // Een stad ligt op zijn eigen knooppunt; het midden van zijn grenzen kan er ver naast zitten.
+  return { delen: rij, steden: uit.steden.map(([id, nr, x, z]) => [id, ...(uit.begin.get(nr) || uit.eind.get(nr) || [x, z])]) };
 }
 
 function leesSteden(bestand) {

@@ -24,13 +24,13 @@ const grens = (a, b, c, d) => {
 };
 const deel = (t, nr, x, z, x2, z2, vlag, rest = Buffer.alloc(0)) => Buffer.concat([u32(t), u64(nr), grens(x, z, x2, z2), u32(vlag), Buffer.from([40]), rest]);
 const knoop = (nr, x, z, vorige, volgende) => Buffer.concat([u64(nr), i32(Math.round(x * 256), 256 * 15, Math.round(z * 256)), f32(1, 0, 0, 0), u64(vorige), u64(volgende), u32(1)]);
-// wegen: [nummer, x, z, x2, z2, verborgen], kruispunten: [nummer, x, z, verborgen], steden: [id, x, z]
+// wegen: [nummer, x, z, x2, z2, verborgen, foute x van het eindknooppunt], kruispunten: [nummer, x, z, verborgen], steden: [id, x, z]
 function sector({ wegen = [], kruispunten = [], steden = [] }) {
   let k = 0x7000000000000000n; const s = [];
   for (const [nr, a, b, c, d, v] of wegen) s.push(deel(3, nr, a, b, c, d, v ? 1 << 25 : 0));
   for (const [nr, a, b, v] of kruispunten) s.push(deel(4, nr, a, b, a, b, v ? 1 << 17 : 0));
-  for (const [id, a, b] of steden) s.push(deel(12, ++k, a, b, a, b, 0, Buffer.concat([u64(token(id)), f32(100, 100), u64(++k)])));
-  for (const [nr, a, b, c, d] of wegen) s.push(knoop(++k, a, b, 0, nr), knoop(++k, c, d, nr, 0));
+  for (const [id, a, b] of steden) { const nr = ++k; s.push(deel(12, nr, a + 700, b, a + 700, b, 0, Buffer.concat([u64(token(id)), f32(100, 100), u64(++k)])), knoop(k, a, b, 0, nr)); }
+  for (const [nr, a, b, c, d, , ver] of wegen) s.push(knoop(++k, a, b, 0, nr), knoop(++k, ver ?? c, d, nr, 0));
   return Buffer.concat([u32(907), u32(0x00750461), u32(0), u32(3), ...s, Buffer.alloc(64)]);
 }
 const stadDef = ([id, , , naam, land]) => Buffer.from(`SiiNunit\n{\ncity_data : city.${id}\n{\n\tcity_name: "${naam}"\n\tcountry: ${land}\n}\n}\n`);

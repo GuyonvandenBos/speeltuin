@@ -16,6 +16,8 @@ test('kaart: wegen met begin en eind, verborgen delen weg, steden met naam en la
   assert.deepEqual(k.delen.map(d => BigInt(d[0])).sort(), [N(1), N(2), N(3), N(5)].sort());
   assert.deepEqual(k.delen.find(d => BigInt(d[0]) === N(1)), [String(N(1)), 3, -18000, -11000, -18300, -11400]);
   assert.deepEqual(k.steden.map(s => [s.naam, s.land, s.x, s.z]), [['Amsterdam', 'netherlands', -18274, -11431], ['Antwerpen', 'belgium', -22282, -5950]]);
+  const ver = path.join(tmp, 'ver'); maak.spel(ver, [{ wegen: [[N(7), 100, 100, 400, 500, false, 50000]] }], steden);
+  assert.deepEqual((await kaart(ver, ver)).delen, [[String(N(7)), 3, 250, 300, 250, 300]], 'een knooppunt ver buiten de weg geeft geen lange lijn');
   assert.deepEqual(await kaart(SPEL, CACHE, () => assert.fail('had uit de cache moeten komen')), k);
 });
 test('save: ontdekte nummers en officieel percentage', () => {
