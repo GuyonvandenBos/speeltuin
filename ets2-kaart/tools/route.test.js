@@ -1,5 +1,5 @@
 'use strict';
-// node --test tools/test-route.js
+// node --test tools/*.test.js
 const test = require('node:test'), assert = require('node:assert'), { Net, naarDoel, langsRood } = require('../lib/route'), { Gids } = require('../lib/gids');
 // Een raster van 4 bij 4 kruisingen, 400 m uit elkaar. Knooppunten kijken noord (0) of west (pi/2).
 const W = Math.PI / 2, knopen = [], wegen = [], kruispunten = [], id = (...a) => a.join('_');
@@ -24,7 +24,7 @@ test('route: bochten kloppen en worden op tijd in het Nederlands gezegd', () => 
 });
 test('route: eenrichtingsweg alleen de goede kant op', () => {
   const heen = naarDoel(net, { x: 400, z: 200, koers: 0 }, { x: 200, z: 0 }), terug = naarDoel(net, { x: 0, z: 600, koers: 0 }, { x: 200, z: 0 });
-  const dood = naarDoel(net, { x: 0, z: 200, koers: 0 }, { x: 200, z: 0 }); assert.ok(dood.eerstKeren, 'doodlopend: eerst keren');
+  const dood = naarDoel(net, { x: 0, z: 200, koers: 0 }, { x: 200, z: 0 }); assert.ok(dood.acties.some(a => a.soort === 'keren'), 'doodlopend: keren');
   assert.ok(heen.eind - heen.begin < 450); assert.ok(terug.eind - terug.begin > 900, 'moet omrijden');
 });
 test('route: wie niet op de route rijdt, krijgt dat te horen', () => {
@@ -36,4 +36,32 @@ test('langs rood: pakt alle gemiste wegen mee zonder onnodig rond te rijden', ()
   for (const m of mis) assert.ok(r.delen.some(d => net.nrs[d] === m), m); assert.ok(r.eind < 4000, 'lengte ' + r.eind);
   const snel = naarDoel(net, { x: 0, z: 1000, koers: 0 }, { x: 0, z: 200 }), om = naarDoel(net, { x: 0, z: 1000, koers: 0 }, { x: 0, z: 200 }, { rood: true, gemist: d => ['h_0_2', 'v_1_1', 'h_0_1'].includes(net.nrs[d]) });
   assert.equal(snel.acties.length, 0); assert.ok(om.acties.length >= 2);
+});
+test('snelweg: doorrijden is stil, de afrit wordt genoemd, en aan het eind mag je keren', () => {
+  // a -> b is de snelweg naar het noorden, met een afrit naar rechts (c).
+  const n = new Net({ knopen: [['s', 0, 300, 0], ['a', 0, 0, 0], ['b', 0, -60, 0], ['c', 8, -60, -.1], ['t', 0, -400, 0], ['u', 60, -400, -.1]], wegsoorten: { snel: [0, 2, 2], weg: [1, 1, 0] },
+    wegen: [['w1', 's', 'a', 'snel', 0, 0], ['w2', 'b', 't', 'snel', 0, 0], ['w3', 'c', 'u', 'weg', 0, 0]], kruispunten: [['k', 'afrit', 0, ['a', 'b', 'c'], 0]],
+    modellen: { afrit: { kanten: [[0, 0, 0, -1], [0, -60, 0, -1], [8, -60, 0, -1]], paden: [[0, 1, 60, [[0, 0], [0, -60]]], [0, 2, 61, [[0, 0], [2, -30], [8, -60]]]], rotonde: false } } });
+  const hier = { x: 0, z: 200, koers: 0 };
+  assert.deepEqual(naarDoel(n, hier, { x: 0, z: -300 }).acties, []);
+  assert.deepEqual(naarDoel(n, hier, { x: 40, z: -290 }).acties.map(a => a.soort), ['rechts aanhouden']);
+  const terug = naarDoel(n, { x: 50, z: -340, koers: 0 }, { x: 25, z: -200 }); assert.deepEqual(terug.acties.map(a => a.soort), ['keren']);
+});
+
+const { Dash } = require('../lib/dash'), { ontleed, GROOTTE } = require('../lib/telemetrie');
+const ruwNet = { knopen, wegen: wegen.map((w, i) => [String(i + 1), ...w.slice(1)]), kruispunten: kruispunten.map((k, i) => [String(i + 1001), ...k.slice(1)]), wegsoorten: { twee: [1, 1, 0], een: [0, 1, 0] }, modellen: { kruis: { kanten, paden, rotonde: false } } };
+test('dash: route, stem, gereden wegen tellen meteen mee, en verkeerd rijden geeft een nieuwe route', () => {
+  const uit = [], d = new Dash({ net: () => ruwNet, stuur: m => uit.push(m), index: n => Number(n) }), soort = t => uit.filter(m => m.t === t);
+  d.opdracht({ t: 'rondje' }); assert.equal(soort('fout').length, 1, 'zonder truck geen route');
+  d.ontdekt([]); let nu = 1e6; const t = (x, z, koers, o) => d.truck({ x, z, koers, snelheid: 15, max: 22.2, brandstof: 300, tank: 600, pauze: false, ...o }, nu += 200);
+  t(0, 1000, 0); assert.equal(soort('pos').at(-1).v, 54); assert.equal(soort('gehad').length, 1);
+  d.opdracht({ t: 'naar', x: 600, z: 800 }, nu); assert.equal(soort('route').length, 1);
+  for (let z = 1000; z > 820; z -= 3) t(0, z, 0); assert.ok(soort('zeg').some(m => m.tekst === 'Ga hier rechtsaf.'));
+  for (let z = 820; z > 560; z -= 3) t(0, z, 0); assert.ok(soort('zeg').some(m => m.tekst === 'Ik pas de route aan.')); assert.equal(soort('route').length, 2);
+  const n = uit.length; t(0, 560, 0, { pauze: true }); assert.equal(uit.length, n + 1, 'tijdens pauze alleen de plek');
+  d.opdracht({ t: 'stop' }); assert.equal(soort('route').at(-1).lijn, null); d.opdracht({ t: 'naar', x: 'boef' }); d.truck(null); assert.equal(uit.at(-1).t, 'geen');
+});
+test('telemetrie: leest de juiste plekken en negeert een leeg geheugen', () => {
+  const b = Buffer.alloc(GROOTTE); assert.equal(ontleed(b), null); b[0] = 1; b.writeFloatLE(20, 948); b.writeFloatLE(25, 1068); b.writeFloatLE(310, 1000); b.writeFloatLE(800, 704); b.writeDoubleLE(-39000.5, 2200); b.writeDoubleLE(-12000, 2216); b.writeDoubleLE(.25, 2224);
+  const t = ontleed(b); assert.deepEqual([t.x, t.z, t.snelheid, t.max, t.brandstof, t.tank, t.pauze], [-39000.5, -12000, 20, 25, 310, 800, false]); assert.ok(Math.abs(t.koers - Math.PI / 2) < 1e-9);
 });

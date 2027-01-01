@@ -148,5 +148,14 @@ doek.addEventListener('keydown', e => {
 addEventListener('resize', () => teken());
 $('alleen').onchange = () => teken(); $('volgorde').onchange = paneel; $('heel').onclick = heelEuropa;
 $('profiel').onchange = e => { localStorage.profiel = e.target.value; stand.profiel = e.target.value; ververs().catch(toonFout); };
+// Koppelen met de telefoon
+let koppelKlok;
+async function koppel() {
+  const t = await haal('/api/telefoon').catch(() => ({ link: null }));
+  $('koppeltekst').textContent = t.link ? 'Scan de code met de camera van je telefoon. Deel hem niet: wie de code heeft, ziet waar je rijdt.' : 'De telefoon is nog niet ingesteld.';
+  if (t.link && $('qr').dataset.link !== t.link) { const c = qrcode(0, 'M'); c.addData(t.link); c.make(); $('qr').innerHTML = c.createSvgTag({ scalable: true, margin: 0 }); $('qr').dataset.link = t.link; }
+  $('koppelstaat').textContent = !t.link ? '' : !t.telefoons ? 'Nog geen telefoon verbonden.' : t.truck ? 'Telefoon verbonden, truck gevonden.' : 'Telefoon verbonden. Ik zoek je truck.';
+}
+$('telefoon').onclick = () => { $('koppel').showModal(); koppel(); koppelKlok = setInterval(koppel, 2000); }; $('koppel').onclose = () => clearInterval(koppelKlok);
 function toonFout(e) { $('laden').hidden = false; $('laden').classList.add('fout'); document.querySelector('#laden h1').textContent = 'Dat lukte niet'; $('ladentekst').textContent = e.message; }
 begin().catch(toonFout);

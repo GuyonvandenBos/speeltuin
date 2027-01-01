@@ -50,13 +50,17 @@ class Net {
         erbij(a * 2 + kijkt(a, w[1][0] - w[0][0], w[1][1] - w[0][1]), b * 2 + kijkt(b, w[q - 1][0] - w[q - 2][0], w[q - 1][1] - w[q - 2][1]), l, 0, d, w, m.rotonde);
       }
     }
-    this.n = N * 2; this.m = this.van.length;
+    this.echt = this.van.length; this.n = N * 2;
+    // Waar de weg ophoudt (een bedrijfsterrein of doodlopende straat) mag je keren.
+    const door = new Uint8Array(this.n), komt = new Uint8Array(this.n); for (const v of this.van) door[v] = 1; for (const v of this.naar) komt[v] = 1;
+    for (let s = 0; s < this.n; s++) if (komt[s] && !door[s] && door[s ^ 1]) erbij(s, s ^ 1, 300, 0, -1, [[this.x[s >> 1], this.z[s >> 1]], [this.x[s >> 1], this.z[s >> 1]]]);
+    this.m = this.van.length;
     this.eerste = new Int32Array(this.n + 1); for (const v of this.van) this.eerste[v + 1]++;
     for (let i = 0; i < this.n; i++) this.eerste[i + 1] += this.eerste[i];
     const plek = this.eerste.slice(); this.uit = new Int32Array(this.m); this.van.forEach((v, e) => { this.uit[plek[v]++] = e; });
     this.af = new Float64Array(this.n); this.via = new Int32Array(this.n); this.ronde = new Int32Array(this.n); this.nu = 0;
     this.vakken = new Map();
-    for (let e = 0; e < this.m; e++) {
+    for (let e = 0; e < this.echt; e++) {
       const a = this.van[e] >> 1, b = this.naar[e] >> 1, k = Math.max(1, Math.ceil(Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) / 150)); let vorig;
       for (let i = 0; i <= k; i++) { const v = Math.floor((this.x[a] + (this.x[b] - this.x[a]) * i / k) / 200) * 4096 + Math.floor((this.z[a] + (this.z[b] - this.z[a]) * i / k) / 200); if (v === vorig) continue; vorig = v; let l = this.vakken.get(v); if (!l) this.vakken.set(v, l = []); l.push(e); }
     }
@@ -155,6 +159,7 @@ function maakRoute(net, stukken, hier, doel) {
 }
 const richting = (p, achter) => { const n = p.length; if (!achter) { for (let i = 1; i < n; i++) if (Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]) > 3) return koers(p[i][0] - p[0][0], p[i][1] - p[0][1]); } else for (let i = n - 2; i >= 0; i--) if (Math.hypot(p[i][0] - p[n - 1][0], p[i][1] - p[n - 1][1]) > 3) return koers(p[n - 1][0] - p[i][0], p[n - 1][1] - p[i][1]); return koers(p[n - 1][0] - p[0][0], p[n - 1][1] - p[0][1]); };
 function actie(net, e) {
+  if (net.deel[e] < 0) return { soort: 'keren' };
   const v = net.van[e], keus = [...net.uit.subarray(net.eerste[v], net.eerste[v + 1])]; if (keus.length < 2) return null;
   if (net.rotonde[e]) return { soort: 'rotonde', afslag: keus.filter(k => net.lengte[k] < net.lengte[e]).length + 1 };
   const k0 = net.yaw[v >> 1] + (v & 1 ? Math.PI : 0), bocht = k => hoek(richting(net.punten(k), true) - k0) * 180 / Math.PI, mijn = bocht(e); // plus is links
@@ -163,6 +168,8 @@ function actie(net, e) {
   if (Math.abs(mijn) > 40) return { soort: mijn > 0 ? 'links' : 'rechts' };
   const naast = keus.filter(k => k !== e && Math.abs(bocht(k)) <= 40); if (!naast.length) return Math.abs(mijn) > 25 ? { soort: mijn > 0 ? 'links' : 'rechts' } : null;
   const z = zij(e), links = naast.every(k => zij(k) < z), rechts = naast.every(k => zij(k) > z);
+  // Blijf je gewoon op de doorgaande weg, dan hoeft er niets gezegd te worden.
+  if (naast.every(k => Math.abs(z) < Math.abs(zij(k)) - .7)) return null;
   return links ? { soort: 'links aanhouden' } : rechts ? { soort: 'rechts aanhouden' } : null;
 }
 module.exports = { Net, naarDoel, langsRood, opLijn, hoek, koers, LINKS };

@@ -1,7 +1,8 @@
 'use strict';
 // ETS2-kaart: laat zien welke wegen je nog mist. Draait alleen op deze computer en leest alleen; je saves blijven zoals ze zijn.
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const zoek = require('./lib/zoek'), { kaart, WEG } = require('./lib/wegen'), { ontdekt, info } = require('./lib/save'), { maakIndeler, NAMEN } = require('./lib/land');
+const zoek = require('./lib/zoek'), zlib = require('zlib'), { kaart, leesNet, WEG } = require('./lib/wegen'), { ontdekt, info } = require('./lib/save'), { maakIndeler, NAMEN } = require('./lib/land'),
+  { Dash } = require('./lib/dash'), { Brug, instelling } = require('./lib/brug'), telemetrie = require('./lib/telemetrie');
 
 const optie = n => { const a = process.argv.find(x => x.startsWith(`--${n}=`)); return a && a.slice(n.length + 3); };
 const POORT = Number(optie('poort') || 2319), CACHE = optie('cache') || zoek.cachemap(), SAVES = optie('saves');
@@ -21,7 +22,7 @@ async function laadKaart() {
     soort[i * 2] = d[1] === WEG ? 0 : 1; soort[i * 2 + 1] = li;
     lengte[i] = d[1] === WEG ? Math.hypot(d[2] - d[4], d[3] - d[5]) : 0;
   });
-  K = { n, vorm, soort, lengte, nrs, landen: landen.map(id => ({ id, naam: NAMEN[id] || id })), steden: k.steden };
+  K = { n, sleutel: k.sleutel, vorm, soort, lengte, nrs, landen: landen.map(id => ({ id, naam: NAMEN[id] || id })), steden: k.steden };
   start.klaar = true;
 }
 
@@ -64,6 +65,42 @@ async function standVeilig(id) {
   for (let poging = 0; ; poging++) try { return stand(id); } catch (e) { if (poging >= 4 || /^Ik kan/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 400)); }
 }
 
+// --- telefoon ---
+let T = null; // { brug, dash, tel, truck }
+async function startTelefoon() {
+  const i = instelling(CACHE); if (!i) return;
+  const nr = new Map(K.nrs.map((v, k) => [String(v), k])), t = T = { tel: 0, truck: false };
+  t.dash = new Dash({ net: () => leesNet(CACHE), stuur: m => t.brug.stuur(m), index: v => nr.get(v) });
+  let stop = null, tijd = 0;
+  const bij = async () => { // stuurt de stand opnieuw als het spel heeft opgeslagen
+    const s = kies().p?.saves[0]; if (!s || s.tijd === tijd || Date.now() - s.tijd < 1000) return; tijd = s.tijd;
+    const st = await standVeilig(), b = Buffer.from(st.status, 'base64'); t.dash.ontdekt(ontdekt(s.bestand)); await t.brug.bestand('status', b);
+  };
+  t.brug = await new Brug(i, {
+    telefoons(n, meer) {
+      t.tel = n;
+      if (n && !stop) { const s = (optie('proef') ? require('./tools/nep-truck') : telemetrie).volg(g => { t.truck = !!g; try { t.dash.truck(g); } catch (e) { console.error('Dash:', e.message); } }, t.dash, optie('proef')), k = setInterval(() => bij().catch(() => {}), 3000); stop = () => { s(); clearInterval(k); }; }
+      if (!n && stop) { stop(); stop = null; tijd = 0; t.truck = false; t.dash.hier = null; }
+      if (meer) tijd = 0;
+    },
+    async bericht(m) {
+      if (m.t !== 'hoi') return t.dash.opdracht(m);
+      if (m.kaart === K.sleutel) await t.brug.stuur({ t: 'kaartok' }); else await t.brug.bestand('kaart', kaartVoorTelefoon(), { sleutel: K.sleutel });
+      tijd = 0; await bij(); if (t.dash.gids) t.brug.stuur(t.dash.routeBericht()); if (!t.truck) t.brug.stuur({ t: 'geen' });
+    },
+  }).start();
+  console.log('Telefoon: klik in de kaart op "Op je telefoon".');
+}
+function kaartVoorTelefoon() {
+  const st = Buffer.from(JSON.stringify(K.steden.map(s => [leesbaar(s), Math.round(s.x), Math.round(s.z), GROOT.has(s.id) ? 1 : 0]).sort((a, b) => b[3] - a[3]))), kop = Buffer.alloc(8); kop.writeUInt32LE(K.n, 0); kop.writeUInt32LE(st.length, 4);
+  const v = new Int32Array(K.n * 4); let x = 0, z = 0;
+  for (let i = 0; i < K.n * 4; i += 4) { const a = Math.round(K.vorm[i]), b = Math.round(K.vorm[i + 1]); v[i] = a - x; v[i + 1] = b - z; v[i + 2] = Math.round(K.vorm[i + 2]) - a; v[i + 3] = Math.round(K.vorm[i + 3]) - b; x = a; z = b; }
+  return Buffer.concat([kop, st, Buffer.alloc((4 - (8 + st.length) % 4) % 4), Buffer.from(v.buffer), Buffer.from(Uint8Array.from({ length: K.n }, (_, i) => K.soort[i * 2]))]);
+}
+// Namen in een ander schrift zijn lastig te lezen; dan gebruiken we de naam die het spel intern heeft.
+const leesbaar = s => /\p{Script=Cyrillic}|\p{Script=Greek}/u.test(s.naam) ? s.id[0].toUpperCase() + s.id.slice(1).replace(/_/g, ' ') : s.naam;
+const GROOT = new Set(['london', 'paris', 'berlin', 'madrid', 'lisboa', 'roma', 'wien', 'warszawa', 'oslo', 'stockholm', 'helsinki', 'kobenhavn', 'amsterdam', 'brussel', 'budapest', 'prague', 'bucuresti', 'reykjavik', 'edinburgh', 'tallinn', 'riga', 'vilnius', 'istanbul', 'zagreb', 'milano', 'barcelona', 'marseille', 'hamburg', 'munchen', 'athens', 'sofia', 'beograd', 'petersburg']);
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer(async (q, a) => {
   const stuur = (type, b, code = 200) => { a.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); a.end(b); };
@@ -78,6 +115,7 @@ const server = http.createServer(async (q, a) => {
     if (u.pathname === '/api/soort') return stuur('application/octet-stream', Buffer.from(K.soort.buffer));
     if (u.pathname === '/api/steden') return json(K.steden);
     if (u.pathname === '/api/stand') return json(await standVeilig(id));
+    if (u.pathname === '/api/telefoon') return json(T?.brug ? { link: T.brug.link, telefoons: T.tel, truck: T.truck } : { link: null });
     if (u.pathname === '/api/live') {
       a.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); a.write(': hoi\n\n');
       let vorig = Number(u.searchParams.get('tijd')) || 0;
@@ -99,5 +137,5 @@ server.on('error', e => {
 server.listen(POORT, '127.0.0.1', () => {
   console.log(`ETS2-kaart: ${adres}\nLaat dit venster open. Stoppen: sluit het venster.`);
   open();
-  laadKaart().then(() => console.log(`Klaar: ${K.n} stukjes weg, ${K.steden.length} steden.`), e => { start.fout = e.message; console.error(e.message); });
+  laadKaart().then(() => { console.log(`Klaar: ${K.n} stukjes weg, ${K.steden.length} steden.`); return startTelefoon().catch(e => console.error('Telefoon:', e.message)); }, e => { start.fout = e.message; console.error(e.message); });
 });

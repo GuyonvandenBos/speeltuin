@@ -14,10 +14,28 @@ Vindt hij het spel of je saves niet? Start dan zelf:
 node server.js --spel="D:\SteamLibrary\steamapps\common\Euro Truck Simulator 2" --saves="C:\pad\naar\profiles"
 ```
 
+## Op je telefoon
+
+Klik in de kaart op **Op je telefoon** en scan de code. Je krijgt een grote kaart die met je meedraait, je snelheid, de limiet en je brandstof, en een Nederlandse stem.
+
+- **Zoek rode wegen** maakt een rondje langs wegen die je nog mist. Het wordt vanzelf langer zolang je rijdt.
+- Tik op de kaart om ergens heen te gaan: **Snelste**, of **Langs rood** als je onderweg gemiste wegen wilt meepakken.
+- Wat je rijdt wordt meteen groen, ook voordat het spel opslaat.
+
+Eenmalig nodig:
+
+1. De telemetrieplugin [scs-telemetry](https://github.com/RenCloud/scs-sdk-plugin) in `bin/win_x64/plugins` van het spel. ETS2LA zet hem daar ook neer.
+2. Het doorgeefluik op Cloudflare (gratis): `cd brug`, `npx wrangler deploy`, en daarna `npx wrangler secret put TOKEN` met een lang, willekeurig woord.
+3. `%LOCALAPPDATA%\ets2-kaart\brug.json` met `{ "adres": "https://ets2-brug.<naam>.workers.dev", "token": "<hetzelfde woord>" }`.
+
+Uitproberen zonder het spel: `node server.js --proef=-32900,-7600` laat een nagemaakte truck rijden.
+
+Dit kan hij nog niet: rijstrookhulp, veerboten, en de bestemming van je lading overnemen.
+
 ## Goed om te weten
 
 - **Hij leest alleen.** Aan je saves en het spel verandert niets. De uitgelezen kaart en het begin van je dag staan in `%LOCALAPPDATA%\ets2-kaart`; die map mag je altijd weggooien.
-- **Alles blijft op je pc.** De server is alleen vanaf deze computer te bereiken en stuurt niets door.
+- **Alles blijft op je pc.** De server is alleen vanaf deze computer te bereiken. Gebruik je je telefoon, dan gaan de gegevens versleuteld via je eigen Cloudflare-account. De sleutel zit in de QR-code, dus Cloudflare kan niets lezen. Deel de code niet.
 - **Het grote percentage komt uit je save** en is dus hetzelfde als in het spel. De percentages per land zijn een schatting: ze tellen de lengte van de wegen, en bij een grens kan een weg bij het buurland terechtkomen.
 - **Kaartmods zoals ProMods zitten er niet in.** Bij een profiel met zo'n mod klopt de kaart niet.
 - Een dag loopt tot 4 uur 's nachts.
@@ -31,9 +49,12 @@ node server.js --spel="D:\SteamLibrary\steamapps\common\Euro Truck Simulator 2" 
 | `lib/save.js` | leest de ontdekte wegen uit je save |
 | `lib/zoek.js` | vindt Steam, het spel en je profielen |
 | `lib/land.js` | deelt wegen in bij een land |
+| `lib/route.js`, `lib/gids.js` | rekenen routes uit en bepalen wat de stem zegt |
+| `lib/telemetrie.js`, `lib/dash.js` | volgen je truck |
+| `lib/brug.js`, `brug/` | de versleutelde verbinding en het telefoonscherm |
 | `server.js` | de kaart en je stand voor de browser |
 | `public/` | de pagina zelf |
 
 De kaartbestanden hebben geen openbare beschrijving. `lib/wegen.js` herkent onderdelen daarom aan hun vaste vorm. Na een grote update van het spel kan dat aanpassing nodig hebben.
 
-Testen kan zonder het spel: `node --test tools/test.js`. Landgrenzen: [Natural Earth](https://www.naturalearthdata.com) (publiek domein); opnieuw maken met `tools/maak-europa.mjs`.
+Testen kan zonder het spel: `node --test tools/*.test.js`. Landgrenzen: [Natural Earth](https://www.naturalearthdata.com) (publiek domein); opnieuw maken met `tools/maak-europa.mjs`.

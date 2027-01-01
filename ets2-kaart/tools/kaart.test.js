@@ -1,5 +1,5 @@
 'use strict';
-// node --test tools/test.js
+// node --test tools/*.test.js
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn } = require('child_process');
 const maak = require('./namaak'), { kaart } = require('../lib/wegen'), { ontdekt, info, getal } = require('../lib/save'), { cityhash } = require('../lib/cityhash'), { naam } = require('../lib/zoek');
 const N = k => 0x4f00000000000000n + BigInt(k), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets2-test-'));
