@@ -236,8 +236,8 @@ function actie(net, e) {
   const b = net.boot.get(e); if (b) return { soort: b.trein ? 'trein' : 'boot', naar: b.naar };
   if (net.deel[e] < 0) return { soort: 'keren' };
   const v = net.van[e], keus = [...net.uit.subarray(net.eerste[v], net.eerste[v + 1])]; if (keus.length < 2) return null;
-  if (net.rotonde[e]) return { soort: 'rotonde', afslag: keus.filter(k => net.lengte[k] < net.lengte[e]).length + 1 };
   const k0 = net.yaw[v >> 1] + (v & 1 ? Math.PI : 0), bocht = k => hoek(richting(net.punten(k), true) - k0) * 180 / Math.PI, mijn = bocht(e); // plus is links
+  if (net.rotonde[e]) return { soort: 'rotonde', afslag: keus.filter(k => net.lengte[k] < net.lengte[e]).length + 1, hoek: Math.round(mijn), links: LINKS(net.x[v >> 1], net.z[v >> 1]) };
   const zij = k => { const p = net.punten(k), a = p[0], b = p.at(-1), dx = b[0] - a[0], dz = b[1] - a[1]; return -Math.cos(k0) * dx + Math.sin(k0) * dz; }; // plus is links
   if (Math.abs(mijn) > 150) return { soort: 'keren' };
   if (Math.abs(mijn) > 40) return { soort: mijn > 0 ? 'links' : 'rechts' };

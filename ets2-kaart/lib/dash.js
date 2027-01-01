@@ -33,7 +33,7 @@ class Dash {
       return this.stuur({ t: 'gids', s: r1(this.gids.langs), over: null, actie: null, rest: Math.max(0, Math.round(this.gids.r.eind - this.gids.langs)), terrein: true });
     }
     const g = this.gids.stap(t, dt);
-    this.stuur({ t: 'gids', s: r1(g.langs), over: g.over === null ? null : Math.round(g.over), actie: g.actie && { soort: g.actie.soort, afslag: g.actie.afslag, naar: g.actie.naar }, stroken: g.stroken || undefined, rest: Math.max(0, Math.round(g.rest)) });
+    this.stuur({ t: 'gids', s: r1(g.langs), over: g.over === null ? null : Math.round(g.over), actie: g.actie && { soort: g.actie.soort, afslag: g.actie.afslag, naar: g.actie.naar, hoek: g.actie.hoek, links: g.actie.links }, stroken: g.stroken || undefined, rest: Math.max(0, Math.round(g.rest)) });
     if (g.klaar && this.doel.tussen) return this.aangekomen();
     if (g.zeg && !(g.klaar && this.doel.rondje)) this.zeg(g.zeg, g.spoed);
     if (g.klaar && !this.doel.rondje) return this.stop();

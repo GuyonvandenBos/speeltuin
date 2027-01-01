@@ -4,7 +4,7 @@ const PIJL = {
   links: 'M34 42V26a8 8 0 0 0-8-8H10M19 8 9 18l10 10', rechts: 'M14 42V26a8 8 0 0 1 8-8h16M29 8l10 10-10 10',
   'links aanhouden': 'M28 43V30L14 12M13 24V10h13', 'rechts aanhouden': 'M20 43V30l14-18M35 24V10H22', keren: 'M34 42V18a10 10 0 0 0-20 0v14M5 24l9 10 9-10',
   boot: 'M8 30h32l-5 11H13zM14 30V19h20v11M24 19V9', trein: 'M14 8h20v25H14zM14 22h20M18 42l4-9M30 42l-4-9',
-  rotonde: 'M24 45V34M24 34a10 10 0 1 1 10-10M34 24h10M38 17l7 7-7 7', recht: 'M24 42V8M13 19 24 7l11 12' };
+  recht: 'M24 42V8M13 19 24 7l11 12' };
 const STROOK = { d: 'M13 31V5M7 11l6-6 6 6', l: 'M13 31V19a6 6 0 0 0-6-6H4M8 8l-5 5 5 5', r: 'M13 31V19a6 6 0 0 1 6-6h3M18 8l5 5-5 5', sl: 'M14 31V21L6 8M5 15V7h8', sr: 'M12 31V21l8-13M21 15V7h-8' };
 const WAT = { links: 'Linksaf', rechts: 'Rechtsaf', 'links aanhouden': 'Links aanhouden', 'rechts aanhouden': 'Rechts aanhouden', keren: 'Keren' };
 let ws, sleutel, kamer, K = null, steden = [], status, europa, stukken = {}, route = null, gids = null, pos = [], keus = null, plaatsen = [], taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
@@ -94,6 +94,12 @@ function meters(m) {
   $('v').textContent = m.v; $('max').hidden = !m.max; $('max').textContent = m.max; $('meters').classList.toggle('hard', m.max > 0 && m.v > m.max + 3);
   $('brandstof').hidden = !m.tank; $('liter').textContent = `${m.b} liter`; const d = m.tank ? m.b / m.tank : 0; $('peil').style.width = d * 100 + '%'; $('brandstof').classList.toggle('leeg', d < .15);
 }
+// Rotonde met de echte afslag. `h`: hoeveel graden je draait (plus is links). In Groot-Brittannië ga je met de klok mee, elders ertegenin.
+function rotonde(h, links) {
+  if (!links && h < -150) h += 360; if (links && h > 150) h -= 360; h = links ? Math.max(-155, h) : Math.min(155, h); // bijna helemaal rond
+  const r = h * Math.PI / 180, x = -Math.sin(r), y = -Math.cos(r), p = (a, b = 0) => `${(24 + x * a - y * b).toFixed(1)} ${(24 + y * a + x * b).toFixed(1)}`, rond = 180 + (links ? -h : h);
+  return `M24 46V34A10 10 0 ${rond > 180 ? 1 : 0} ${links ? 1 : 0} ${p(10)}L${p(21)}M${p(14.5, -6.5)}L${p(21)}L${p(14.5, 6.5)}`;
+}
 let strookWas = '';
 function toonStroken(l) {
   const k = JSON.stringify(l || ''); if (k === strookWas) return; strookWas = k; $('stroken').hidden = !l; if (!l) return;
@@ -101,7 +107,7 @@ function toonStroken(l) {
   $('stroken').replaceChildren(...l.map(([ok, p]) => { const li = document.createElement('li'); li.className = ok ? 'goed' : ''; const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 26 34'); for (const q of [...p].reverse()) { const d = document.createElementNS('http://www.w3.org/2000/svg', 'path'); d.setAttribute('d', STROOK[q] || STROOK.d); s.append(d); } li.append(s); return li; }));
 }
 function actie() {
-  toonStroken(gids.stroken); const a = gids.actie; $('actie').hidden = false; $('pijl').setAttribute('d', PIJL[a?.soort] || PIJL.recht);
+  toonStroken(gids.stroken); const a = gids.actie; $('actie').hidden = false; $('ring').toggleAttribute('hidden', a?.soort !== 'rotonde'); $('pijl').setAttribute('d', a?.soort === 'rotonde' ? rotonde(a.hoek ?? 0, !!a.links) : PIJL[a?.soort] || PIJL.recht);
   $('over').textContent = a ? afstand(gids.over) : gids.terrein ? 'Terrein' : 'Rechtdoor'; $('wat').textContent = !a ? gids.terrein ? 'Rijd naar de weg' : 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : a.naar ? `${a.soort === 'boot' ? 'Boot' : 'Trein'} naar ${a.naar}` : WAT[a.soort];
   $('rest').textContent = route?.tussen ? `Nog ${afstand(gids.rest)} tot ${route.tussen === 'tank' ? 'tanken' : 'rusten'}` : route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
 }

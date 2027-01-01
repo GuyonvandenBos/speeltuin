@@ -141,3 +141,10 @@ test('rijstroken uit een kruispuntbestand: van links naar rechts, met alle uitga
   [[2, 0, 2, -40], [-2, 0, -2, -20], [-2, -20, 20, -40]].forEach(([x, z, x2, z2], i) => { const o = C + i * 132; v3(o + 16, x, z); v3(o + 28, x2, z2); b.writeFloatLE(40, o + 72); for (let k = 0; k < 8; k++) b.writeInt32LE(-1, o + 76 + k * 4); });
   b.writeInt32LE(2, C + 132 + 76); assert.deepEqual(leesPpd(b).stroken, [[[2], [1]], [], []]);
 });
+test('rotonde: hoek van de afslag en de rijkant, in Engeland links', () => {
+  const maak = (x, z) => { const paden = []; for (const [j, l] of [[1, 30], [2, 50], [3, 70]]) paden.push([0, j, l, [kanten[2].slice(0, 2).map(v => -v), [0, 0], kanten[j === 1 ? 1 : j === 2 ? 2 : 3].slice(0, 2)]]);
+    return new Net({ knopen: [['z', x, z + 10, 0], ['o', x + 10, z, W], ['n', x, z - 10, 0], ['w', x - 10, z, W], ['s', x, z + 300, 0], ['oo', x + 300, z, W], ['nn', x, z - 300, 0], ['ww', x - 300, z, W]], wegsoorten: { twee: [1, 1, 0] },
+      wegen: [['1', 's', 'z', 'twee', 0, 0], ['2', 'oo', 'o', 'twee', 0, 0], ['3', 'n', 'nn', 'twee', 0, 0], ['4', 'w', 'ww', 'twee', 0, 0]], kruispunten: [['5', 'r', 0, ['z', 'o', 'n', 'w'], 0]], modellen: { r: { kanten, paden, rotonde: true } } }); };
+  const a = (x, z, dx, dz) => naarDoel(maak(x, z), { x, z: z + 200, koers: 0 }, { x: x + dx, z: z + dz }).acties[0];
+  assert.deepEqual(a(0, 0, 200, 0), { soort: 'rotonde', afslag: 1, hoek: -90, links: false, bij: 290 }); assert.deepEqual([a(0, 0, -200, 0).hoek, a(0, 0, -200, 0).afslag], [90, 3]); assert.equal(a(-45000, -20000, 200, 0).links, true);
+});

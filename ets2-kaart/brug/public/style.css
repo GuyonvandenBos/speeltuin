@@ -35,3 +35,4 @@ body.lading #meters,body.lading nav{bottom:calc(150px + var(--b))}
 #stroken li{flex:0 1 46px;height:44px;border-radius:9px;display:grid;place-items:center;background:#0e141c;border:1px solid var(--lijn)} #stroken .goed{background:#1d4f80;border-color:var(--route)}
 #actie #stroken svg{width:26px;height:34px;stroke-width:3;stroke:#5c6d82} #stroken .goed path:last-child{stroke:#fff}
 #actie:has(#stroken:not([hidden]))~#melding{top:calc(176px + var(--t))}
+#ring{stroke:#3a4a5e} #ring[hidden]{display:none}
