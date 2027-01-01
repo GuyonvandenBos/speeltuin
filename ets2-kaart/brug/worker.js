@@ -1,5 +1,6 @@
 // Doorgeefluik tussen de pc met het spel en de telefoon. Het ziet alleen versleutelde berichten en bewaart niets.
 import { DurableObject } from 'cloudflare:workers';
+import PAGINA from './pagina.js';
 const MAX_BERICHT = 400000, MAX_TELEFOONS = 4;
 
 // De worker kent alleen de SHA-256 van het token; het token zelf staat alleen op de pc.
@@ -8,10 +9,17 @@ const klopt = async (token, hash) => {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return crypto.subtle.timingSafeEqual(h, Uint8Array.from(hash.match(/../g), x => parseInt(x, 16)));
 };
+function pagina(vraag) {
+  const p = Object.hasOwn(PAGINA, new URL(vraag.url).pathname) && PAGINA[new URL(vraag.url).pathname];
+  if (!p || !['GET', 'HEAD'].includes(vraag.method)) return new Response('Bestaat niet.', { status: 404 });
+  const headers = { 'content-type': p.type, etag: p.merk, 'cache-control': 'no-cache', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' };
+  if (vraag.headers.get('if-none-match')?.includes(p.merk)) return new Response(null, { status: 304, headers });
+  return new Response(p.tekst ? p.inhoud : Uint8Array.from(atob(p.inhoud), c => c.charCodeAt(0)), { headers });
+}
 export default {
   async fetch(vraag, env) {
     const m = /^\/kamer\/([0-9a-f]{32})$/.exec(new URL(vraag.url).pathname);
-    if (!m) return env.PAGINA.fetch(vraag);
+    if (!m) return pagina(vraag);
     if (vraag.headers.get('upgrade') !== 'websocket') return new Response('Alleen voor de app.', { status: 426 });
     // De pc laat zien dat hij van jou is; een telefoon komt alleen binnen als de pc er al is.
     const [soort, token] = (vraag.headers.get('sec-websocket-protocol') || '').split(',').map(s => s.trim());
