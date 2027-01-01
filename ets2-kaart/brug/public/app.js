@@ -18,7 +18,7 @@ async function sleutels() {
 }
 function verbind() {
   ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/kamer/${kamer}`, ['ets2']); ws.binaryType = 'arraybuffer'; let rij = Promise.resolve(), klok;
-  ws.onopen = async () => { klok = setInterval(() => ws.readyState === 1 && ws.send('ping'), 25000); stuur({ t: 'hoi', kaart: (await bewaard('sleutel')) || null }); };
+  ws.onopen = async () => { klok = setInterval(() => ws.readyState === 1 && ws.send('ping'), 25000); stuur({ t: 'hoi', kaart: (await bewaard('tekeningsleutel')) || null }); };
   ws.onmessage = e => { if (typeof e.data === 'string') return; rij = rij.then(async () => { const b = new Uint8Array(e.data); await ontvang(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, sleutel, b.subarray(12))))); }).catch(x => console.warn(x.message)); };
   ws.onclose = e => { clearInterval(klok); meld(e.code === 4001 ? 'Start de kaart op je pc.' : 'Verbinding kwijt. Ik probeer het opnieuw.', true); setTimeout(verbind, e.code === 4001 ? 5000 : 2000); };
 }
@@ -41,11 +41,11 @@ async function ontvang(m) {
   else if (m.t === 'lading') { lading = m.l; toonLading(); }
   else if (m.t === 'buurt') toonBuurt(m.l);
   else if (m.t === 'fout') meld(m.tekst);
-  else if (m.t === 'kaartok') await kaart(await bewaard('kaart'));
+  else if (m.t === 'kaartok') await kaart(await bewaard('tekening'));
   else if (m.t === 'stuk') {
     const s = stukken[m.naam] ??= []; if (m.i === 0) s.length = 0; s[m.i] = b64(m.d); if (!K) meld(`Kaart laden: ${Math.round((m.i + 1) / m.van * 100)}%`, true);
     if (m.i < m.van - 1) return; delete stukken[m.naam]; const b = new Uint8Array(await new Blob(s).arrayBuffer());
-    if (m.naam === 'kaart') { await bewaar('kaart', b); await bewaar('sleutel', m.sleutel); await kaart(b); }
+    if (m.naam === 'kaart') { if (!m.sleutel.startsWith('tekening')) return meld('Sluit ETS2-kaart.exe op je pc en start hem opnieuw.', true); await bewaar('tekening', b); await bewaar('tekeningsleutel', m.sleutel); await bewaar('kaart', null); await kaart(b); }
     if (m.naam === 'plaatsen') plaatsen = JSON.parse(new TextDecoder().decode(await pakUit(b)));
     if (m.naam === 'status') { status = await pakUit(b); K?.zetAlles(status); }
   }

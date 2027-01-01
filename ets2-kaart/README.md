@@ -51,6 +51,7 @@ Dit kan hij nog niet: rijstrookhulp.
 | `lib/wegen.js` | haalt wegen, kruispunten en steden uit de kaart |
 | `lib/save.js` | leest de ontdekte wegen uit je save |
 | `lib/zoek.js` | vindt Steam, het spel en je profielen |
+| `lib/ppd.js`, `lib/vorm.js`, `brug/public/tekening.js` | tekenen bochten, kruispunten en terreinen zoals het spel dat doet |
 | `lib/land.js` | deelt wegen in bij een land |
 | `lib/route.js`, `lib/gids.js` | rekenen routes uit en bepalen wat de stem zegt |
 | `lib/telemetrie.js`, `lib/dash.js` | volgen je truck |
