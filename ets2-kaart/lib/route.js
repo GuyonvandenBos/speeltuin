@@ -154,7 +154,8 @@ function naarDoel(net, hier, doel, { rood = false, gemist = () => false } = {}) 
     if (e === start.e && goed.has(e) && !doel.ingang && opLijn(net.punten(e), doel.x, doel.z).langs > start.langs) return maakRoute(net, [e], hier, doel);
     const pad = net.zoek([[net.naar[e], 0]], gewicht, k => goed.has(k)); if (pad) return { ...maakRoute(net, [e, ...pad], hier, doel), eerstKeren: e !== start.e };
   }
-  return null;
+  // Is de ingang van het terrein niet te bereiken, dan tot de dichtstbijzijnde weg.
+  return doel.ingang ? naarDoel(net, hier, { x: doel.x, z: doel.z }, { rood, gemist }) : null;
 }
 const ander = (net, start, hier) => net.bij(hier.x, hier.z, hier.koers + Math.PI)[0]?.e ?? null;
 // Rijdt steeds naar het dichtstbijzijnde stuk dat je nog mist, tot de route lang genoeg is.
