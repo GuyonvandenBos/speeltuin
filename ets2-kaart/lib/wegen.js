@@ -24,6 +24,7 @@ function grenzen(b, q) {
   // Getal 4 en 5 zijn de diagonalen: (x + z) / 2 en (x - z) / 2. Die moeten bij x en z passen, anders is het toeval.
   const [x, , z, d, e, x2, , z2, d2, e2] = f, r = 2;
   if (d < (x + z) / 2 - r || d2 > (x2 + z2) / 2 + r || e < (x - z2) / 2 - r || e2 > (x2 - z) / 2 + r) return null;
+  if (x2 - x < 0.5 && z2 - z < 0.5) return null; // een echt onderdeel heeft altijd een omvang
   return { x: (x + x2) / 2, z: (z + z2) / 2, vak: [x, z, x2, z2] };
 }
 
