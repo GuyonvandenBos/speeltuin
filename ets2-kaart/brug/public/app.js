@@ -111,7 +111,7 @@ function meters(m) {
 }
 function actie() {
   const a = gids.actie; $('actie').hidden = false; $('pijl').setAttribute('d', PIJL[a?.soort] || PIJL.recht);
-  $('over').textContent = a ? afstand(gids.over) : 'Rechtdoor'; $('wat').textContent = !a ? 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : a.naar ? `${a.soort === 'boot' ? 'Boot' : 'Trein'} naar ${a.naar}` : WAT[a.soort];
+  $('over').textContent = a ? afstand(gids.over) : gids.terrein ? 'Terrein' : 'Rechtdoor'; $('wat').textContent = !a ? gids.terrein ? 'Rijd naar de weg' : 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : a.naar ? `${a.soort === 'boot' ? 'Boot' : 'Trein'} naar ${a.naar}` : WAT[a.soort];
   $('rest').textContent = route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
 }
 const melden = { vast: false, klok: 0 };

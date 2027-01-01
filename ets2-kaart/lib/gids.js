@@ -29,9 +29,9 @@ class Gids {
   // Geeft { langs, af, weg, klaar, actie, over, rest, zeg }.
   stap({ x, z, koers, snelheid }, dt = .2) {
     const r = this.r, van = Math.max(0, this.i - 8), tot = Math.min(r.lijn.length, this.i + 60);
-    const q = opLijn(r.lijn.slice(van, tot), x, z);
-    if (q.af < 35) { this.i = van + q.i; this.langs = r.s[van] + q.langs; }
-    const fout = q.af > 45 || (q.af > 18 && snelheid > 3 && Math.abs(hoek(q.koers - koers)) > 1);
+    const q = opLijn(r.lijn.slice(van, tot), x, z, koers), scheef = Math.abs(hoek(q.koers - koers));
+    if (q.af < 35 && scheef < 2) { this.i = van + q.i; this.langs = r.s[van] + q.langs; }
+    const fout = q.af > 45 || (snelheid > 3 && (q.af > 18 ? scheef > 1 : scheef > 2.4));
     this.mis = fout ? this.mis + dt : 0;
     const k = r.acties.findIndex(a => a.bij > this.langs - 8), a = r.acties[k], over = a ? a.bij - this.langs : null, rest = r.eind - this.langs;
     const uit = { langs: this.langs, af: q.af, weg: this.mis > 2.5, klaar: rest < 25, actie: a || null, over, rest, zeg: null, spoed: false };

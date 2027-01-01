@@ -94,6 +94,11 @@ class Net {
     this.langsVan.set(e, l = [...s]); return l;
   }
 
+  // Rijd je echt op een weg: dichtbij en in de richting van die weg?
+  opWeg(x, z, k, alleenWegen = false) { return this.bij(x, z, k, 16).some(q => (!alleenWegen || !this.vorm[q.e]) && Math.abs(hoek(q.koers - k)) < .7); }
+  // Op een bedrijventerrein: vlak bij een bedrijf en niet op een doorgaande weg.
+  opTerrein(x, z, k) { return this.bedrijven.some(b => Math.hypot(b[3] - x, b[4] - z) < 140) && !this.opWeg(x, z, k, true); }
+
   punten(e) {
     if (this.vorm[e]) return this.vorm[e];
     const a = this.van[e] >> 1, b = this.naar[e] >> 1, l = Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]), t1 = this.van[e] & 1 ? Math.PI : 0, t2 = this.naar[e] & 1 ? Math.PI : 0;
@@ -130,12 +135,14 @@ class Net {
   }
 }
 
-function opLijn(p, x, z) {
-  let best = { af: Infinity }, s = 0;
+// Met `kijk` telt de rijrichting mee, want een route kan dezelfde weg heen en terug gebruiken.
+function opLijn(p, x, z, kijk = null) {
+  let best = { af: Infinity, kosten: Infinity }, s = 0;
   for (let i = 1; i < p.length; i++) {
     const [ax, az] = p[i - 1], dx = p[i][0] - ax, dz = p[i][1] - az, l = Math.hypot(dx, dz); if (!l) continue;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (l * l))), af = Math.hypot(ax + dx * t - x, az + dz * t - z);
-    if (af < best.af) best = { af, langs: s + t * l, koers: koers(dx, dz), i };
+    const k = koers(dx, dz), kosten = af + (kijk === null ? 0 : 20 * (1 - Math.cos(k - kijk)));
+    if (kosten < best.kosten) best = { af, kosten, langs: s + t * l, koers: k, i };
     s += l;
   }
   return best;
@@ -148,6 +155,11 @@ function naarDoel(net, hier, doel, { rood = false, gemist = () => false } = {}) 
   let goed = new Set(); if (K?.length) for (let e = 0; e < net.echt; e++) if (K.includes(net.naar[e] >> 1)) goed.add(e);
   if (goed.size) doel = { ...doel, ingang: true }; else { const eind = net.bij(doel.x, doel.z, null, 1500).slice(0, 12); if (!eind.length) return null; goed = new Set(eind.filter(q => q.af < eind[0].af + 15).map(q => q.e)); }
   const gewicht = rood ? e => net.lengte[e] * (gemist(net.deel[e]) ? .35 : 1.3) : e => net.lengte[e] / SNEL[net.klasse[e]] * 60;
+  // Vanaf een terrein kun je beide kanten op, dus dan kiezen we de kant die het snelst is.
+  if (hier.koers === null) {
+    const s = net.bij(hier.x, hier.z).filter(q => q.af < start.af + 12), pad = net.zoek(s.map(q => [net.naar[q.e], 0]), gewicht, k => goed.has(k)), e = pad && s.find(q => net.naar[q.e] === net.van[pad[0]]);
+    return e ? maakRoute(net, [e.e, ...pad], hier, doel) : doel.ingang ? naarDoel(net, hier, { x: doel.x, z: doel.z }, { rood, gemist }) : null;
+  }
   // Loopt de weg dood in je rijrichting, dan mag je eerst keren.
   for (const e of [start.e, ander(net, start, hier)]) {
     if (e === null) continue;

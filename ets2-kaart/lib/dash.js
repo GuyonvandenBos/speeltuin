@@ -23,13 +23,19 @@ class Dash {
     if (t.pauze) return;
     this.gehad(t, nu); if (!this.gids) return;
     if (sprong) return this.reken(nu); // van de boot, of met een sleepwagen verplaatst
+    // Op een terrein is er geen weg om te volgen: niets zeggen en niets herberekenen tot je weer op de weg rijdt.
+    if (this.terrein(t)) {
+      if (this.doel.lading && Math.hypot(t.x - this.doel.x, t.z - this.doel.z) < 140) { this.zeg(ZIN.eind); return this.stop(); }
+      return this.stuur({ t: 'gids', s: r1(this.gids.langs), over: null, actie: null, rest: Math.max(0, Math.round(this.gids.r.eind - this.gids.langs)), terrein: true });
+    }
     const g = this.gids.stap(t, dt);
     this.stuur({ t: 'gids', s: r1(g.langs), over: g.over === null ? null : Math.round(g.over), actie: g.actie && { soort: g.actie.soort, afslag: g.actie.afslag, naar: g.actie.naar }, rest: Math.max(0, Math.round(g.rest)) });
     if (g.zeg && !(g.klaar && this.doel.rondje)) this.zeg(g.zeg, g.spoed);
     if (g.klaar && !this.doel.rondje) return this.stop();
     if (nu - (this.gerekend || 0) < 5000) return;
-    if (g.weg) { this.zeg(ZIN.anders); this.reken(nu); } else if (this.doel.rondje && g.rest < 1200) this.reken(nu);
+    if (g.weg) { if (!this.net.opWeg(t.x, t.z, t.koers)) return; if (nu - (this.gemeld || 0) > 45000) this.zeg(ZIN.anders); this.gemeld = nu; this.reken(nu); } else if (this.doel.rondje && g.rest < 1200) this.reken(nu);
   }
+  terrein(t) { return this.net.opTerrein(t.x, t.z, t.koers); }
   // Je lading uit het spel. Rijd je nog nergens heen, dan begint de route vanzelf.
   opdrachtVan(l, nu) {
     const k = l ? [l.naar.stadId, l.naar.bedrijfId, l.van.bedrijfId, l.wat, l.geladen].join('|') : ''; if (k === (this.ladingWas || '')) return; this.ladingWas = k;
@@ -62,10 +68,10 @@ class Dash {
   reken(nu, eerste = false) {
     this.gerekend = nu;
     if (!this.hier) { this.doel = this.gids = null; return this.stuur({ t: 'fout', tekst: 'Ik zie je truck nog niet. Stap in het spel in je cabine.' }); }
-    const o = { gemist: this.gemist, rood: this.doel.rood }, r = this.doel.rondje ? langsRood(this.net, this.hier, this.gemist, undefined, d => this.hard?.has(d)) : naarDoel(this.net, this.hier, this.doel, o);
+    const o = { gemist: this.gemist, rood: this.doel.rood }, los = this.terrein(this.hier), r = this.doel.rondje ? langsRood(this.net, this.hier, this.gemist, undefined, d => this.hard?.has(d)) : naarDoel(this.net, los ? { ...this.hier, koers: null } : this.hier, this.doel, o);
     if (!r) { if (!eerste && this.gids) return false; this.doel = this.gids = null; this.stuur({ t: 'fout', tekst: 'Ik kan vanaf hier geen route vinden. Rijd een stukje door en probeer het nog eens.' }); return false; }
     this.gids = new Gids(r); this.stuur(this.routeBericht());
-    if (r.eerstKeren) this.zeg(ZIN.keer); else if (eerste) this.zeg(this.doel.rondje ? ZIN.rondje : ZIN.klaar);
+    if (r.eerstKeren && !los) this.zeg(ZIN.keer); else if (eerste) this.zeg(this.doel.rondje ? ZIN.rondje : ZIN.klaar);
   }
   routeBericht() { const r = this.gids.r; return { t: 'route', lijn: r.lijn.map(p => [Math.round(p[0]), Math.round(p[1])]), s: r.s.map(r1), begin: r1(r.begin), eind: r1(r.eind), rondje: !!this.doel.rondje, lading: !!this.doel.lading, doel: this.doel.rondje ? null : [this.doel.x, this.doel.z] }; }
   stop() { this.doel = this.gids = null; this.stuur({ t: 'route', lijn: null }); }

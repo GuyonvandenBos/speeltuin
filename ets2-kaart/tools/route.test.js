@@ -89,3 +89,13 @@ test('lading: route start vanzelf, tot de ingang van het bedrijf, en met de boot
   t(9000, 590, { lading: null }); assert.equal(d.gids, null); assert.equal(uit.filter(m => m.t === 'lading').at(-1).l, null);
   d.opdracht({ t: 'rondje' }, nu); const aantal = uit.filter(m => m.t === 'route').length; t(9000, 580); assert.equal(uit.filter(m => m.t === 'route').length, aantal, 'een lopend rondje gaat voor'); assert.ok(d.lading);
 });
+test('terrein: stil zolang je er rondrijdt, daarna de goede kant op, en een keer herberekenen als je verkeerd gaat', () => {
+  const uit = [], n = { ...ruwNet, bedrijven: [['hier', 'posped', 'geen', 60, 1000]] }, d = new Dash({ net: () => n, stuur: m => uit.push(m), index: () => 1 }), soort = t => uit.filter(m => m.t === t); d.ontdekt(new Set()); let nu = 1e6;
+  const t = (x, z, koers) => d.truck({ x, z, koers, snelheid: 6, max: 22, brandstof: 1, tank: 2, pauze: false, lading: null }, nu += 200);
+  t(60, 1000, 2); d.opdracht({ t: 'naar', x: 200, z: 1200 }, nu); // de bestemming ligt zuidelijk; vanaf het terrein mag dat meteen
+  const r = d.gids.r; assert.ok(r.eind - r.begin < 420, 'zonder omweg: ' + (r.eind - r.begin)); assert.ok(!r.eerstKeren);
+  const zinnen = soort('zeg').length; for (let i = 0; i < 400; i++) t(60 + 25 * Math.cos(i / 20), 1000 + 25 * Math.sin(i / 20), i / 20); // 80 seconden rondjes
+  assert.equal(soort('route').length, 1); assert.equal(soort('zeg').length, zinnen); assert.ok(soort('gids').at(-1).terrein);
+  for (let i = 0; i < 60; i++) t(0, 1000 - i * 3, 0); // toch naar het noorden
+  assert.equal(soort('route').length, 2); assert.equal(soort('zeg').filter(m => m.tekst.nl === 'Ik pas de route aan.').length, 1);
+});
