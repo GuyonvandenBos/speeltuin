@@ -3,9 +3,9 @@ const $ = i => document.getElementById(i), doek = $('kaart'), ctx = doek.getCont
 const KLEUR = ['#ff6a5c', '#6f8299', '#3ddc97'], VAK = 1500, PIJL = {
   links: 'M34 42V26a8 8 0 0 0-8-8H10M19 8 9 18l10 10', rechts: 'M14 42V26a8 8 0 0 1 8-8h16M29 8l10 10-10 10',
   'links aanhouden': 'M28 43V30L14 12M13 24V10h13', 'rechts aanhouden': 'M20 43V30l14-18M35 24V10H22', keren: 'M34 42V18a10 10 0 0 0-20 0v14M5 24l9 10 9-10',
-  rotonde: 'M24 44V34M24 34a10 10 0 1 1 7-3M33 20l8-8M31 11h11v11', recht: 'M24 42V8M13 19 24 7l11 12' };
+  rotonde: 'M24 45V34M24 34a10 10 0 1 1 10-10M34 24h10M38 17l7 7-7 7', recht: 'M24 42V8M13 19 24 7l11 12' };
 const WAT = { links: 'Linksaf', rechts: 'Rechtsaf', 'links aanhouden': 'Links aanhouden', 'rechts aanhouden': 'Rechts aanhouden', keren: 'Keren' };
-let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, stemAan = localStorage.stem !== 'uit', laatste = 0;
+let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
 const zicht = { x: -39000, z: -12000, s: .25, k: 0, volg: true };
 
 // --- verbinding ---
@@ -31,11 +31,11 @@ const bewaar = async (k, v) => { try { (await db).transaction('k', 'readwrite').
 
 async function ontvang(m) {
   if (m.t === 'pos') {
-    pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (!melden.vast || melden.pos) stilte();
+    pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (melden.vast && vorm) stilte();
   } else if (m.t === 'geen') { pos = []; meld('Wacht op je truck. Stap in het spel in je cabine.', true); }
   else if (m.t === 'gids') { gids = m; actie(); }
   else if (m.t === 'zeg') zeg(m.tekst);
-  else if (m.t === 'gehad') zet(m.i, 2);
+  else if (m.t === 'gehad') for (const i of m.i) zet(i, 2);
   else if (m.t === 'route') { route = m.lijn && m; gids = null; $('rondje').hidden = !!route; $('bezig').hidden = !route; $('actie').hidden = true; keus = null; $('keus').hidden = true; if (route) zicht.volg = true; }
   else if (m.t === 'fout') meld(m.tekst);
   else if (m.t === 'kaartok') await kaart(await bewaard('kaart'));
@@ -63,7 +63,7 @@ function bouw() {
 function zet(i, s) { if (!status) return; status[i] = s; const v = vakken.get(Math.floor(vorm[i * 4] / VAK) + ',' + Math.floor(vorm[i * 4 + 1] / VAK)); if (v) v.p = null; }
 function paden(v) {
   const p = v.p = { weg: [0, 1, 2].map(() => new Path2D()), punt: [0, 1, 2].map(() => new Path2D()) };
-  for (const i of v.l) { const a = vorm[i * 4], b = vorm[i * 4 + 1], s = status[i]; if (soort[i]) { p.punt[s].moveTo(a + 9, b); p.punt[s].arc(a, b, 9, 0, 7); } else { p.weg[s].moveTo(a, b); p.weg[s].lineTo(vorm[i * 4 + 2], vorm[i * 4 + 3]); } }
+  for (const i of v.l) { const a = vorm[i * 4], b = vorm[i * 4 + 1], s = status[i]; if (soort[i]) { p.punt[s].moveTo(a + 5, b); p.punt[s].arc(a, b, 5, 0, 7); } else { p.weg[s].moveTo(a, b); p.weg[s].lineTo(vorm[i * 4 + 2], vorm[i * 4 + 3]); } }
   return p;
 }
 const meng = (a, b, t) => a + (b - a) * t, hoek = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -97,7 +97,7 @@ function teken(nu) {
   ctx.font = '600 14px system-ui'; ctx.textBaseline = 'middle'; const vol = [];
   for (const [naam, x, z, groot] of steden) { if (!groot && S < .012) continue; const [a, b] = scherm(x, z); if (a < -60 || b < -20 || a > W + 20 || b > H + 20) continue; const r = [a - 4, b - 11, a + 14 + ctx.measureText(naam).width, b + 11]; if (vol.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue; vol.push(r); ctx.fillStyle = '#f1f5fa'; ctx.beginPath(); ctx.arc(a, b, 3, 0, 7); ctx.fill(); ctx.strokeStyle = '#0e141c'; ctx.lineWidth = 4; ctx.strokeText(naam, a + 9, b); ctx.fillText(naam, a + 9, b); }
   if (t) { const [x, y] = scherm(t.x, t.z); ctx.translate(x, y); ctx.rotate(zicht.k - t.k); ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(13, 15); ctx.lineTo(0, 8); ctx.lineTo(-13, 15); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 4; ctx.stroke(); ctx.fill(); }
-  if (pos.length && nu - laatste > 4000) { pos = []; meld('Ik hoor niets van je pc.', true, true); }
+  if (pos.length && nu - laatste > 4000) { pos = []; meld('Ik hoor niets van je pc.', true); }
 }
 
 // --- scherm ---
@@ -111,24 +111,28 @@ function actie() {
   $('over').textContent = a ? afstand(gids.over) : 'Rechtdoor'; $('wat').textContent = !a ? 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : WAT[a.soort];
   $('rest').textContent = route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
 }
-const melden = { vast: false, pos: false, klok: 0 };
-function meld(t, vast = false, vanPos = false) { clearTimeout(melden.klok); $('melding').textContent = t; $('melding').hidden = false; melden.vast = vast; melden.pos = vanPos || /truck/.test(t); if (!vast) melden.klok = setTimeout(stilte, 6000); }
-function stilte() { if (!vorm) return; if (!melden.vast && !$('melding').hidden) return; $('melding').hidden = true; melden.vast = false; }
+const melden = { vast: false, klok: 0 };
+function meld(t, vast = false) { clearTimeout(melden.klok); $('melding').textContent = t; $('melding').hidden = false; melden.vast = vast; if (!vast) melden.klok = setTimeout(stilte, 6000); }
+function stilte() { $('melding').hidden = true; melden.vast = false; }
 
-let stem = null; const synth = window.speechSynthesis;
-const kiesStem = () => { const l = synth?.getVoices().filter(v => /^nl/i.test(v.lang)) || []; stem = l.find(v => /nl[-_]NL/i.test(v.lang) && /enhanced|premium|verbeterd/i.test(v.name)) || l.find(v => /nl[-_]NL/i.test(v.lang)) || l[0] || null; };
-if (synth) { kiesStem(); synth.onvoiceschanged = kiesStem; }
-function zeg(t) { if (!stemAan || !synth) return; synth.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; if (stem) u.voice = stem; synth.speak(u); }
-const toonStem = () => $('stem').setAttribute('aria-pressed', stemAan); toonStem();
+const synth = window.speechSynthesis, STEM = { nl: { code: 'nl-NL', naam: 'Nederlandse stem', proef: 'Nederlandse stem.' }, en: { code: 'en-GB', naam: 'Engelse stem', proef: 'English voice.' } };
+synth?.getVoices(); // Safari laadt de lijst pas na de eerste keer vragen
+// De mooiste stem die op de telefoon staat. Grapstemmen zoals "Bells" horen op iPhone ook bij Engels, dus die slaan we over.
+function kiesStem(t) {
+  const c = STEM[t].code, l = synth.getVoices().filter(v => v.lang.replace('_', '-').slice(0, 2).toLowerCase() === t), punt = v => (v.lang.replace('_', '-') === c ? 4 : 0) + (/enhanced|premium|verbeterd/i.test(v.name + v.voiceURI) ? 2 : 0) + (/daniel|kate|serena|xander|ellen|claire|sonia|ryan/i.test(v.name) ? 1 : 0) - (/eloquence|speech\.synthesis\.voice/i.test(v.voiceURI) ? 9 : 0);
+  return l.sort((a, b) => punt(b) - punt(a))[0] || null;
+}
+function zeg(z) { const t = typeof z === 'string' ? z : z[taal]; if (taal === 'uit' || !synth || !t) return; synth.cancel(); const u = new SpeechSynthesisUtterance(t), v = kiesStem(taal); u.lang = STEM[taal].code; if (v) u.voice = v; synth.speak(u); }
+const toonStem = () => { $('stem').className = taal; $('taal').textContent = taal.toUpperCase(); $('stem').setAttribute('aria-label', (STEM[taal]?.naam || 'Stem uit') + '. Tik om te wisselen.'); }; toonStem();
 let lamp; const wakker = async () => { try { if (document.visibilityState === 'visible') lamp = await navigator.wakeLock?.request('screen'); } catch {} };
 
 $('start').onclick = async () => {
-  zeg('Goede reis.'); wakker(); document.addEventListener('visibilitychange', wakker);
+  zeg({ nl: 'Goede reis.', en: 'Have a good trip.' }); wakker(); document.addEventListener('visibilitychange', wakker);
   try { await sleutels(); } catch (e) { $('uitleg').textContent = e.message; return; }
   $('begin').hidden = true; meld('Verbinden met je pc.', true); verbind();
   const eu = await (await fetch('europa.json')).json(); const p = new Path2D(); for (const l of eu) for (const r of l.ringen) { for (let i = 0; i < r.length; i += 2) i ? p.lineTo(r[i], r[i + 1]) : p.moveTo(r[0], r[1]); p.closePath(); } europa = p;
 };
-$('stem').onclick = () => { stemAan = !stemAan; localStorage.stem = stemAan ? 'aan' : 'uit'; toonStem(); if (stemAan) zeg('Stem aan.'); else synth?.cancel(); };
+$('stem').onclick = () => { taal = { nl: 'en', en: 'uit', uit: 'nl' }[taal]; localStorage.stem = taal; toonStem(); if (taal === 'uit') synth?.cancel(); else zeg(STEM[taal].proef); };
 $('volg').onclick = () => { zicht.volg = true; $('volg').classList.remove('los'); };
 $('rondje').onclick = () => stuur({ t: 'rondje' }); $('stop').onclick = () => stuur({ t: 'stop' });
 const kies = k => { keus = k; $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };

@@ -16,7 +16,7 @@ p,h1{margin:0}
 nav{position:fixed;right:calc(12px + var(--r));bottom:calc(84px + var(--b));display:grid;gap:12px}
 button{font:600 17px/1 system-ui,-apple-system,sans-serif;color:var(--tekst);background:none;border:0;min-height:52px;padding:0 18px;border-radius:18px;touch-action:manipulation}
 nav button{width:58px;height:58px;padding:0;display:grid;place-items:center} nav svg{width:28px;height:28px;fill:currentColor} .golf{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-#stem[aria-pressed=false]{color:#71839a} #stem[aria-pressed=false] .golf{display:none} #volg.los{color:var(--route)}
+#stem{align-content:center;gap:1px} #stem svg{width:24px;height:24px} #taal{font-size:12px;letter-spacing:.04em} #stem.uit{color:#71839a} #stem.uit .golf{display:none} #volg.los{color:var(--route)}
 footer{position:fixed;left:calc(12px + var(--l));right:calc(12px + var(--r));bottom:calc(16px + var(--b));display:flex;justify-content:center}
 #rondje{width:100%;max-width:460px;color:#2a0905;background:var(--mis);border-color:var(--mis);min-height:56px}
 #bezig,#keus{width:100%;max-width:460px;display:flex;align-items:center;gap:6px;padding-left:18px;min-height:56px} #bezig span{flex:1;font-variant-numeric:tabular-nums} #keus span{flex:1}

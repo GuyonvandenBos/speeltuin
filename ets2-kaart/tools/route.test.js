@@ -13,13 +13,13 @@ for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
   if (i < 3) wegen.push([id('h', i, j), id('w', i + 1, j), id('o', i, j), j === 0 ? 'een' : 'twee', 0, 0]);
 }
 const net = new Net({ knopen, wegen, kruispunten, wegsoorten: { twee: [1, 1, 0], een: [0, 1, 0] }, modellen: { kruis: { kanten, paden, rotonde: false } } });
-const rij = (r, snelheid = 15) => { const g = new Gids(r), gezegd = []; let u; for (let s = r.begin; s <= r.eind; s += 3) { let i = 1; while (r.s[i] < s) i++; const t = (s - r.s[i - 1]) / (r.s[i] - r.s[i - 1]), a = r.lijn[i - 1], b = r.lijn[i]; u = g.stap({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, koers: Math.atan2(a[0] - b[0], a[1] - b[1]), snelheid }); if (u.zeg) gezegd.push(u.zeg); assert.ok(!u.weg); } return [gezegd, u]; };
+const rij = (r, snelheid = 15) => { const g = new Gids(r), gezegd = [], engels = []; let u; for (let s = r.begin; s <= r.eind; s += 3) { let i = 1; while (r.s[i] < s) i++; const t = (s - r.s[i - 1]) / (r.s[i] - r.s[i - 1]), a = r.lijn[i - 1], b = r.lijn[i]; u = g.stap({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, koers: Math.atan2(a[0] - b[0], a[1] - b[1]), snelheid }); if (u.zeg) gezegd.push(u.zeg.nl), engels.push(u.zeg.en); assert.ok(!u.weg); } return [gezegd, u, engels]; };
 
 test('route: bochten kloppen en worden op tijd in het Nederlands gezegd', () => {
   const r = naarDoel(net, { x: 0, z: 1000, koers: 0 }, { x: 600, z: 800 }); // naar het noorden, dan rechts
   assert.deepEqual(r.acties.map(a => a.soort), ['rechts']);
   assert.ok(Math.abs(r.eind - r.begin - 800) < 15, 'lengte ' + (r.eind - r.begin));
-  const [g, u] = rij(r); assert.match(g[0], /^Over (150|200) meter rechtsaf\.$/); assert.equal(g[1], 'Ga hier rechtsaf.'); assert.equal(g[2], 'Je bent er.'); assert.ok(u.klaar);
+  const [g, u, en] = rij(r); assert.match(en[0], /^In (150|200) metres, turn right\.$/); assert.deepEqual(en.slice(1), ['Turn right.', 'You have arrived.']); assert.match(g[0], /^Over (150|200) meter rechtsaf\.$/); assert.equal(g[1], 'Ga hier rechtsaf.'); assert.equal(g[2], 'Je bent er.'); assert.ok(u.klaar);
   assert.deepEqual(naarDoel(net, { x: 400, z: 1000, koers: 0 }, { x: 200, z: 800 }).acties.map(a => a.soort), ['links']);
 });
 test('route: eenrichtingsweg alleen de goede kant op', () => {
@@ -53,15 +53,24 @@ const ruwNet = { knopen, wegen: wegen.map((w, i) => [String(i + 1), ...w.slice(1
 test('dash: route, stem, gereden wegen tellen meteen mee, en verkeerd rijden geeft een nieuwe route', () => {
   const uit = [], d = new Dash({ net: () => ruwNet, stuur: m => uit.push(m), index: n => Number(n) }), soort = t => uit.filter(m => m.t === t);
   d.opdracht({ t: 'rondje' }); assert.equal(soort('fout').length, 1, 'zonder truck geen route');
-  d.ontdekt([]); let nu = 1e6; const t = (x, z, koers, o) => d.truck({ x, z, koers, snelheid: 15, max: 22.2, brandstof: 300, tank: 600, pauze: false, ...o }, nu += 200);
-  t(0, 1000, 0); assert.equal(soort('pos').at(-1).v, 54); assert.equal(soort('gehad').length, 1);
+  d.ontdekt(new Set()); let nu = 1e6; const t = (x, z, koers, o) => d.truck({ x, z, koers, snelheid: 15, max: 22.2, brandstof: 300, tank: 600, pauze: false, ...o }, nu += 200);
+  t(0, 1000, 0); assert.equal(soort('pos').at(-1).v, 54); assert.equal(soort('gehad')[0].i.length, 1);
   d.opdracht({ t: 'naar', x: 600, z: 800 }, nu); assert.equal(soort('route').length, 1);
-  for (let z = 1000; z > 820; z -= 3) t(0, z, 0); assert.ok(soort('zeg').some(m => m.tekst === 'Ga hier rechtsaf.'));
-  for (let z = 820; z > 560; z -= 3) t(0, z, 0); assert.ok(soort('zeg').some(m => m.tekst === 'Ik pas de route aan.')); assert.equal(soort('route').length, 2);
+  for (let z = 1000; z > 820; z -= 3) t(0, z, 0); assert.ok(soort('zeg').some(m => m.tekst.nl === 'Ga hier rechtsaf.'));
+  for (let z = 820; z > 560; z -= 3) t(0, z, 0); assert.ok(soort('zeg').some(m => m.tekst.nl === 'Ik pas de route aan.')); assert.equal(soort('route').length, 2);
   const n = uit.length; t(0, 560, 0, { pauze: true }); assert.equal(uit.length, n + 1, 'tijdens pauze alleen de plek');
   d.opdracht({ t: 'stop' }); assert.equal(soort('route').at(-1).lijn, null); d.opdracht({ t: 'naar', x: 'boef' }); d.truck(null); assert.equal(uit.at(-1).t, 'geen');
 });
 test('telemetrie: leest de juiste plekken en negeert een leeg geheugen', () => {
   const b = Buffer.alloc(GROOTTE); assert.equal(ontleed(b), null); b[0] = 1; b.writeFloatLE(20, 948); b.writeFloatLE(25, 1068); b.writeFloatLE(310, 1000); b.writeFloatLE(800, 704); b.writeDoubleLE(-39000.5, 2200); b.writeDoubleLE(-12000, 2216); b.writeDoubleLE(.25, 2224);
   const t = ontleed(b); assert.deepEqual([t.x, t.z, t.snelheid, t.max, t.brandstof, t.tank, t.pauze], [-39000.5, -12000, 20, 25, 310, 800, false]); assert.ok(Math.abs(t.koers - Math.PI / 2) < 1e-9);
+});
+test('langsrijden telt mee: geen omweg voor een zijstraat, tenzij die eerder niet meetelde', () => {
+  const zij = net.nrs.indexOf('k_1_2'), gem = d => d === zij, hier = { x: 0, z: 1000, koers: 0 }; // kruising op 400 m van de weg
+  const r = langsRood(net, hier, gem, 1e5), h = langsRood(net, hier, gem, 1e5, d => d === zij);
+  assert.ok(!r.delen.includes(zij)); assert.ok(h.delen.includes(zij)); assert.ok(r.eind < h.eind);
+  const d = new Dash({ net: () => ruwNet, stuur() {}, index: Number }), t = (x, z, nu) => d.truck({ x, z, koers: 0, snelheid: 15, max: 22, brandstof: 1, tank: 2, pauze: false }, nu);
+  d.ontdekt(new Set(), 1000); t(0, 900, 10000); const n = d.gedacht.size; assert.ok(n > 1);
+  d.ontdekt(new Set(), 9000); assert.equal(d.gedacht.size, n, 'een oudere save verandert niets'); assert.ok(!d.gemist([...d.gedacht.keys()][0]));
+  d.ontdekt(new Set(), 20000); assert.equal(d.hard.size, n); assert.ok(d.gemist([...d.hard][0]), 'weer rood, want het telde niet');
 });

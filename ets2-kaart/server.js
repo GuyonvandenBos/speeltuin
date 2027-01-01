@@ -74,7 +74,10 @@ async function startTelefoon() {
   let stop = null, tijd = 0;
   const bij = async () => { // stuurt de stand opnieuw als het spel heeft opgeslagen
     const s = kies().p?.saves[0]; if (!s || s.tijd === tijd || Date.now() - s.tijd < 1000) return; tijd = s.tijd;
-    const st = await standVeilig(), b = Buffer.from(st.status, 'base64'); t.dash.ontdekt(ontdekt(s.bestand)); await t.brug.bestand('status', b);
+    t.deel ??= new Map(t.dash.net.nrs.map((v, d) => [nr.get(v), d]));
+    const st = await standVeilig(), b = Buffer.from(st.status, 'base64'); t.dash.ontdekt(ontdekt(s.bestand), s.tijd);
+    for (let k = 0; k < K.n; k++) if (!b[k] && t.dash.gedacht.size && t.dash.gedacht.has(t.deel.get(k))) b[k] = 2; // net gereden, nog niet opgeslagen
+    await t.brug.bestand('status', b);
   };
   t.brug = await new Brug(i, {
     telefoons(n, meer) {

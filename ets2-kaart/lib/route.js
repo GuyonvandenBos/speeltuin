@@ -1,5 +1,6 @@
 'use strict';
 // Rekent routes uit over het wegennet van het spel. Elk knooppunt telt dubbel: een keer per rijrichting.
+const LANGS = 150; // het spel telt ook mee wat je op deze afstand passeert (gemeten: ruim 200 m, dus dit is voorzichtig)
 const SNEL = [60, 85, 105]; // aangenomen snelheid per soort weg: gewoon, autoweg, snelweg (km/u)
 const LINKS = (x, z) => x < -31000 && z < -5300 && z > -62000; // hier rijdt het spel links (Groot-Brittannië)
 const hoek = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -59,11 +60,29 @@ class Net {
     for (let i = 0; i < this.n; i++) this.eerste[i + 1] += this.eerste[i];
     const plek = this.eerste.slice(); this.uit = new Int32Array(this.m); this.van.forEach((v, e) => { this.uit[plek[v]++] = e; });
     this.af = new Float64Array(this.n); this.via = new Int32Array(this.n); this.ronde = new Int32Array(this.n); this.nu = 0;
+    // Midden van elk onderdeel, om snel te vinden wat je in het voorbijgaan meepakt.
+    const M = this.nrs.length, t = new Uint16Array(M); this.mx = new Float64Array(M); this.mz = new Float64Array(M);
+    for (let e = 0; e < this.echt; e++) { const d = this.deel[e]; for (const k of [this.van[e] >> 1, this.naar[e] >> 1]) { this.mx[d] += this.x[k]; this.mz[d] += this.z[k]; t[d]++; } }
+    this.middens = new Map(); for (let d = 0; d < M; d++) if (t[d]) { this.mx[d] /= t[d]; this.mz[d] /= t[d]; const v = Math.floor(this.mx[d] / LANGS) * 4096 + Math.floor(this.mz[d] / LANGS), l = this.middens.get(v); l ? l.push(d) : this.middens.set(v, [d]); }
+    this.langsVan = new Map();
     this.vakken = new Map();
     for (let e = 0; e < this.echt; e++) {
       const a = this.van[e] >> 1, b = this.naar[e] >> 1, k = Math.max(1, Math.ceil(Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) / 150)); let vorig;
       for (let i = 0; i <= k; i++) { const v = Math.floor((this.x[a] + (this.x[b] - this.x[a]) * i / k) / 200) * 4096 + Math.floor((this.z[a] + (this.z[b] - this.z[a]) * i / k) / 200); if (v === vorig) continue; vorig = v; let l = this.vakken.get(v); if (!l) this.vakken.set(v, l = []); l.push(e); }
     }
+  }
+
+  // Onderdelen die je meepakt als je op deze plek bent, of als je stuk `e` rijdt.
+  rond(x, z, uit = []) {
+    const vx = Math.floor(x / LANGS), vz = Math.floor(z / LANGS);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const d of this.middens.get((vx + i) * 4096 + vz + j) || []) if ((this.mx[d] - x) ** 2 + (this.mz[d] - z) ** 2 <= LANGS * LANGS) uit.push(d);
+    return uit;
+  }
+  langs(e) {
+    let l = this.langsVan.get(e); if (l) return l;
+    const a = this.van[e] >> 1, b = this.naar[e] >> 1, n = Math.ceil(Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) / 60) || 1, s = new Set(this.deel[e] >= 0 ? [this.deel[e]] : []);
+    for (let i = 0; i <= n; i++) for (const d of this.rond(this.x[a] + (this.x[b] - this.x[a]) * i / n, this.z[a] + (this.z[b] - this.z[a]) * i / n)) s.add(d);
+    this.langsVan.set(e, l = [...s]); return l;
   }
 
   punten(e) {
@@ -128,17 +147,19 @@ function naarDoel(net, hier, doel, { rood = false, gemist = () => false } = {}) 
 }
 const ander = (net, start, hier) => net.bij(hier.x, hier.z, hier.koers + Math.PI)[0]?.e ?? null;
 // Rijdt steeds naar het dichtstbijzijnde stuk dat je nog mist, tot de route lang genoeg is.
-function langsRood(net, hier, gemist, lengte = 25000) {
+// `hard(d)`: dit telde eerder niet mee bij het langsrijden, dus daar moet je echt overheen.
+function langsRood(net, hier, gemist, lengte = 25000, hard = () => false) {
   const start = net.bij(hier.x, hier.z, hier.koers)[0]; if (!start) return null;
-  const r = rondje(net, start.e, hier, gemist, lengte); if (r) return r;
-  const e = ander(net, start, hier), k = e !== null && e !== start.e && rondje(net, e, hier, gemist, lengte);
+  const r = rondje(net, start.e, hier, gemist, lengte, hard); if (r) return r;
+  const e = ander(net, start, hier), k = e !== null && e !== start.e && rondje(net, e, hier, gemist, lengte, hard);
   return k ? { ...k, eerstKeren: true } : null;
 }
-function rondje(net, begin, hier, gemist, lengte) {
-  const start = { e: begin }, pad = [start.e], gehad = new Set([net.deel[start.e]]); let s = net.naar[start.e], tot = net.lengte[start.e], rood = 0;
+function rondje(net, begin, hier, gemist, lengte, hard) {
+  const start = { e: begin }, pad = [start.e], gehad = new Set();
+  const telt = (e, d) => gemist(d) && !gehad.has(d) && (d === net.deel[e] || !hard(d)), pak = e => { for (const d of net.langs(e)) if (telt(e, d)) gehad.add(d); }; pak(start.e); let s = net.naar[start.e], tot = net.lengte[start.e], rood = 0;
   while (tot < lengte) {
-    const p = net.zoek([[s, 0]], e => net.lengte[e], e => gemist(net.deel[e]) && !gehad.has(net.deel[e])); if (!p) break;
-    for (const e of p) { pad.push(e); tot += net.lengte[e]; const d = net.deel[e]; if (gemist(d) && !gehad.has(d)) rood += net.lengte[e]; gehad.add(d); }
+    const p = net.zoek([[s, 0]], e => net.lengte[e], e => net.langs(e).some(d => telt(e, d))); if (!p) break;
+    for (const e of p) { pad.push(e); tot += net.lengte[e]; if (gemist(net.deel[e])) rood += net.lengte[e]; pak(e); }
     s = net.naar[p.at(-1)];
   }
   if (pad.length < 2) return null;
