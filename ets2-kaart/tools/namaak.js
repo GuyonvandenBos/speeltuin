@@ -29,7 +29,7 @@ function sector({ wegen = [], kruispunten = [], steden = [] }) {
   let k = 0x7000000000000000n; const s = [];
   for (const [nr, a, b, c, d, v] of wegen) s.push(deel(3, nr, a, b, c, d, v ? 1 << 25 : 0));
   for (const [nr, a, b, v] of kruispunten) s.push(deel(4, nr, a, b, a, b, v ? 1 << 17 : 0));
-  for (const [id, a, b] of steden) { const nr = ++k; s.push(deel(12, nr, a + 700, b, a + 700, b, 0, Buffer.concat([u64(token(id)), f32(100, 100), u64(++k)])), knoop(k, a, b, 0, nr)); }
+  for (const [id, a, b] of steden) for (const [x, vlag] of [[a + 700, 3], [a, 0], [a - 900, 1]]) s.push(deel(12, ++k, x, b, x, b, vlag, Buffer.concat([u64(token(id)), f32(100, 100), u64(++k)])));
   for (const [nr, a, b, c, d, , ver] of wegen) s.push(knoop(++k, a, b, 0, nr), knoop(++k, ver ?? c, d, nr, 0));
   return Buffer.concat([u32(907), u32(0x00750461), u32(0), u32(3), ...s, Buffer.alloc(64)]);
 }

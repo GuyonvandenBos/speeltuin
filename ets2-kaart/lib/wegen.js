@@ -6,7 +6,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs');
 
-const VERSIE = 4;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const VERSIE = 5;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
 const WEG = 3, KRUISPUNT = 4, STAD = 12;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
@@ -34,7 +34,7 @@ function leesSector(b, uit) {
     if ((t === WEG || t === KRUISPUNT || t === STAD) && !b[q + 1] && !b[q + 2] && !b[q + 3]) {
       const g = grenzen(b, q + 12), nr = b.readBigUInt64LE(q + 4);
       if (g && nr > 0xffffffffn) {
-        if (t === STAD) { if (q + 65 <= b.length) { const n = b.readBigUInt64LE(q + 57); if (n > 0n && n < 38n ** 12n) uit.steden.push([token(n), nr, g.x, g.z]); } }
+        if (t === STAD) { if (q + 65 <= b.length) { const n = b.readBigUInt64LE(q + 57); if (n > 0n && n < 38n ** 12n) uit.steden.push([token(n), g.x, g.z, b.readUInt32LE(q + 52) & 1]); } }
         else uit.delen.set(nr, { t, vlag: b.readUInt32LE(q + 52), ...g });
       }
     }
@@ -63,8 +63,7 @@ function leesArchief(bestand) {
     const binnen = ([x, z]) => x > d.vak[0] - 30 && x < d.vak[2] + 30 && z > d.vak[1] - 30 && z < d.vak[3] + 30;
     rij.push(s && e && binnen(s) && binnen(e) ? [nr, d.t, ...s, ...e] : [nr, d.t, d.x, d.z, d.x, d.z]);
   }
-  // Een stad ligt op zijn eigen knooppunt; het midden van zijn grenzen kan er ver naast zitten.
-  return { delen: rij, steden: uit.steden.map(([id, nr, x, z]) => [id, ...(uit.begin.get(nr) || uit.eind.get(nr) || [x, z])]) };
+  return { delen: rij, steden: uit.steden };
 }
 
 function leesSteden(bestand) {
@@ -111,13 +110,15 @@ async function kaart(map, cachemap, meld = () => {}) {
   const r = await samen([...archieven.map(f => () => stap(werk('kaart', f))), ...[def, ...archieven].map(f => () => stap(werk('steden', f)))], 6);
   const delen = new Map(); for (const a of r.slice(0, archieven.length)) for (const d of a.delen) delen.set(d[0], d);
   const defs = Object.assign({}, ...r.slice(archieven.length)), plek = {};
-  for (const a of r.slice(0, archieven.length)) for (const [t, x, z] of a.steden) if (defs[t]) (plek[t] ??= []).push([x, z]);
-  const gem = (l, k) => l.reduce((s, p) => s + p[k], 0) / l.length;
+  for (const a of r.slice(0, archieven.length)) for (const [t, x, z, zonderNaam] of a.steden) {
+    // Een stad heeft vaak meer stukken (haven, industrie). Het stuk zonder dit vlaggetje is waar het spel de naam zet.
+    if (defs[t] && (!plek[t] || (plek[t][2] && !zonderNaam))) plek[t] = [x, z, zonderNaam];
+  }
   const rond = v => Math.round(v * 10) / 10;
   const c = {
     sleutel,
     delen: [...delen.values()].map(d => [String(d[0]), d[1], ...d.slice(2).map(rond)]),
-    steden: Object.entries(plek).map(([id, l]) => ({ id, ...defs[id], x: rond(gem(l, 0)), z: rond(gem(l, 1)) })),
+    steden: Object.entries(plek).map(([id, p]) => ({ id, ...defs[id], x: rond(p[0]), z: rond(p[1]) })),
   };
   fs.mkdirSync(cachemap, { recursive: true });
   fs.writeFileSync(cache, zlib.gzipSync(JSON.stringify(c)));
