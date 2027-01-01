@@ -4,3 +4,5 @@ __pycache__/
 dist/
 ets2-kaart/brug/pagina.js
 .wrangler/
+ets2-kaart/gegevens/
+ets2-kaart/*.exe

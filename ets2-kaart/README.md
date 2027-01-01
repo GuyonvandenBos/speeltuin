@@ -6,7 +6,7 @@ Laat zien welke wegen je in Euro Truck Simulator 2 nog mist, zodat je de kaart o
 
 Je hebt Windows, het spel via Steam en [Node.js](https://nodejs.org) 20 of nieuwer nodig.
 
-Dubbelklik op `start.bat`. De kaart opent in je browser op `http://localhost:2319`. De eerste keer, en na een update van het spel, duurt het lezen van de kaart ongeveer een minuut. Laat het zwarte venster open zolang je de kaart gebruikt.
+Dubbelklik op `start.bat`, of maak er een programma van met het commando bovenaan `start.cs`. Dan krijg je `ETS2-kaart.exe`, dat hetzelfde doet. De kaart opent in je browser op `http://localhost:2319`. De eerste keer, en na een update van het spel, duurt het lezen van de kaart ongeveer een minuut. Laat het zwarte venster open zolang je de kaart gebruikt.
 
 Vindt hij het spel of je saves niet? Start dan zelf:
 
@@ -34,7 +34,7 @@ Dit kan hij nog niet: rijstrookhulp, veerboten, en de bestemming van je lading o
 
 ## Goed om te weten
 
-- **Hij leest alleen.** Aan je saves en het spel verandert niets. De uitgelezen kaart en het begin van je dag staan in `%LOCALAPPDATA%\ets2-kaart`; die map mag je altijd weggooien.
+- **Hij leest alleen.** Aan je saves en het spel verandert niets. De uitgelezen kaart en het begin van je dag staan in de map `gegevens`. Die mag je weggooien, maar dan moet je je telefoon opnieuw koppelen. Deel die map niet.
 - **Alles blijft op je pc.** De server is alleen vanaf deze computer te bereiken. Gebruik je je telefoon, dan gaan de gegevens versleuteld via je eigen Cloudflare-account. De sleutel zit in de QR-code, dus Cloudflare kan niets lezen. Deel de code niet.
 - **Het grote percentage komt uit je save** en is dus hetzelfde als in het spel. De percentages per land zijn een schatting: ze tellen de lengte van de wegen, en bij een grens kan een weg bij het buurland terechtkomen.
 - **Kaartmods zoals ProMods zitten er niet in.** Bij een profiel met zo'n mod klopt de kaart niet.

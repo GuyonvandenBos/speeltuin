@@ -54,7 +54,6 @@ function profielen(extra) {
   }
   return uit.sort((a, b) => b.saves[0].tijd - a.saves[0].tijd);
 }
-function cachemap() {
-  return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.cache'), 'ets2-kaart');
-}
+// In de eigen map, en niet in AppData: Windows laat apps uit de Store daar soms een eigen, afgeschermde kopie zien.
+function cachemap() { return path.join(__dirname, '..', 'gegevens'); }
 module.exports = { spelmap, profielen, cachemap, naam };
