@@ -1,0 +1,168 @@
+'use strict';
+// Rekent routes uit over het wegennet van het spel. Elk knooppunt telt dubbel: een keer per rijrichting.
+const SNEL = [60, 85, 105]; // aangenomen snelheid per soort weg: gewoon, autoweg, snelweg (km/u)
+const LINKS = (x, z) => x < -31000 && z < -5300 && z > -62000; // hier rijdt het spel links (Groot-Brittannië)
+const hoek = a => Math.atan2(Math.sin(a), Math.cos(a));
+const koers = (dx, dz) => Math.atan2(-dx, -dz); // 0 is noord, tegen de klok in
+
+class Hoop { // kleinste eerst
+  constructor() { this.k = []; this.v = []; }
+  get leeg() { return !this.k.length; }
+  op(k, v) {
+    const K = this.k, V = this.v; let i = K.length; K.push(k); V.push(v);
+    while (i) { const p = (i - 1) >> 1; if (K[p] <= k) break; K[i] = K[p]; V[i] = V[p]; i = p; }
+    K[i] = k; V[i] = v;
+  }
+  af() {
+    const K = this.k, V = this.v, uit = [K[0], V[0]], k = K.pop(), v = V.pop(), n = K.length;
+    if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && K[c + 1] < K[c]) c++; if (K[c] >= k) break; K[i] = K[c]; V[i] = V[c]; i = c; } K[i] = k; V[i] = v; }
+    return uit;
+  }
+}
+
+class Net {
+  constructor(n) {
+    const nr = new Map(n.knopen.map((k, i) => [k[0], i])), N = n.knopen.length;
+    this.x = Float64Array.from(n.knopen, k => k[1]); this.z = Float64Array.from(n.knopen, k => k[2]); this.yaw = Float64Array.from(n.knopen, k => k[3]);
+    this.van = []; this.naar = []; this.lengte = []; this.klasse = []; this.deel = []; this.vorm = []; this.rotonde = []; this.nrs = []; this.zonderModel = 0;
+    const erbij = (van, naar, lengte, klasse, deel, vorm, rotonde = false) => { this.van.push(van); this.naar.push(naar); this.lengte.push(lengte); this.klasse.push(klasse); this.deel.push(deel); this.vorm.push(vorm); this.rotonde.push(rotonde); };
+    for (const [uid, a, b, soort, , verborgen] of n.wegen) {
+      const s = n.wegsoorten[soort], A = nr.get(a), B = nr.get(b); if (verborgen || !s || A === undefined || B === undefined) continue;
+      const d = this.nrs.push(uid) - 1, l = Math.hypot(this.x[A] - this.x[B], this.z[A] - this.z[B]) * 1.01, links = LINKS(this.x[A], this.z[A]);
+      if (links ? s[0] : s[1]) erbij(A * 2, B * 2, l, s[2], d, null);
+      if (links ? s[1] : s[0]) erbij(B * 2 + 1, A * 2 + 1, l, s[2], d, null);
+    }
+    for (const [uid, model, begin, knopen, verborgen] of n.kruispunten) {
+      const K = knopen.map(k => nr.get(k)); if (verborgen || K.length < 2 || K.some(k => k === undefined)) continue;
+      const d = this.nrs.push(uid) - 1, m = n.modellen[model], past = m && m.kanten.length === K.length;
+      const kijkt = (k, dx, dz) => -Math.sin(this.yaw[k]) * dx - Math.cos(this.yaw[k]) * dz >= 0 ? 0 : 1;
+      if (!past) { // beschrijving onbekend: alles met alles verbinden, want een route missen is erger dan een bocht te veel
+        this.zonderModel++; const mx = K.reduce((s, k) => s + this.x[k], 0) / K.length, mz = K.reduce((s, k) => s + this.z[k], 0) / K.length;
+        for (const a of K) for (const b of K) if (a !== b) erbij(a * 2 + kijkt(a, mx - this.x[a], mz - this.z[a]), b * 2 + kijkt(b, this.x[b] - mx, this.z[b] - mz), Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) * 1.1, 0, d, null);
+        continue;
+      }
+      const P = i => m.kanten[(i + begin) % K.length], wie = p => K[(p - begin % K.length + K.length) % K.length];
+      let ver = 1, best = -1; for (let i = 1; i < K.length; i++) { const l = Math.hypot(P(i)[0] - P(0)[0], P(i)[1] - P(0)[1]); if (l > best) { best = l; ver = i; } }
+      const draai = koers(this.x[K[ver]] - this.x[K[0]], this.z[K[ver]] - this.z[K[0]]) - koers(P(ver)[0] - P(0)[0], P(ver)[1] - P(0)[1]), c = Math.cos(draai), s = Math.sin(draai), [ox, oz] = P(0);
+      const wereld = ([x, z]) => [this.x[K[0]] + (x - ox) * c + (z - oz) * s, this.z[K[0]] - (x - ox) * s + (z - oz) * c];
+      for (const [i, j, l, pad] of m.paden) {
+        const w = pad.map(wereld), q = w.length, a = wie(i), b = wie(j);
+        erbij(a * 2 + kijkt(a, w[1][0] - w[0][0], w[1][1] - w[0][1]), b * 2 + kijkt(b, w[q - 1][0] - w[q - 2][0], w[q - 1][1] - w[q - 2][1]), l, 0, d, w, m.rotonde);
+      }
+    }
+    this.n = N * 2; this.m = this.van.length;
+    this.eerste = new Int32Array(this.n + 1); for (const v of this.van) this.eerste[v + 1]++;
+    for (let i = 0; i < this.n; i++) this.eerste[i + 1] += this.eerste[i];
+    const plek = this.eerste.slice(); this.uit = new Int32Array(this.m); this.van.forEach((v, e) => { this.uit[plek[v]++] = e; });
+    this.af = new Float64Array(this.n); this.via = new Int32Array(this.n); this.ronde = new Int32Array(this.n); this.nu = 0;
+    this.vakken = new Map();
+    for (let e = 0; e < this.m; e++) {
+      const a = this.van[e] >> 1, b = this.naar[e] >> 1, k = Math.max(1, Math.ceil(Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) / 150)); let vorig;
+      for (let i = 0; i <= k; i++) { const v = Math.floor((this.x[a] + (this.x[b] - this.x[a]) * i / k) / 200) * 4096 + Math.floor((this.z[a] + (this.z[b] - this.z[a]) * i / k) / 200); if (v === vorig) continue; vorig = v; let l = this.vakken.get(v); if (!l) this.vakken.set(v, l = []); l.push(e); }
+    }
+  }
+
+  punten(e) {
+    if (this.vorm[e]) return this.vorm[e];
+    const a = this.van[e] >> 1, b = this.naar[e] >> 1, l = Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]), t1 = this.van[e] & 1 ? Math.PI : 0, t2 = this.naar[e] & 1 ? Math.PI : 0;
+    const p = [], n = Math.max(1, Math.round(l / 18)), ax = -Math.sin(this.yaw[a] + t1) * l, az = -Math.cos(this.yaw[a] + t1) * l, bx = -Math.sin(this.yaw[b] + t2) * l, bz = -Math.cos(this.yaw[b] + t2) * l;
+    for (let i = 0; i <= n; i++) { const t = i / n, t_2 = t * t, t_3 = t_2 * t, h1 = 2 * t_3 - 3 * t_2 + 1, h2 = t_3 - 2 * t_2 + t, h3 = 3 * t_2 - 2 * t_3, h4 = t_3 - t_2; p.push([h1 * this.x[a] + h2 * ax + h3 * this.x[b] + h4 * bx, h1 * this.z[a] + h2 * az + h3 * this.z[b] + h4 * bz]); }
+    return p;
+  }
+
+  // Dichtstbijzijnde stukken weg bij een plek. Met `kijk` (koers) telt ook of je die kant op rijdt.
+  bij(x, z, kijk = null, straal = 400) {
+    const uit = [], gezien = new Set(), vx = Math.floor(x / 200), vz = Math.floor(z / 200), r = Math.ceil(straal / 200);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (const e of this.vakken.get((vx + i) * 4096 + vz + j) || []) {
+      if (gezien.has(e)) continue; gezien.add(e);
+      const q = opLijn(this.punten(e), x, z); if (q.af > straal) continue;
+      uit.push({ e, ...q, kosten: q.af + (kijk === null ? 0 : 45 * (1 - Math.cos(q.koers - kijk))) });
+    }
+    return uit.sort((a, b) => a.kosten - b.kosten);
+  }
+
+  // Dijkstra vanaf een of meer starttoestanden. `klaar(e)` stopt zodra een stuk weg goed is.
+  zoek(starts, gewicht, klaar, max = Infinity) {
+    const nu = ++this.nu, H = new Hoop(), { af, via, ronde } = this;
+    for (const [s, k] of starts) if (ronde[s] !== nu || k < af[s]) { ronde[s] = nu; af[s] = k; via[s] = -1; H.op(k, s); }
+    while (!H.leeg) {
+      const [k, s] = H.af(); if (k > af[s]) continue; if (k > max) break;
+      for (let i = this.eerste[s]; i < this.eerste[s + 1]; i++) {
+        const e = this.uit[i];
+        if (klaar(e, k)) { const pad = [e]; for (let t = s; via[t] >= 0; t = this.van[via[t]]) pad.push(via[t]); return pad.reverse(); }
+        const t = this.naar[e], d = k + gewicht(e); if (ronde[t] === nu && af[t] <= d) continue;
+        ronde[t] = nu; af[t] = d; via[t] = e; H.op(d, t);
+      }
+    }
+    return null;
+  }
+}
+
+function opLijn(p, x, z) {
+  let best = { af: Infinity }, s = 0;
+  for (let i = 1; i < p.length; i++) {
+    const [ax, az] = p[i - 1], dx = p[i][0] - ax, dz = p[i][1] - az, l = Math.hypot(dx, dz); if (!l) continue;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (l * l))), af = Math.hypot(ax + dx * t - x, az + dz * t - z);
+    if (af < best.af) best = { af, langs: s + t * l, koers: koers(dx, dz), i };
+    s += l;
+  }
+  return best;
+}
+
+// Van begin (plek + koers) naar doel. `gemist(deel)` zegt of je een stuk nog niet hebt gehad.
+function naarDoel(net, hier, doel, { rood = false, gemist = () => false } = {}) {
+  const start = net.bij(hier.x, hier.z, hier.koers)[0], eind = net.bij(doel.x, doel.z, null, 1500).slice(0, 12); if (!start || !eind.length) return null;
+  const goed = new Set(eind.filter(q => q.af < eind[0].af + 15).map(q => q.e));
+  const gewicht = rood ? e => net.lengte[e] * (gemist(net.deel[e]) ? .35 : 1.3) : e => net.lengte[e] / SNEL[net.klasse[e]] * 60;
+  // Loopt de weg dood in je rijrichting, dan mag je eerst keren.
+  for (const e of [start.e, ander(net, start, hier)]) {
+    if (e === null) continue;
+    if (e === start.e && goed.has(e) && opLijn(net.punten(e), doel.x, doel.z).langs > start.langs) return maakRoute(net, [e], hier, doel);
+    const pad = net.zoek([[net.naar[e], 0]], gewicht, k => goed.has(k)); if (pad) return { ...maakRoute(net, [e, ...pad], hier, doel), eerstKeren: e !== start.e };
+  }
+  return null;
+}
+const ander = (net, start, hier) => net.bij(hier.x, hier.z, hier.koers + Math.PI)[0]?.e ?? null;
+// Rijdt steeds naar het dichtstbijzijnde stuk dat je nog mist, tot de route lang genoeg is.
+function langsRood(net, hier, gemist, lengte = 25000) {
+  const start = net.bij(hier.x, hier.z, hier.koers)[0]; if (!start) return null;
+  const r = rondje(net, start.e, hier, gemist, lengte); if (r) return r;
+  const e = ander(net, start, hier), k = e !== null && e !== start.e && rondje(net, e, hier, gemist, lengte);
+  return k ? { ...k, eerstKeren: true } : null;
+}
+function rondje(net, begin, hier, gemist, lengte) {
+  const start = { e: begin }, pad = [start.e], gehad = new Set([net.deel[start.e]]); let s = net.naar[start.e], tot = net.lengte[start.e], rood = 0;
+  while (tot < lengte) {
+    const p = net.zoek([[s, 0]], e => net.lengte[e], e => gemist(net.deel[e]) && !gehad.has(net.deel[e])); if (!p) break;
+    for (const e of p) { pad.push(e); tot += net.lengte[e]; const d = net.deel[e]; if (gemist(d) && !gehad.has(d)) rood += net.lengte[e]; gehad.add(d); }
+    s = net.naar[p.at(-1)];
+  }
+  if (pad.length < 2) return null;
+  const r = maakRoute(net, pad, hier, null); r.rood = rood; return r;
+}
+
+function maakRoute(net, stukken, hier, doel) {
+  const lijn = [], grens = []; // grens[i] = index in lijn waar stuk i begint
+  stukken.forEach(e => { const p = net.punten(e); grens.push(Math.max(0, lijn.length - 1)); for (const q of p) { const v = lijn.at(-1); if (!v || Math.hypot(v[0] - q[0], v[1] - q[1]) > .5) lijn.push(q); } });
+  const s = [0]; for (let i = 1; i < lijn.length; i++) s.push(s[i - 1] + Math.hypot(lijn[i][0] - lijn[i - 1][0], lijn[i][1] - lijn[i - 1][1]));
+  const begin = hier ? opLijn(net.punten(stukken[0]), hier.x, hier.z).langs || 0 : 0;
+  let eind = s.at(-1); if (doel) eind = s[grens.at(-1)] + (opLijn(net.punten(stukken.at(-1)), doel.x, doel.z).langs || 0);
+  const acties = [];
+  stukken.forEach((e, i) => { if (i) { const a = actie(net, e); if (a) acties.push({ ...a, bij: s[grens[i]] }); } });
+  // Een groot knooppunt bestaat vaak uit meer stukken; dezelfde aanwijzing vlak erna is dubbelop.
+  const schoon = acties.filter((a, i) => a.bij > begin && a.bij < eind && !(i && acties[i - 1].soort === a.soort && /aanhouden/.test(a.soort) && a.bij - acties[i - 1].bij < 60));
+  return { lijn, s, begin, eind, acties: schoon, delen: stukken.map(e => net.deel[e]) };
+}
+const richting = (p, achter) => { const n = p.length; if (!achter) { for (let i = 1; i < n; i++) if (Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]) > 3) return koers(p[i][0] - p[0][0], p[i][1] - p[0][1]); } else for (let i = n - 2; i >= 0; i--) if (Math.hypot(p[i][0] - p[n - 1][0], p[i][1] - p[n - 1][1]) > 3) return koers(p[n - 1][0] - p[i][0], p[n - 1][1] - p[i][1]); return koers(p[n - 1][0] - p[0][0], p[n - 1][1] - p[0][1]); };
+function actie(net, e) {
+  const v = net.van[e], keus = [...net.uit.subarray(net.eerste[v], net.eerste[v + 1])]; if (keus.length < 2) return null;
+  if (net.rotonde[e]) return { soort: 'rotonde', afslag: keus.filter(k => net.lengte[k] < net.lengte[e]).length + 1 };
+  const k0 = net.yaw[v >> 1] + (v & 1 ? Math.PI : 0), bocht = k => hoek(richting(net.punten(k), true) - k0) * 180 / Math.PI, mijn = bocht(e); // plus is links
+  const zij = k => { const p = net.punten(k), a = p[0], b = p.at(-1), dx = b[0] - a[0], dz = b[1] - a[1]; return -Math.cos(k0) * dx + Math.sin(k0) * dz; }; // plus is links
+  if (Math.abs(mijn) > 150) return { soort: 'keren' };
+  if (Math.abs(mijn) > 40) return { soort: mijn > 0 ? 'links' : 'rechts' };
+  const naast = keus.filter(k => k !== e && Math.abs(bocht(k)) <= 40); if (!naast.length) return Math.abs(mijn) > 25 ? { soort: mijn > 0 ? 'links' : 'rechts' } : null;
+  const z = zij(e), links = naast.every(k => zij(k) < z), rechts = naast.every(k => zij(k) > z);
+  return links ? { soort: 'links aanhouden' } : rechts ? { soort: 'rechts aanhouden' } : null;
+}
+module.exports = { Net, naarDoel, langsRood, opLijn, hoek, koers, LINKS };
