@@ -12,9 +12,16 @@ function register(sleutel, naam) {
     return m && m[1].replace(/%([^%]+)%/g, (a, v) => process.env[v] ?? a);
   } catch { return null; }
 }
+// Zelfde map, anders geschreven (hoofdletters, / of \\), telt maar een keer.
+function uniek(paden) {
+  const gezien = new Set();
+  return paden.filter(Boolean).map(p => path.normalize(p)).filter(p => {
+    const k = process.platform === 'win32' ? p.toLowerCase() : p;
+    return !gezien.has(k) && gezien.add(k) && bestaat(p);
+  });
+}
 function steam() {
-  return [...new Set([register('HKCU\\Software\\Valve\\Steam', 'SteamPath'), path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Steam')]
-    .filter(Boolean).map(p => path.normalize(p).toLowerCase() === p.toLowerCase() ? p : path.normalize(p)))].filter(bestaat);
+  return uniek([register('HKCU\\Software\\Valve\\Steam', 'SteamPath'), path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Steam')]);
 }
 function spelmap() {
   const libs = [];
@@ -29,7 +36,7 @@ function saveMappen() {
   for (const s of steam()) for (const u of mappen(path.join(s, 'userdata'))) uit.push(path.join(u, '227300', 'remote', 'profiles'));
   const docs = [register('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders', 'Personal'), path.join(os.homedir(), 'Documents')];
   for (const d of new Set(docs.filter(Boolean))) uit.push(path.join(d, 'Euro Truck Simulator 2', 'profiles'));
-  return [...new Set(uit.map(p => path.normalize(p)))].filter(bestaat);
+  return uniek(uit);
 }
 function naam(hex) {
   return /^([0-9a-f]{2})+$/i.test(hex) ? Buffer.from(hex, 'hex').toString('utf8') : hex;

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e141c">
+<title>ETS2-kaart</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<canvas id="kaart" tabindex="0" aria-label="Kaart van Europa met de wegen die je hebt gehad en nog mist. Slepen om te schuiven, scrollen om te zoomen."></canvas>
+<aside>
+  <header>
+    <p id="deel" aria-live="polite">–</p>
+    <p id="erbij"></p>
+    <div class="balk"><i id="balk"></i></div>
+    <label id="profielvak" hidden>Profiel <select id="profiel"></select></label>
+  </header>
+  <ul class="uitleg"><li class="mis">nog niet gehad<li class="nieuw">vandaag<li class="oud">al gehad</ul>
+  <label class="vink"><input type="checkbox" id="alleen"> Toon alleen wat ik mis</label>
+  <div class="kop"><h2>Per land</h2><select id="volgorde" aria-label="Volgorde"><option value="mis">meeste te rijden<option value="bijna">bijna klaar<option value="naam">op naam</select></div>
+  <ol id="landen"></ol>
+  <p class="noot">Het totaal komt uit je save. De percentages per land zijn een schatting.</p>
+  <p id="tijd" class="noot"></p>
+</aside>
+<div id="laden"><div><h1>Wegen zoeken</h1><p id="ladentekst">De kaart van het spel wordt gelezen. De eerste keer duurt dat ongeveer een minuut.</p><div class="balk"><i id="ladenbalk"></i></div></div></div>
+<button id="heel" type="button">Heel Europa</button>
+<script src="app.js"></script>

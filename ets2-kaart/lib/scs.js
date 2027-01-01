@@ -49,7 +49,8 @@ class Archief {
       if (groot < 20 || groot > max) continue;
       try {
         if (kop) {
-          let k = this.lees(plek, Math.min(n, 128));
+          // Ruim genoeg: de tabellen van een ingepakt bestand nemen zelf al honderden bytes in voordat er inhoud komt.
+          let k = this.lees(plek, Math.min(n, 2048));
           if (ingepakt) k = zlib.inflateSync(k, { finishFlush: zlib.constants.Z_SYNC_FLUSH });
           if (!kop(k)) continue;
         }

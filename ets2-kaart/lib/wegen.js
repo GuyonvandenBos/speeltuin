@@ -6,7 +6,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs');
 
-const VERSIE = 1;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const VERSIE = 3;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
 const WEG = 3, KRUISPUNT = 4, STAD = 12;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
@@ -21,6 +21,9 @@ function grenzen(b, q) {
     f.push(v);
   }
   for (let k = 0; k < 5; k++) if (f[k] > f[k + 5]) return null;
+  // Getal 4 en 5 zijn de diagonalen: (x + z) / 2 en (x - z) / 2. Die moeten bij x en z passen, anders is het toeval.
+  const [x, , z, d, e, x2, , z2, d2, e2] = f, r = 2;
+  if (d < (x + z) / 2 - r || d2 > (x2 + z2) / 2 + r || e < (x - z2) / 2 - r || e2 > (x2 - z) / 2 + r) return null;
   return { x: (f[0] + f[5]) / 2, z: (f[2] + f[7]) / 2 };
 }
 
