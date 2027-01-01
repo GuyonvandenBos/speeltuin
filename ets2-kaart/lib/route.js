@@ -174,8 +174,14 @@ const ander = (net, start, hier) => net.bij(hier.x, hier.z, hier.koers + Math.PI
 function inDeBuurt(net, hier, aantal = 3, max = 60000) {
   const start = net.bij(hier.x, hier.z, hier.koers ?? null)[0]; if (!start) return [];
   const bij = new Map(); net.plaatsen.forEach((p, i) => { for (const k of net.terrein.get(p[2]) || []) bij.set(k, i); });
+  const vrij = hier.koers ?? null, zoek = s => vanaf(net, s, bij, aantal, max);
+  // Vanaf een terrein mag je beide kanten op. Loopt de weg in je rijrichting dood, dan kijken we de andere kant op.
+  if (vrij === null) return zoek(net.bij(hier.x, hier.z).filter(q => q.af < start.af + 12).map(q => q.e));
+  const l = zoek([start.e]), a = l.length ? null : ander(net, start, hier); return a === null ? l : zoek([a]);
+}
+function vanaf(net, starts, bij, aantal, max) {
   const uit = [], gezien = new Set(), tel = [0, 0];
-  net.zoek([[net.naar[start.e], 0]], e => net.boot.has(e) ? Infinity : net.lengte[e], (e, k) => {
+  net.zoek(starts.map(e => [net.naar[e], 0]), e => net.boot.has(e) ? Infinity : net.lengte[e], (e, k) => {
     const i = bij.get(net.naar[e] >> 1); if (i === undefined || gezien.has(i)) return false;
     const p = net.plaatsen[i]; gezien.add(i); let mee = false; for (const s of [0, 1]) if (p[s] && tel[s] < aantal) { tel[s]++; mee = true; }
     if (mee) uit.push({ i, tank: p[0], rust: p[1], af: Math.round(k + net.lengte[e]) });

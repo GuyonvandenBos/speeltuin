@@ -104,6 +104,7 @@ test('tussenstop: dichtstbijzijnde over de weg, en daarna vanzelf verder', () =>
   const d = new Dash({ net: () => n, stuur: m => uit.push(m), index: () => 1 }), soort = t => uit.filter(m => m.t === t), zin = () => soort('zeg').map(m => m.tekst.nl); d.ontdekt(new Set()); let nu = 1e6;
   const t = (x, z, koers) => d.truck({ x, z, koers, snelheid: 12, max: 22, brandstof: 1, tank: 2, pauze: false, lading: null }, nu += 200);
   t(0, 1000, 0); d.opdracht({ t: 'buurt' }); const l = soort('buurt')[0].l; assert.deepEqual(l.map(x => [x.i, x.tank, x.rust]), [[0, true, true], [1, false, true]]); assert.ok(l[0].af < 400 && l[1].af > 1100, JSON.stringify(l));
+  t(-40, 800, W); d.opdracht({ t: 'buurt' }); assert.equal(soort('buurt')[1].l.length, 2, 'ook vanaf een terrein'); t(0, 1000, 0);
   d.opdracht({ t: 'naar', x: 600, z: 400 }, nu); d.opdracht({ t: 'plaats', i: 0 }, nu); assert.equal(soort('route').at(-1).tussen, 'tank'); assert.equal(d.gids.r.acties[0].soort, 'links');
   for (let z = 1000; z > 812; z -= 2.4) t(0, z, 0); for (let x = -10; x > -58; x -= 2.4) t(x, 800, W); assert.ok(zin().includes('Hier kun je tanken.'), zin().join()); assert.equal(d.doel, null);
   for (let i = 0; i < 30; i++) t(-60, 800, i); assert.equal(d.doel, null, 'nog aan het tanken');
