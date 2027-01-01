@@ -11,11 +11,13 @@ import { hasSpecialCharacters } from '@/barcode/scan';
 import { checkTyped, exactLength, guessType } from '@/barcode/typed';
 import type { Barcode, BarcodeType } from '@/barcode/types';
 import { getDraft } from '@/cards/draft';
+import type { Place } from '@/cards/place';
 import { suggestColor } from '@/cards/suggestColor';
 import { BottomBar } from '@/components/BottomBar';
 import { Button } from '@/components/Button';
 import { Field, Labelled } from '@/components/Field';
 import { PhotoFields } from '@/components/PhotoFields';
+import { PlaceField } from '@/components/PlaceField';
 import { Txt } from '@/components/Txt';
 import { feel } from '@/feel/haptics';
 import { useScrollFeel } from '@/feel/useScrollFeel';
@@ -46,6 +48,8 @@ export default function Edit() {
   const [pickedType, setPickedType] = useState<BarcodeType | null>(original?.type ?? null);
   const [front, setFront] = useState(card?.front ?? null);
   const [back, setBack] = useState(card?.back ?? null);
+  const [physical, setPhysical] = useState(card?.physical ?? draft?.kind === 'photos');
+  const [place, setPlace] = useState<Place>({ home: card?.home ?? null, homeText: card?.homeText ?? '' });
   const [message, setMessage] = useState<string | null>(null);
 
   // A gentle confirmation of the scan. It has to wait: iOS doesn't vibrate while the camera is on.
@@ -84,7 +88,7 @@ export default function Edit() {
     if (!name.trim() && !front) return setMessage(t.needName);
     if (problemText) return setMessage(problemText);
     if (!barcode && (draft?.kind === 'typed' || card?.barcode)) return setMessage(t.needNumber);
-    const input = { name: name.trim(), note: note.trim(), color, barcode, front, back, favourite: card?.favourite ?? false };
+    const input = { name: name.trim(), note: note.trim(), color, barcode, front, back, favourite: card?.favourite ?? false, physical, home: physical ? place.home : null, homeText: physical ? place.homeText.trim() : '' };
     try {
       if (card) updateCard(card.id, input);
       else addCard(input);
@@ -210,6 +214,21 @@ export default function Edit() {
             </View>
           </Labelled>
         )}
+
+        <Labelled label={t.need}>
+          <View style={styles.wrap} accessibilityRole="radiogroup">
+            {[false, true].map((option) => (
+              <Button
+                key={String(option)}
+                label={option ? t.physical : t.digital}
+                kind={option === physical ? 'primary' : 'plain'}
+                selected={option === physical}
+                onPress={() => { setPhysical(option); feel.tick(); }}
+              />
+            ))}
+          </View>
+        </Labelled>
+        {physical ? <PlaceField value={place} onChange={setPlace} /> : null}
 
         <Field label={t.note} hint={t.optional} value={note} onChangeText={setNote} returnKeyType="done" />
 

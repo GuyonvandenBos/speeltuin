@@ -9,10 +9,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarcodeView } from '@/barcode/BarcodeView';
 import { readable } from '@/barcode/readable';
 import { splitCards } from '@/cards/order';
+import { placeLabel } from '@/cards/place';
 import { BottomBar } from '@/components/BottomBar';
 import { Button } from '@/components/Button';
 import { CardFace } from '@/components/CardFace';
 import { CardPhoto } from '@/components/CardPhoto';
+import { Icon } from '@/components/Icon';
 import { Txt } from '@/components/Txt';
 import { feel } from '@/feel/haptics';
 import { useScrollFeel } from '@/feel/useScrollFeel';
@@ -99,6 +101,7 @@ export default function OpenCard() {
   const { barcode, back } = card;
   const { ink } = cardColors[card.color];
   const name = card.name || t.unnamed;
+  const place = placeLabel(card, t);
   const digits = barcode && readable(barcode);
   const square = barcode?.type === 'qr' || barcode?.type === 'aztec';
 
@@ -133,6 +136,16 @@ export default function OpenCard() {
                 {card.note ? <Txt style={{ color: ink }}>{card.note}</Txt> : null}
               </Animated.View>
             )}
+
+            {card.physical ? (
+              <View style={[styles.bring, { backgroundColor: theme.action }]}>
+                <Icon name="pin" color={theme.onAction} />
+                <View style={{ flex: 1 }}>
+                  <Txt variant="strong" style={{ color: theme.onAction }}>{t.bringIt}</Txt>
+                  {place ? <Txt style={{ color: theme.onAction }}>{t.livesAt(place)}</Txt> : null}
+                </View>
+              </View>
+            ) : null}
 
             {barcode && digits ? (
               <View style={styles.paper}>
@@ -186,6 +199,7 @@ const styles = StyleSheet.create({
   header: { zIndex: 1, transformOrigin: 'top left', paddingHorizontal: 20, paddingBottom: 18, gap: 4 },
   photo: { zIndex: 1, transformOrigin: 'top left', marginHorizontal: 16 },
   caption: { paddingHorizontal: 20, paddingVertical: 10, gap: 2 },
+  bring: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14 },
   paper: { backgroundColor: barcodeColors.paper, alignItems: 'center', paddingTop: 24, paddingBottom: 18 },
   digits: { color: barcodeColors.ink, fontSize: 22, lineHeight: 30, letterSpacing: 1, paddingTop: 12, paddingHorizontal: 20, textAlign: 'center' },
   tip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 18 },

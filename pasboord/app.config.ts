@@ -26,6 +26,8 @@ const config: ExpoConfig = {
     'expo-asset',
     'expo-sqlite',
     'expo-sharing',
+    'expo-notifications',
+    '@react-native-community/datetimepicker',
     // Only used in an own build. In Expo Go the questions are asked in Expo Go's own words.
     ['expo-camera', { cameraPermission: 'To scan the barcode on your card.', microphonePermission: false, recordAudioAndroid: false }],
     ['expo-image-picker', { photosPermission: false, cameraPermission: 'To take a photo of your card.', microphonePermission: false }],

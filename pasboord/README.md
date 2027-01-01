@@ -2,7 +2,7 @@
 
 My own card wallet for iPhone: scan a card once, show it at the till in two taps.. Everything stays on the phone.
 
-**Status:** phase 1 is built and being tested on an iPhone. Phase 2 adds checklists for cards you must not forget; phase 3 reads NFC cards.
+**Status:** phases 1 and 2 are built: cards, and checklists with reminders for what you must not forget. Phase 3 will read NFC cards, and needs a paid Apple developer account.
 
 - Change the name in `src/config/app-name.json`. Leave the `slug` in `app.config.ts` alone, or your cards seem to disappear.
 - Runs in Expo Go with SDK 58. No packages that need a paid Apple account before phase 3.

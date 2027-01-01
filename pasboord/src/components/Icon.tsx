@@ -12,6 +12,10 @@ const paths = {
   photo: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5',
   keyboard: 'M3 6h18v12H3zM7 10h.010M11 10h.010M15 10h.010M8 14h8',
   card: 'M3 6h18v12H3z',
+  check: 'M4 12.500l5.500 5.500L20 6.500',
+  list: 'M10 6h11M10 12h11M10 18h11M3 6l1.500 1.500L7 4.500M3 12l1.500 1.500L7 10.500M3 18l1.500 1.500L7 16.500',
+  bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4',
+  pin: 'M12 21l-6-8a7 7 0 1 1 12 0zM12 7.500v3',
 };
 
 export type IconName = keyof typeof paths;

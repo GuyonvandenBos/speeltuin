@@ -12,7 +12,7 @@ import { Txt } from '@/components/Txt';
 import { feel } from '@/feel/haptics';
 import { useScrollFeel } from '@/feel/useScrollFeel';
 import { useStrings } from '@/i18n';
-import { changeSettings, restoreCards, useCards, useSettings } from '@/store/store';
+import { changeSettings, restoreBackup, useCards, useSettings } from '@/store/store';
 import { useTheme } from '@/theme/colors';
 
 export default function SettingsScreen() {
@@ -27,7 +27,7 @@ export default function SettingsScreen() {
   const makeBackup = async () => {
     setBusy(true);
     try {
-      await shareBackup(cards);
+      await shareBackup();
     } catch {
       Alert.alert(t.exportFailed);
     } finally {
@@ -45,7 +45,7 @@ export default function SettingsScreen() {
       const backup = unpackBackup(bytes);
       const put = (mode: 'add' | 'replace') => () => {
         try {
-          const { added, skipped } = restoreCards(backup.cards, backup.photos, mode);
+          const { added, skipped } = restoreBackup(backup, mode);
           feel.success();
           Alert.alert(t.importDone, t.importResult(added, skipped));
         } catch (e) {

@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { startReminders } from '@/lists/notify';
 import { useTheme } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
@@ -28,6 +29,7 @@ export default function Layout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+  useEffect(() => (ready ? startReminders() : undefined), [ready]);
 
   if (!ready) return null;
   return (

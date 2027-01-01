@@ -2,18 +2,18 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
-import type { Card } from '@/cards/types';
 import appName from '@/config/app-name.json';
 import { photos } from '@/photos/photos';
+import { getState } from '@/store/store';
 
 import { packBackup } from './backup';
 
 /** Opens the iOS share sheet with one zip file. The copy inside the app is removed afterwards. */
-export async function shareBackup(cards: Card[]) {
+export async function shareBackup() {
   const day = new Date().toLocaleDateString('sv-SE'); // 2026-12-30, in local time
   const file = new File(Paths.cache, `${appName.name}-backup-${day}.zip`);
   try {
-    file.writeSync(packBackup(cards, photos.read));
+    file.writeSync(packBackup(getState(), photos.read));
     await shareAsync(file.uri, { mimeType: 'application/zip', UTI: 'public.zip-archive' });
   } finally {
     if (file.exists) file.delete();

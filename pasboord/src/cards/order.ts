@@ -2,10 +2,10 @@ import type { Card } from './types';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export function searchCards(cards: Card[], query: string): Card[] {
-  const q = plain(query.trim());
-  return q ? cards.filter((c) => plain(`${c.name} ${c.note}`).includes(q)) : cards;
-}
+/** Ignores capitals and accents. An empty search matches everything. */
+export const matches = (text: string, query: string) => plain(text).includes(plain(query.trim()));
+
+export const searchCards = (cards: Card[], query: string) => cards.filter((c) => matches(`${c.name} ${c.note}`, query));
 
 /** Favourites in the order the user gave them. The rest goes by how often a card is opened. */
 export function splitCards(cards: Card[]) {

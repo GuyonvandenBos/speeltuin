@@ -1,7 +1,9 @@
 import type { Barcode } from '@/barcode/types';
 import type { CardColor } from '@/theme/colors';
 
-export interface Card {
+import type { Place } from './place';
+
+export interface Card extends Place {
   id: string;
   name: string;
   note: string;
@@ -14,6 +16,8 @@ export interface Card {
   /** Order among the favourites. */
   position: number;
   timesUsed: number;
+  /** True: the real card has to come along. False: the phone is enough. */
+  physical: boolean;
 }
 
 export type CardInput = Omit<Card, 'id' | 'position' | 'timesUsed'>;

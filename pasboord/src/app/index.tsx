@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { searchCards, splitCards } from '@/cards/order';
+import { matches, searchCards, splitCards } from '@/cards/order';
+import { placeLabel } from '@/cards/place';
 import type { Card } from '@/cards/types';
 import { BottomBar } from '@/components/BottomBar';
 import { Button } from '@/components/Button';
@@ -13,7 +14,7 @@ import { Txt } from '@/components/Txt';
 import appName from '@/config/app-name.json';
 import { useScrollFeel } from '@/feel/useScrollFeel';
 import { useStrings } from '@/i18n';
-import { useCards } from '@/store/store';
+import { useCards, useLists } from '@/store/store';
 import { useTheme } from '@/theme/colors';
 import { fonts } from '@/theme/type';
 
@@ -29,7 +30,9 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const scrollFeel = useScrollFeel();
   const { width, fontScale } = useWindowDimensions();
+  const lists = useLists();
   const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
 
   // Two cards side by side. With large text one per row, so names stay readable.
   const columns = fontScale > 1.35 ? 1 : 2;
@@ -37,6 +40,11 @@ export default function Home() {
 
   const found = searchCards(cards, query);
   const { favourites, others } = splitCards(found);
+
+  // Things that are only on a list, such as a passport, can be looked up too.
+  const loose = query.trim()
+    ? lists.flatMap((list) => list.items.filter((i) => !i.cardId && matches(i.text, query)).map((item) => ({ list, item })))
+    : [];
 
   const grid = (list: Card[]) => (
     <View style={styles.grid}>
@@ -76,37 +84,69 @@ export default function Home() {
           </>
         )}
 
-        {cards.length === 0 ? (
+        {loose.length > 0 ? (
+          <>
+            <View style={styles.section}>
+              <Txt variant="small" muted accessibilityRole="header">{t.inLists}</Txt>
+            </View>
+            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+              {loose.map(({ list, item }) => (
+                <Pressable
+                  key={`${list.id} ${item.id}`}
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/list/[id]', params: { id: list.id } })}
+                  style={[styles.loose, { backgroundColor: theme.field, borderColor: theme.line }]}
+                >
+                  <Txt variant="title">{item.text}</Txt>
+                  <Txt muted>{[placeLabel(item, t), list.name].filter(Boolean).join(' · ')}</Txt>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {cards.length === 0 && !query ? (
           <View style={styles.empty}>
             <Txt variant="title">{t.emptyTitle}</Txt>
             <Txt muted>{t.emptyBody}</Txt>
           </View>
-        ) : found.length === 0 ? (
+        ) : found.length === 0 && loose.length === 0 && query.trim() ? (
           <Txt muted style={styles.empty}>{t.noResults(query.trim())}</Txt>
         ) : null}
       </ScrollView>
 
       <BottomBar>
-        <Button icon="sliders" label={t.settings} onPress={() => router.push('/settings')} />
-        <View style={[styles.search, { backgroundColor: theme.field, borderColor: theme.line }]}>
-          <Icon name="search" color={theme.muted} size={20} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t.search}
-            placeholderTextColor={theme.muted}
-            accessibilityLabel={t.search}
-            autoCorrect={false}
-            returnKeyType="search"
-            style={[styles.input, { color: theme.text }]}
-          />
-          {query ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t.clearSearch} hitSlop={12} onPress={() => setQuery('')}>
-              <Icon name="close" color={theme.muted} size={18} />
+        {searching ? (
+          <View style={[styles.search, { backgroundColor: theme.field, borderColor: theme.line }]}>
+            <Icon name="search" color={theme.muted} size={20} />
+            <TextInput
+              autoFocus
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t.search}
+              placeholderTextColor={theme.muted}
+              accessibilityLabel={t.search}
+              autoCorrect={false}
+              returnKeyType="search"
+              style={[styles.input, { color: theme.text }]}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.clearSearch}
+              hitSlop={14}
+              onPress={() => { setQuery(''); setSearching(false); }}
+            >
+              <Icon name="close" color={theme.text} size={20} />
             </Pressable>
-          ) : null}
-        </View>
-        <Button kind="primary" icon="plus" label={t.add} onPress={() => router.push('/add')} style={styles.add} />
+          </View>
+        ) : (
+          <>
+            <Button icon="sliders" label={t.settings} onPress={() => router.push('/settings')} />
+            <Button icon="search" label={t.search} onPress={() => setSearching(true)} />
+            <Button label={t.lists} onPress={() => router.push('/lists')} style={{ flex: 1 }} />
+            <Button kind="primary" icon="plus" label={t.add} onPress={() => router.push('/add')} style={styles.add} />
+          </>
+        )}
       </BottomBar>
     </KeyboardAvoidingView>
   );
@@ -118,6 +158,7 @@ const styles = StyleSheet.create({
   link: { fontFamily: fonts.bodyStrong },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: 16 },
   empty: { paddingHorizontal: 20, paddingTop: 28, gap: 6 },
+  loose: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 2 },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 14, borderWidth: 1, borderRadius: 6 },
   input: { flex: 1, minWidth: 0, fontFamily: fonts.body, fontSize: 17, paddingVertical: 12 },
   add: { width: 72 },
