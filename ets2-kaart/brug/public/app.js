@@ -6,7 +6,7 @@ const KLEUR = ['#ff6a5c', '#6f8299', '#3ddc97'], VAK = 1500, PIJL = {
   boot: 'M8 30h32l-5 11H13zM14 30V19h20v11M24 19V9', trein: 'M14 8h20v25H14zM14 22h20M18 42l4-9M30 42l-4-9',
   rotonde: 'M24 45V34M24 34a10 10 0 1 1 10-10M34 24h10M38 17l7 7-7 7', recht: 'M24 42V8M13 19 24 7l11 12' };
 const WAT = { links: 'Linksaf', rechts: 'Rechtsaf', 'links aanhouden': 'Links aanhouden', 'rechts aanhouden': 'Rechts aanhouden', keren: 'Keren' };
-let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
+let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, plaatsen = [], taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
 const zicht = { x: -39000, z: -12000, s: .25, k: 0, volg: true };
 
 // --- verbinding ---
@@ -39,12 +39,14 @@ async function ontvang(m) {
   else if (m.t === 'gehad') for (const i of m.i) zet(i, 2);
   else if (m.t === 'route') { route = m.lijn && m; gids = null; $('rondje').hidden = !!route; $('bezig').hidden = !route; $('actie').hidden = true; keus = null; $('keus').hidden = true; toonLading(); if (route) zicht.volg = true; }
   else if (m.t === 'lading') { lading = m.l; toonLading(); }
+  else if (m.t === 'buurt') toonBuurt(m.l);
   else if (m.t === 'fout') meld(m.tekst);
   else if (m.t === 'kaartok') await kaart(await bewaard('kaart'));
   else if (m.t === 'stuk') {
     const s = stukken[m.naam] ??= []; if (m.i === 0) s.length = 0; s[m.i] = b64(m.d); if (!vorm) meld(`Kaart laden: ${Math.round((m.i + 1) / m.van * 100)}%`, true);
     if (m.i < m.van - 1) return; delete stukken[m.naam]; const b = new Uint8Array(await new Blob(s).arrayBuffer());
     if (m.naam === 'kaart') { await bewaar('kaart', b); await bewaar('sleutel', m.sleutel); await kaart(b); }
+    if (m.naam === 'plaatsen') plaatsen = JSON.parse(new TextDecoder().decode(await pakUit(b)));
     if (m.naam === 'status') { status = await pakUit(b); bouw(); }
   }
 }
@@ -97,7 +99,9 @@ function teken(nu) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const vlag = keus || route?.doel; if (vlag) { const [x, y] = scherm(...vlag); ctx.fillStyle = '#f1f5fa'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.font = '600 14px system-ui'; ctx.textBaseline = 'middle'; const vol = [];
+  ctx.textBaseline = 'middle'; const vol = []; teken.plaatsen = [];
+  if (S > .035) { ctx.textAlign = 'center'; ctx.font = '700 12px system-ui'; for (let i = 0; i < plaatsen.length; i++) { const p = plaatsen[i]; if (Math.abs(p[2] - zicht.x) > R || Math.abs(p[3] - zicht.z) > R) continue; const [x, y] = scherm(p[2], p[3]); if (x < 0 || y < 0 || x > W || y > H) continue; teken.plaatsen.push([x, y, i]); ctx.beginPath(); ctx.roundRect(x - 10, y - 10, 20, 20, 6); ctx.fillStyle = p[0] ? '#ffc44d' : '#4aa8ff'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 3; ctx.stroke(); ctx.fill(); ctx.fillStyle = '#08131f'; ctx.fillText(p[0] ? 'T' : 'P', x, y + 1); } ctx.textAlign = 'left'; }
+  ctx.font = '600 14px system-ui';
   for (const [naam, x, z, groot] of steden) { if (!groot && S < .012) continue; const [a, b] = scherm(x, z); if (a < -60 || b < -20 || a > W + 20 || b > H + 20) continue; const r = [a - 4, b - 11, a + 14 + ctx.measureText(naam).width, b + 11]; if (vol.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue; vol.push(r); ctx.fillStyle = '#f1f5fa'; ctx.beginPath(); ctx.arc(a, b, 3, 0, 7); ctx.fill(); ctx.strokeStyle = '#0e141c'; ctx.lineWidth = 4; ctx.strokeText(naam, a + 9, b); ctx.fillText(naam, a + 9, b); }
   if (t) { const [x, y] = scherm(t.x, t.z); ctx.translate(x, y); ctx.rotate(zicht.k - t.k); ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(13, 15); ctx.lineTo(0, 8); ctx.lineTo(-13, 15); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 4; ctx.stroke(); ctx.fill(); }
   if (pos.length && nu - laatste > 4000) { pos = []; meld('Ik hoor niets van je pc.', true); }
@@ -112,7 +116,7 @@ function meters(m) {
 function actie() {
   const a = gids.actie; $('actie').hidden = false; $('pijl').setAttribute('d', PIJL[a?.soort] || PIJL.recht);
   $('over').textContent = a ? afstand(gids.over) : gids.terrein ? 'Terrein' : 'Rechtdoor'; $('wat').textContent = !a ? gids.terrein ? 'Rijd naar de weg' : 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : a.naar ? `${a.soort === 'boot' ? 'Boot' : 'Trein'} naar ${a.naar}` : WAT[a.soort];
-  $('rest').textContent = route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
+  $('rest').textContent = route?.tussen ? `Nog ${afstand(gids.rest)} tot ${route.tussen === 'tank' ? 'tanken' : 'rusten'}` : route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
 }
 const melden = { vast: false, klok: 0 };
 function meld(t, vast = false) { clearTimeout(melden.klok); $('melding').textContent = t; $('melding').hidden = false; melden.vast = vast; if (!vast) melden.klok = setTimeout(stilte, 6000); }
@@ -138,11 +142,22 @@ $('start').onclick = async () => {
 $('stem').onclick = () => { taal = { nl: 'en', en: 'uit', uit: 'nl' }[taal]; localStorage.stem = taal; toonStem(); if (taal === 'uit') synth?.cancel(); else zeg(STEM[taal].proef); };
 $('volg').onclick = () => { zicht.volg = true; $('volg').classList.remove('los'); };
 $('rondje').onclick = () => stuur({ t: 'rondje' }); $('stop').onclick = () => stuur({ t: 'stop' });
-let lading = null, naarLading = false;
-const toonLading = () => { const b = $('lading'), zien = !!lading && !route?.lading && !keus; b.hidden = !zien; document.body.classList.toggle('lading', zien); metersBoven = $('meters').offsetTop; if (lading) { b.firstElementChild.textContent = lading.ophalen ? 'Lading ophalen' : 'Naar je lading'; b.lastElementChild.textContent = `${lading.bedrijf}, ${lading.stad}`; } };
+const NAAM = p => p[0] && p[1] ? 'Tanken en rusten' : p[0] ? 'Tanken' : 'Rustplaats';
+function toonBuurt(l) {
+  $('lijstleeg').hidden = l.length > 0; $('lijstleeg').textContent = pos.length ? 'Ik vind hier niets in de buurt.' : 'Ik zie je truck nog niet.';
+  $('lijstrij').replaceChildren(...l.map(x => {
+    const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('i'), n = document.createElement('span'), a = document.createElement('b');
+    b.type = 'button'; t.className = x.tank ? 'teken' : 'teken rust'; t.textContent = x.tank ? 'T' : 'P'; t.ariaHidden = 'true'; n.textContent = NAAM([x.tank, x.rust]); a.textContent = afstand(x.af); b.append(t, n, a); li.append(b);
+    b.onclick = () => { $('lijst').hidden = true; stuur({ t: 'plaats', i: x.i }); }; return li;
+  }));
+  $('lijst').hidden = false;
+}
+$('buurt').onclick = () => { if ($('lijst').hidden) stuur({ t: 'buurt' }); else $('lijst').hidden = true; }; $('lijstweg').onclick = () => { $('lijst').hidden = true; };
+let lading = null, naarLading = false, plaats = null;
+const toonLading = () => { const b = $('lading'), zien = !!lading && !route?.lading && !route?.tussen && !keus; b.hidden = !zien; document.body.classList.toggle('lading', zien); metersBoven = $('meters').offsetTop; if (lading) { b.firstElementChild.textContent = lading.ophalen ? 'Lading ophalen' : 'Naar je lading'; b.lastElementChild.textContent = `${lading.bedrijf}, ${lading.stad}`; } };
 $('lading').onclick = () => { kies([lading.x, lading.z]); naarLading = true; };
-const kies = k => { keus = k; naarLading = false; toonLading(); $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };
-$('nee').onclick = () => kies(null); for (const [i, rood] of [['rood', true], ['direct', false]]) $(i).onclick = () => { const k = keus, l = naarLading; kies(null); if (k && l) stuur({ t: 'lading', rood }); else if (k) stuur({ t: 'naar', x: k[0], z: k[1], rood }); };
+const kies = (k, p = null) => { keus = k; plaats = p; naarLading = false; $('waar').textContent = p === null ? 'Hierheen' : NAAM(plaatsen[p]); $('rood').hidden = p !== null; $('direct').textContent = p === null ? 'Snelste' : 'Ga erheen'; toonLading(); $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };
+$('nee').onclick = () => kies(null); for (const [i, rood] of [['rood', true], ['direct', false]]) $(i).onclick = () => { const k = keus, l = naarLading, p = plaats; kies(null); if (p !== null) stuur({ t: 'plaats', i: p }); else if (k && l) stuur({ t: 'lading', rood }); else if (k) stuur({ t: 'naar', x: k[0], z: k[1], rood }); };
 
 // Slepen, knijpen, en lang genoeg stil tikken om een plek te kiezen.
 const V = new Map(); let bewogen = 0;
@@ -154,7 +169,7 @@ doek.addEventListener('pointermove', e => {
   if (V.size === 2) { const [, p] = [...V].find(([i]) => i !== e.pointerId), l = q => Math.hypot(q[0] - p[0], q[1] - p[1]); zicht.s = Math.min(2, Math.max(.0025, zicht.s * l(n) / (l(o) || 1))); }
   V.set(e.pointerId, n);
 });
-doek.addEventListener('pointerup', e => { if (V.size === 1 && bewogen < 10 && vorm) kies(teken.naar(e.clientX, e.clientY)); V.delete(e.pointerId); });
+doek.addEventListener('pointerup', e => { if (V.size === 1 && bewogen < 10 && vorm) { const p = teken.plaatsen?.find(q => Math.hypot(q[0] - e.clientX, q[1] - e.clientY) < 24); $('lijst').hidden = true; p ? kies(plaatsen[p[2]].slice(2), p[2]) : kies(teken.naar(e.clientX, e.clientY)); } V.delete(e.pointerId); });
 doek.addEventListener('pointercancel', e => V.delete(e.pointerId));
 doek.addEventListener('wheel', e => { zicht.volg = false; $('volg').classList.add('los'); zicht.s = Math.min(2, Math.max(.0025, zicht.s * Math.exp(-e.deltaY * .0015))); }, { passive: true });
 requestAnimationFrame(teken);

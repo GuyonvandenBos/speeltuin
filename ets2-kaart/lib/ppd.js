@@ -1,5 +1,6 @@
 'use strict';
 // Leest een kruispuntbeschrijving (.ppd): vanaf welke kant je naar welke kant mag, hoe lang dat is en langs welke punten.
+const PARKEREN = [...'hud_parking'].reduceRight((v, c) => v * 38n + BigInt('\x000123456789abcdefghijklmnopqrstuvwxyz_'.indexOf(c)), 0n);
 function leesPpd(b) {
   const u = o => b.readUInt32LE(o), v = u(0);
   if (v < 24 || v > 30) return null;
@@ -27,6 +28,10 @@ function leesPpd(b) {
       paden.push([i, j, af.get(c), [B[pad[0]].van, ...pad.map(x => B[x].naar)].map(p => p.map(q => Math.round(q * 10) / 10))]);
     }
   });
-  return { kanten: kanten.map(k => [...k.plek, ...k.richting]), paden };
+  // Wat je er kunt doen: soort 3 bij de plekken is een pomp, en de trigger hud_parking is een plek om te slapen.
+  const plekken = u(20), P = u(64), triggers = u(36), T = u(84); let tank = false, rust = false;
+  for (let i = 0; i < plekken && P + i * 36 + 32 <= b.length; i++) if (u(P + i * 36 + 28) === 3) tank = true;
+  for (let i = 0; i < triggers && T + i * 48 + 12 <= b.length; i++) if (b.readBigUInt64LE(T + i * 48 + 4) === PARKEREN) rust = true;
+  return { tank, rust, kanten: kanten.map(k => [...k.plek, ...k.richting]), paden };
 }
 module.exports = { leesPpd };

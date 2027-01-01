@@ -89,6 +89,7 @@ async function startTelefoon() {
     async bericht(m) {
       if (m.t !== 'hoi') return t.dash.opdracht(m);
       if (m.kaart === K.sleutel) await t.brug.stuur({ t: 'kaartok' }); else await t.brug.bestand('kaart', kaartVoorTelefoon(), { sleutel: K.sleutel });
+      await t.brug.bestand('plaatsen', JSON.stringify(t.dash.net.plaatsen.map(p => [p[0] ? 1 : 0, p[1] ? 1 : 0, Math.round(p[3]), Math.round(p[4])])));
       tijd = 0; await bij(); if (t.dash.lading) t.brug.stuur(t.dash.ladingBericht()); if (t.dash.gids) t.brug.stuur(t.dash.routeBericht()); if (!t.truck) t.brug.stuur({ t: 'geen' });
     },
   }).start();

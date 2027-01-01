@@ -17,6 +17,7 @@ const AFSTAND = {
   en: d => d >= 950 ? `${Math.round(d / 100) / 10} ${Math.round(d / 100) === 10 ? 'kilometre' : 'kilometres'}` : `${Math.max(50, Math.round(d / 50) * 50)} metres`,
 };
 const ZIN = {
+  tank: { nl: 'Hier kun je tanken.', en: 'You can refuel here.' }, rust: { nl: 'Hier kun je rusten.', en: 'You can rest here.' }, verder: { nl: 'We gaan weer verder.', en: "Let's continue." },
   eind: { nl: 'Je bent er.', en: 'You have arrived.' }, anders: { nl: 'Ik pas de route aan.', en: 'Rerouting.' }, keer: { nl: 'Keer om zodra dat kan.', en: 'Turn around when possible.' },
   rondje: { nl: 'We gaan onontdekte wegen zoeken.', en: "Let's find some undiscovered roads." }, klaar: { nl: 'De route is klaar.', en: 'Your route is ready.' },
   lading: (b, s) => ({ nl: `Je lading gaat naar ${b} in ${s}.`, en: `Your cargo goes to ${b} in ${s}.` }), ophalen: (b, s) => ({ nl: `Haal je lading op bij ${b} in ${s}.`, en: `Pick up your cargo at ${b} in ${s}.` }),

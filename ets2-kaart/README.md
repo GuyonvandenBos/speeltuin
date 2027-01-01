@@ -22,6 +22,7 @@ Klik in de kaart op **Op je telefoon** en scan de code. Je krijgt een grote kaar
 - Tik op de kaart om ergens heen te gaan: **Snelste**, of **Onontdekt** als je onderweg onontdekte wegen wilt meepakken.
 - Wat je rijdt wordt meteen groen, ook voordat het spel opslaat. Het spel telt ook mee wat je op korte afstand passeert; de dash rekent met 150 meter. Telt iets na het opslaan toch niet mee, dan wordt het weer rood en stuurt hij je er alsnog overheen.
 - Neem je een lading aan, dan begint de route vanzelf, ook met de boot of de trein. Ben je al onderweg langs onontdekte wegen, dan gaat dat voor en verschijnt je lading als knop zodra je stopt.
+- De knop met de pomp laat de dichtstbijzijnde tankstations en rustplaatsen zien, gerekend over de weg en in je rijrichting. Op de kaart zijn het de icoontjes T en P, als je genoeg inzoomt. Zo'n stop is een tussenstop: daarna gaat hij vanzelf verder met je lading, rondje of bestemming.
 - De knop met het luidsprekertje wisselt tussen een Nederlandse stem, een Engelse stem en stil.
 
 Eenmalig nodig:
