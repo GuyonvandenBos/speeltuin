@@ -1,5 +1,6 @@
 'use strict';
 // Rekent routes uit over het wegennet van het spel. Elk knooppunt telt dubbel: een keer per rijrichting.
+const { plaats } = require('./vorm');
 const LANGS = 150; // het spel telt ook mee wat je op deze afstand passeert (gemeten: ruim 200 m, dus dit is voorzichtig)
 const SNEL = [60, 85, 105]; // aangenomen snelheid per soort weg: gewoon, autoweg, snelweg (km/u)
 const LINKS = (x, z) => x < -31000 && z < -5300 && z > -62000; // hier rijdt het spel links (Groot-Brittannië)
@@ -24,7 +25,7 @@ class Hoop { // kleinste eerst
 class Net {
   constructor(n) {
     const nr = new Map(n.knopen.map((k, i) => [k[0], i])), N = n.knopen.length;
-    this.bedrijven = n.bedrijven || [];
+    this.bedrijven = n.bedrijven || []; this.plaatsen = n.plaatsen || []; // plaats: [tanken, rusten, terrein, x, z]
     this.x = Float64Array.from(n.knopen, k => k[1]); this.z = Float64Array.from(n.knopen, k => k[2]); this.yaw = Float64Array.from(n.knopen, k => k[3]);
     this.van = []; this.naar = []; this.lengte = []; this.klasse = []; this.deel = []; this.vorm = []; this.rotonde = []; this.nrs = []; this.zonderModel = 0;
     const erbij = (van, naar, lengte, klasse, deel, vorm, rotonde = false) => { this.van.push(van); this.naar.push(naar); this.lengte.push(lengte); this.klasse.push(klasse); this.deel.push(deel); this.vorm.push(vorm); this.rotonde.push(rotonde); };
@@ -43,10 +44,7 @@ class Net {
         for (const a of K) for (const b of K) if (a !== b) erbij(a * 2 + kijkt(a, mx - this.x[a], mz - this.z[a]), b * 2 + kijkt(b, this.x[b] - mx, this.z[b] - mz), Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) * 1.1, 0, d, null);
         continue;
       }
-      const P = i => m.kanten[(i + begin) % K.length], wie = p => K[(p - begin % K.length + K.length) % K.length];
-      let ver = 1, best = -1; for (let i = 1; i < K.length; i++) { const l = Math.hypot(P(i)[0] - P(0)[0], P(i)[1] - P(0)[1]); if (l > best) { best = l; ver = i; } }
-      const draai = koers(this.x[K[ver]] - this.x[K[0]], this.z[K[ver]] - this.z[K[0]]) - koers(P(ver)[0] - P(0)[0], P(ver)[1] - P(0)[1]), c = Math.cos(draai), s = Math.sin(draai), [ox, oz] = P(0);
-      const wereld = ([x, z]) => [this.x[K[0]] + (x - ox) * c + (z - oz) * s, this.z[K[0]] - (x - ox) * s + (z - oz) * c];
+      const wie = p => K[(p - begin % K.length + K.length) % K.length], wereld = plaats(K.map(k => [this.x[k], this.z[k], this.yaw[k]]), m.kanten, begin);
       for (const [i, j, l, pad] of m.paden) {
         const w = pad.map(wereld), q = w.length, a = wie(i), b = wie(j);
         erbij(a * 2 + kijkt(a, w[1][0] - w[0][0], w[1][1] - w[0][1]), b * 2 + kijkt(b, w[q - 1][0] - w[q - 2][0], w[q - 1][1] - w[q - 2][1]), l, 0, d, w, m.rotonde);
@@ -96,8 +94,8 @@ class Net {
 
   // Rijd je echt op een weg: dichtbij en in de richting van die weg?
   opWeg(x, z, k, alleenWegen = false) { return this.bij(x, z, k, 16).some(q => (!alleenWegen || !this.vorm[q.e]) && Math.abs(hoek(q.koers - k)) < .7); }
-  // Op een bedrijventerrein: vlak bij een bedrijf en niet op een doorgaande weg.
-  opTerrein(x, z, k) { return this.bedrijven.some(b => Math.hypot(b[3] - x, b[4] - z) < 140) && !this.opWeg(x, z, k, true); }
+  // Op een terrein: vlak bij een bedrijf, tankstation of rustplaats en niet op een doorgaande weg.
+  opTerrein(x, z, k) { const bij = b => Math.hypot(b[3] - x, b[4] - z) < 140; return (this.bedrijven.some(bij) || this.plaatsen.some(bij)) && !this.opWeg(x, z, k, true); }
 
   punten(e) {
     if (this.vorm[e]) return this.vorm[e];
@@ -170,6 +168,25 @@ function naarDoel(net, hier, doel, { rood = false, gemist = () => false } = {}) 
   return doel.ingang ? naarDoel(net, hier, { x: doel.x, z: doel.z }, { rood, gemist }) : null;
 }
 const ander = (net, start, hier) => net.bij(hier.x, hier.z, hier.koers + Math.PI)[0]?.e ?? null;
+// De dichtstbijzijnde plekken om te tanken en te rusten, gerekend over de weg en in je rijrichting.
+function inDeBuurt(net, hier, aantal = 3, max = 60000) {
+  const start = net.bij(hier.x, hier.z, hier.koers ?? null)[0]; if (!start) return [];
+  const bij = new Map(); net.plaatsen.forEach((p, i) => { for (const k of net.terrein.get(p[2]) || []) bij.set(k, i); });
+  const vrij = hier.koers ?? null, zoek = s => vanaf(net, s, bij, aantal, max);
+  // Vanaf een terrein mag je beide kanten op. Loopt de weg in je rijrichting dood, dan kijken we de andere kant op.
+  if (vrij === null) return zoek(net.bij(hier.x, hier.z).filter(q => q.af < start.af + 12).map(q => q.e));
+  const l = zoek([start.e]), a = l.length ? null : ander(net, start, hier); return a === null ? l : zoek([a]);
+}
+function vanaf(net, starts, bij, aantal, max) {
+  const uit = [], gezien = new Set(), tel = [0, 0];
+  net.zoek(starts.map(e => [net.naar[e], 0]), e => net.boot.has(e) ? Infinity : net.lengte[e], (e, k) => {
+    const i = bij.get(net.naar[e] >> 1); if (i === undefined || gezien.has(i)) return false;
+    const p = net.plaatsen[i]; gezien.add(i); let mee = false; for (const s of [0, 1]) if (p[s] && tel[s] < aantal) { tel[s]++; mee = true; }
+    if (mee) uit.push({ i, tank: p[0], rust: p[1], af: Math.round(k + net.lengte[e]) });
+    return tel[0] >= aantal && tel[1] >= aantal;
+  }, max);
+  return uit.sort((a, b) => a.af - b.af);
+}
 // Rijdt steeds naar het dichtstbijzijnde stuk dat je nog mist, tot de route lang genoeg is.
 // `hard(d)`: dit telde eerder niet mee bij het langsrijden, dus daar moet je echt overheen.
 function langsRood(net, hier, gemist, lengte = 25000, hard = () => false) {
@@ -218,4 +235,4 @@ function actie(net, e) {
   if (naast.every(k => Math.abs(z) < Math.abs(zij(k)) - .7)) return null;
   return links ? { soort: 'links aanhouden' } : rechts ? { soort: 'rechts aanhouden' } : null;
 }
-module.exports = { Net, naarDoel, langsRood, opLijn, hoek, koers, LINKS };
+module.exports = { Net, naarDoel, langsRood, inDeBuurt, opLijn, hoek, koers, LINKS };

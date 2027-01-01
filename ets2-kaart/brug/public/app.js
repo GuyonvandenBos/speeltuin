@@ -1,12 +1,12 @@
 'use strict';
 const $ = i => document.getElementById(i), doek = $('kaart'), ctx = doek.getContext('2d');
-const KLEUR = ['#ff6a5c', '#6f8299', '#3ddc97'], VAK = 1500, PIJL = {
+const PIJL = {
   links: 'M34 42V26a8 8 0 0 0-8-8H10M19 8 9 18l10 10', rechts: 'M14 42V26a8 8 0 0 1 8-8h16M29 8l10 10-10 10',
   'links aanhouden': 'M28 43V30L14 12M13 24V10h13', 'rechts aanhouden': 'M20 43V30l14-18M35 24V10H22', keren: 'M34 42V18a10 10 0 0 0-20 0v14M5 24l9 10 9-10',
   boot: 'M8 30h32l-5 11H13zM14 30V19h20v11M24 19V9', trein: 'M14 8h20v25H14zM14 22h20M18 42l4-9M30 42l-4-9',
   rotonde: 'M24 45V34M24 34a10 10 0 1 1 10-10M34 24h10M38 17l7 7-7 7', recht: 'M24 42V8M13 19 24 7l11 12' };
 const WAT = { links: 'Linksaf', rechts: 'Rechtsaf', 'links aanhouden': 'Links aanhouden', 'rechts aanhouden': 'Rechts aanhouden', keren: 'Keren' };
-let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
+let ws, sleutel, kamer, K = null, steden = [], status, europa, stukken = {}, route = null, gids = null, pos = [], keus = null, plaatsen = [], taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
 const zicht = { x: -39000, z: -12000, s: .25, k: 0, volg: true };
 
 // --- verbinding ---
@@ -18,7 +18,7 @@ async function sleutels() {
 }
 function verbind() {
   ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/kamer/${kamer}`, ['ets2']); ws.binaryType = 'arraybuffer'; let rij = Promise.resolve(), klok;
-  ws.onopen = async () => { klok = setInterval(() => ws.readyState === 1 && ws.send('ping'), 25000); stuur({ t: 'hoi', kaart: (await bewaard('sleutel')) || null }); };
+  ws.onopen = async () => { klok = setInterval(() => ws.readyState === 1 && ws.send('ping'), 25000); stuur({ t: 'hoi', kaart: (await bewaard('tekeningsleutel')) || null }); };
   ws.onmessage = e => { if (typeof e.data === 'string') return; rij = rij.then(async () => { const b = new Uint8Array(e.data); await ontvang(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, sleutel, b.subarray(12))))); }).catch(x => console.warn(x.message)); };
   ws.onclose = e => { clearInterval(klok); meld(e.code === 4001 ? 'Start de kaart op je pc.' : 'Verbinding kwijt. Ik probeer het opnieuw.', true); setTimeout(verbind, e.code === 4001 ? 5000 : 2000); };
 }
@@ -32,42 +32,27 @@ const bewaar = async (k, v) => { try { (await db).transaction('k', 'readwrite').
 
 async function ontvang(m) {
   if (m.t === 'pos') {
-    pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (melden.vast && vorm) stilte();
+    pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (melden.vast && K) stilte();
   } else if (m.t === 'geen') { pos = []; meld('Wacht op je truck. Stap in het spel in je cabine.', true); }
   else if (m.t === 'gids') { gids = m; actie(); }
   else if (m.t === 'zeg') zeg(m.tekst, m.spoed);
-  else if (m.t === 'gehad') for (const i of m.i) zet(i, 2);
+  else if (m.t === 'gehad') for (const i of m.i) K?.zet(i, 2);
   else if (m.t === 'route') { route = m.lijn && m; gids = null; $('rondje').hidden = !!route; $('bezig').hidden = !route; $('actie').hidden = true; keus = null; $('keus').hidden = true; toonLading(); if (route) zicht.volg = true; }
   else if (m.t === 'lading') { lading = m.l; toonLading(); }
+  else if (m.t === 'buurt') toonBuurt(m.l);
   else if (m.t === 'fout') meld(m.tekst);
-  else if (m.t === 'kaartok') await kaart(await bewaard('kaart'));
+  else if (m.t === 'kaartok') await kaart(await bewaard('tekening'));
   else if (m.t === 'stuk') {
-    const s = stukken[m.naam] ??= []; if (m.i === 0) s.length = 0; s[m.i] = b64(m.d); if (!vorm) meld(`Kaart laden: ${Math.round((m.i + 1) / m.van * 100)}%`, true);
+    const s = stukken[m.naam] ??= []; if (m.i === 0) s.length = 0; s[m.i] = b64(m.d); if (!K) meld(`Kaart laden: ${Math.round((m.i + 1) / m.van * 100)}%`, true);
     if (m.i < m.van - 1) return; delete stukken[m.naam]; const b = new Uint8Array(await new Blob(s).arrayBuffer());
-    if (m.naam === 'kaart') { await bewaar('kaart', b); await bewaar('sleutel', m.sleutel); await kaart(b); }
-    if (m.naam === 'status') { status = await pakUit(b); bouw(); }
+    if (m.naam === 'kaart') { if (!m.sleutel.startsWith('tekening')) return meld('Sluit ETS2-kaart.exe op je pc en start hem opnieuw.', true); await bewaar('tekening', b); await bewaar('tekeningsleutel', m.sleutel); await bewaar('kaart', null); await kaart(b); }
+    if (m.naam === 'plaatsen') plaatsen = JSON.parse(new TextDecoder().decode(await pakUit(b)));
+    if (m.naam === 'status') { status = await pakUit(b); K?.zetAlles(status); }
   }
 }
-async function kaart(ingepakt) {
-  const b = await pakUit(ingepakt), d = new DataView(b.buffer), n = d.getUint32(0, true), t = d.getUint32(4, true); let o = 8;
-  steden = JSON.parse(new TextDecoder().decode(b.subarray(o, o + t))); o += t; o += (4 - o % 4) % 4;
-  // Opgeslagen als verschil met de vorige, want dat pakt veel kleiner in.
-  const v = new Int32Array(b.buffer, o, n * 4); soort = b.subarray(o + n * 16, o + n * 17); vorm = new Int32Array(n * 4); let x = 0, z = 0;
-  for (let i = 0; i < n * 4; i += 4) { vorm[i] = x += v[i]; vorm[i + 1] = z += v[i + 1]; vorm[i + 2] = x + v[i + 2]; vorm[i + 3] = z + v[i + 3]; }
-  bouw(); stilte();
-}
+async function kaart(ingepakt) { K = new Tekening(await pakUit(ingepakt)); steden = K.steden; if (status) K.zetAlles(status); stilte(); }
 
 // --- tekenen ---
-function bouw() {
-  if (!vorm || !status) return; vakken = new Map();
-  for (let i = 0; i < status.length; i++) { const k = Math.floor(vorm[i * 4] / VAK) + ',' + Math.floor(vorm[i * 4 + 1] / VAK); let v = vakken.get(k); if (!v) vakken.set(k, v = { l: [], p: null }); v.l.push(i); }
-}
-function zet(i, s) { if (!status) return; status[i] = s; const v = vakken.get(Math.floor(vorm[i * 4] / VAK) + ',' + Math.floor(vorm[i * 4 + 1] / VAK)); if (v) v.p = null; }
-function paden(v) {
-  const p = v.p = { weg: [0, 1, 2].map(() => new Path2D()), punt: [0, 1, 2].map(() => new Path2D()) };
-  for (const i of v.l) { const a = vorm[i * 4], b = vorm[i * 4 + 1], s = status[i]; if (soort[i]) { p.punt[s].moveTo(a + 5, b); p.punt[s].arc(a, b, 5, 0, 7); } else { p.weg[s].moveTo(a, b); p.weg[s].lineTo(vorm[i * 4 + 2], vorm[i * 4 + 3]); } }
-  return p;
-}
 const meng = (a, b, t) => a + (b - a) * t, hoek = a => Math.atan2(Math.sin(a), Math.cos(a));
 function truck(nu) {
   if (!pos.length) return null; const t = nu - 260, b = pos.find(p => p.op >= t) || pos.at(-1), a = pos[pos.indexOf(b) - 1] || b, f = a === b ? 1 : Math.min(1.5, Math.max(0, (t - a.op) / (b.op - a.op || 1)));
@@ -85,10 +70,7 @@ function teken(nu) {
   const scherm = (x, z) => [mx + S * ((x - zicht.x) * c - (z - zicht.z) * s), my + S * ((x - zicht.x) * s + (z - zicht.z) * c)]; teken.naar = (px, py) => { const a = (px - mx) / S, b = (py - my) / S; return [zicht.x + a * c + b * s, zicht.z - a * s + b * c]; };
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0e141c'; ctx.fillRect(0, 0, doek.width, doek.height); wereld(); ctx.lineCap = ctx.lineJoin = 'round';
   if (europa) { ctx.fillStyle = '#1a2431'; ctx.fill(europa, 'evenodd'); ctx.strokeStyle = '#33435a'; ctx.lineWidth = 1 / S; ctx.stroke(europa); }
-  const R = Math.hypot(W, H) / S, zien = [], grof = S < .012; // heel ver uitgezoomd tekenen we alleen de lijnen
-  for (let i = Math.floor((zicht.x - R) / VAK) - 1; i <= (zicht.x + R) / VAK; i++) for (let j = Math.floor((zicht.z - R) / VAK) - 1; j <= (zicht.z + R) / VAK; j++) { const v = vakken.get(i + ',' + j); if (v) zien.push(v.p || paden(v)); }
-  const dik = Math.max(1.3, Math.min(7, 2 + S * 11));
-  for (const q of [1, 0, 2]) { ctx.strokeStyle = ctx.fillStyle = KLEUR[q]; ctx.lineWidth = dik / S; for (const v of zien) { ctx.stroke(v.weg[q]); if (!grof && S > .06) ctx.fill(v.punt[q]); } }
+  const R = Math.hypot(W, H) / S, dik = Math.max(1.3, Math.min(7, 2 + S * 11)); K?.teken(ctx, S, [zicht.x - R, zicht.z - R, zicht.x + R, zicht.z + R], dik);
   if (route) {
     const van = gids ? gids.s : route.begin, tot = S > .08 ? van + 5000 : Infinity; let i = 1; while (i < route.s.length && route.s[i] < van) i++;
     ctx.beginPath(); const u = (van - route.s[i - 1]) / (route.s[i] - route.s[i - 1] || 1), a = route.lijn[i - 1], b = route.lijn[i] || a; ctx.moveTo(meng(a[0], b[0], u), meng(a[1], b[1], u));
@@ -97,7 +79,9 @@ function teken(nu) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const vlag = keus || route?.doel; if (vlag) { const [x, y] = scherm(...vlag); ctx.fillStyle = '#f1f5fa'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.font = '600 14px system-ui'; ctx.textBaseline = 'middle'; const vol = [];
+  ctx.textBaseline = 'middle'; const vol = []; teken.plaatsen = [];
+  if (S > .035) { ctx.textAlign = 'center'; ctx.font = '700 12px system-ui'; for (let i = 0; i < plaatsen.length; i++) { const p = plaatsen[i]; if (Math.abs(p[2] - zicht.x) > R || Math.abs(p[3] - zicht.z) > R) continue; const [x, y] = scherm(p[2], p[3]); if (x < 0 || y < 0 || x > W || y > H) continue; teken.plaatsen.push([x, y, i]); ctx.beginPath(); ctx.roundRect(x - 10, y - 10, 20, 20, 6); ctx.fillStyle = p[0] ? '#ffc44d' : '#4aa8ff'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 3; ctx.stroke(); ctx.fill(); ctx.fillStyle = '#08131f'; ctx.fillText(p[0] ? 'T' : 'P', x, y + 1); } ctx.textAlign = 'left'; }
+  ctx.font = '600 14px system-ui';
   for (const [naam, x, z, groot] of steden) { if (!groot && S < .012) continue; const [a, b] = scherm(x, z); if (a < -60 || b < -20 || a > W + 20 || b > H + 20) continue; const r = [a - 4, b - 11, a + 14 + ctx.measureText(naam).width, b + 11]; if (vol.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue; vol.push(r); ctx.fillStyle = '#f1f5fa'; ctx.beginPath(); ctx.arc(a, b, 3, 0, 7); ctx.fill(); ctx.strokeStyle = '#0e141c'; ctx.lineWidth = 4; ctx.strokeText(naam, a + 9, b); ctx.fillText(naam, a + 9, b); }
   if (t) { const [x, y] = scherm(t.x, t.z); ctx.translate(x, y); ctx.rotate(zicht.k - t.k); ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(13, 15); ctx.lineTo(0, 8); ctx.lineTo(-13, 15); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 4; ctx.stroke(); ctx.fill(); }
   if (pos.length && nu - laatste > 4000) { pos = []; meld('Ik hoor niets van je pc.', true); }
@@ -112,7 +96,7 @@ function meters(m) {
 function actie() {
   const a = gids.actie; $('actie').hidden = false; $('pijl').setAttribute('d', PIJL[a?.soort] || PIJL.recht);
   $('over').textContent = a ? afstand(gids.over) : gids.terrein ? 'Terrein' : 'Rechtdoor'; $('wat').textContent = !a ? gids.terrein ? 'Rijd naar de weg' : 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : a.naar ? `${a.soort === 'boot' ? 'Boot' : 'Trein'} naar ${a.naar}` : WAT[a.soort];
-  $('rest').textContent = route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
+  $('rest').textContent = route?.tussen ? `Nog ${afstand(gids.rest)} tot ${route.tussen === 'tank' ? 'tanken' : 'rusten'}` : route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
 }
 const melden = { vast: false, klok: 0 };
 function meld(t, vast = false) { clearTimeout(melden.klok); $('melding').textContent = t; $('melding').hidden = false; melden.vast = vast; if (!vast) melden.klok = setTimeout(stilte, 6000); }
@@ -138,11 +122,22 @@ $('start').onclick = async () => {
 $('stem').onclick = () => { taal = { nl: 'en', en: 'uit', uit: 'nl' }[taal]; localStorage.stem = taal; toonStem(); if (taal === 'uit') synth?.cancel(); else zeg(STEM[taal].proef); };
 $('volg').onclick = () => { zicht.volg = true; $('volg').classList.remove('los'); };
 $('rondje').onclick = () => stuur({ t: 'rondje' }); $('stop').onclick = () => stuur({ t: 'stop' });
-let lading = null, naarLading = false;
-const toonLading = () => { const b = $('lading'), zien = !!lading && !route?.lading && !keus; b.hidden = !zien; document.body.classList.toggle('lading', zien); metersBoven = $('meters').offsetTop; if (lading) { b.firstElementChild.textContent = lading.ophalen ? 'Lading ophalen' : 'Naar je lading'; b.lastElementChild.textContent = `${lading.bedrijf}, ${lading.stad}`; } };
+const NAAM = p => p[0] && p[1] ? 'Tanken en rusten' : p[0] ? 'Tanken' : 'Rustplaats';
+function toonBuurt(l) {
+  $('lijstleeg').hidden = l.length > 0; $('lijstleeg').textContent = pos.length ? 'Ik vind hier niets in de buurt.' : 'Ik zie je truck nog niet.';
+  $('lijstrij').replaceChildren(...l.map(x => {
+    const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('i'), n = document.createElement('span'), a = document.createElement('b');
+    b.type = 'button'; t.className = x.tank ? 'teken' : 'teken rust'; t.textContent = x.tank ? 'T' : 'P'; t.ariaHidden = 'true'; n.textContent = NAAM([x.tank, x.rust]); a.textContent = afstand(x.af); b.append(t, n, a); li.append(b);
+    b.onclick = () => { $('lijst').hidden = true; stuur({ t: 'plaats', i: x.i }); }; return li;
+  }));
+  $('lijst').hidden = false;
+}
+$('buurt').onclick = () => { if ($('lijst').hidden) stuur({ t: 'buurt' }); else $('lijst').hidden = true; }; $('lijstweg').onclick = () => { $('lijst').hidden = true; };
+let lading = null, naarLading = false, plaats = null;
+const toonLading = () => { const b = $('lading'), zien = !!lading && !route?.lading && !route?.tussen && !keus; b.hidden = !zien; document.body.classList.toggle('lading', zien); metersBoven = $('meters').offsetTop; if (lading) { b.firstElementChild.textContent = lading.ophalen ? 'Lading ophalen' : 'Naar je lading'; b.lastElementChild.textContent = `${lading.bedrijf}, ${lading.stad}`; } };
 $('lading').onclick = () => { kies([lading.x, lading.z]); naarLading = true; };
-const kies = k => { keus = k; naarLading = false; toonLading(); $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };
-$('nee').onclick = () => kies(null); for (const [i, rood] of [['rood', true], ['direct', false]]) $(i).onclick = () => { const k = keus, l = naarLading; kies(null); if (k && l) stuur({ t: 'lading', rood }); else if (k) stuur({ t: 'naar', x: k[0], z: k[1], rood }); };
+const kies = (k, p = null) => { keus = k; plaats = p; naarLading = false; $('waar').textContent = p === null ? 'Hierheen' : NAAM(plaatsen[p]); $('rood').hidden = p !== null; $('direct').textContent = p === null ? 'Snelste' : 'Ga erheen'; toonLading(); $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };
+$('nee').onclick = () => kies(null); for (const [i, rood] of [['rood', true], ['direct', false]]) $(i).onclick = () => { const k = keus, l = naarLading, p = plaats; kies(null); if (p !== null) stuur({ t: 'plaats', i: p }); else if (k && l) stuur({ t: 'lading', rood }); else if (k) stuur({ t: 'naar', x: k[0], z: k[1], rood }); };
 
 // Slepen, knijpen, en lang genoeg stil tikken om een plek te kiezen.
 const V = new Map(); let bewogen = 0;
@@ -154,7 +149,7 @@ doek.addEventListener('pointermove', e => {
   if (V.size === 2) { const [, p] = [...V].find(([i]) => i !== e.pointerId), l = q => Math.hypot(q[0] - p[0], q[1] - p[1]); zicht.s = Math.min(2, Math.max(.0025, zicht.s * l(n) / (l(o) || 1))); }
   V.set(e.pointerId, n);
 });
-doek.addEventListener('pointerup', e => { if (V.size === 1 && bewogen < 10 && vorm) kies(teken.naar(e.clientX, e.clientY)); V.delete(e.pointerId); });
+doek.addEventListener('pointerup', e => { if (V.size === 1 && bewogen < 10 && K) { const p = teken.plaatsen?.find(q => Math.hypot(q[0] - e.clientX, q[1] - e.clientY) < 24); $('lijst').hidden = true; p ? kies(plaatsen[p[2]].slice(2), p[2]) : kies(teken.naar(e.clientX, e.clientY)); } V.delete(e.pointerId); });
 doek.addEventListener('pointercancel', e => V.delete(e.pointerId));
 doek.addEventListener('wheel', e => { zicht.volg = false; $('volg').classList.add('los'); zicht.s = Math.min(2, Math.max(.0025, zicht.s * Math.exp(-e.deltaY * .0015))); }, { passive: true });
 requestAnimationFrame(teken);

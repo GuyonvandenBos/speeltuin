@@ -35,8 +35,8 @@ class Brug {
   ruw(b) { return this.rij = this.rij.then(async () => { if (!this.aantal || this.w.readyState !== 1) return; const iv = randomBytes(12); this.w.send(Buffer.concat([iv, Buffer.from(await C.subtle.encrypt({ name: 'AES-GCM', iv }, this.k, b))])); }).catch(() => {}); }
   stuur(m) { return this.ruw(Buffer.from(JSON.stringify(m))); }
   // Grote dingen ingepakt en in stukken, zodat de live gegevens ertussendoor kunnen.
-  async bestand(naam, data, extra = {}) {
-    const z = zlib.gzipSync(data), van = Math.ceil(z.length / STUK);
+  async bestand(naam, data, extra = {}, ingepakt = false) {
+    const z = ingepakt ? data : zlib.gzipSync(data), van = Math.ceil(z.length / STUK);
     for (let i = 0; i < van; i++) await this.stuur({ t: 'stuk', naam, i, van, ...extra, d: z.subarray(i * STUK, (i + 1) * STUK).toString('base64') });
   }
   stop() { this.dicht = true; this.w?.close(); }

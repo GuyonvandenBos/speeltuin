@@ -99,3 +99,28 @@ test('terrein: stil zolang je er rondrijdt, daarna de goede kant op, en een keer
   for (let i = 0; i < 60; i++) t(0, 1000 - i * 3, 0); // toch naar het noorden
   assert.equal(soort('route').length, 2); assert.equal(soort('zeg').filter(m => m.tekst.nl === 'Ik pas de route aan.').length, 1);
 });
+test('tussenstop: dichtstbijzijnde over de weg, en daarna vanzelf verder', () => {
+  const uit = [], n = { ...ruwNet, knopen: [...knopen, ['pomp', -60, 800, W], ['bed', 1260, 800, W]], wegen: [...ruwNet.wegen, ['701', 'w_0_2', 'pomp', 'twee', 0, 0], ['702', 'bed', 'o_3_2', 'twee', 0, 0]], kruispunten: [...ruwNet.kruispunten, ['801', 'x', 0, ['pomp'], 0], ['802', 'x', 0, ['bed'], 0]], plaatsen: [[true, true, '801', -60, 800], [false, true, '802', 1260, 800]] };
+  const d = new Dash({ net: () => n, stuur: m => uit.push(m), index: () => 1 }), soort = t => uit.filter(m => m.t === t), zin = () => soort('zeg').map(m => m.tekst.nl); d.ontdekt(new Set()); let nu = 1e6;
+  const t = (x, z, koers) => d.truck({ x, z, koers, snelheid: 12, max: 22, brandstof: 1, tank: 2, pauze: false, lading: null }, nu += 200);
+  t(0, 1000, 0); d.opdracht({ t: 'buurt' }); const l = soort('buurt')[0].l; assert.deepEqual(l.map(x => [x.i, x.tank, x.rust]), [[0, true, true], [1, false, true]]); assert.ok(l[0].af < 400 && l[1].af > 1100, JSON.stringify(l));
+  t(-40, 800, W); d.opdracht({ t: 'buurt' }); assert.equal(soort('buurt')[1].l.length, 2, 'ook vanaf een terrein'); t(0, 1000, 0);
+  d.opdracht({ t: 'naar', x: 600, z: 400 }, nu); d.opdracht({ t: 'plaats', i: 0 }, nu); assert.equal(soort('route').at(-1).tussen, 'tank'); assert.equal(d.gids.r.acties[0].soort, 'links');
+  for (let z = 1000; z > 812; z -= 2.4) t(0, z, 0); for (let x = -10; x > -58; x -= 2.4) t(x, 800, W); assert.ok(zin().includes('Hier kun je tanken.'), zin().join()); assert.equal(d.doel, null);
+  for (let i = 0; i < 30; i++) t(-60, 800, i); assert.equal(d.doel, null, 'nog aan het tanken');
+  for (let x = -10; x < 0; x += 2.4) t(x, 800, -W); for (let z = 790; z > 590; z -= 2.4) t(0, z, 0); assert.ok(zin().includes('We gaan weer verder.')); assert.deepEqual([d.doel.x, d.doel.z], [600, 400]);
+  d.opdracht({ t: 'plaats', i: 99 }, nu); assert.equal(d.doel.x, 600); d.opdracht({ t: 'stop' }, nu); assert.equal(d.verder, null);
+});
+test('tekening: bochten, kruispunten en terreinen komen heel aan op de telefoon', () => {
+  const { pak, bocht } = require('../lib/vorm'), { tekening } = require('../lib/ppd'), vm = require('vm'), fs = require('fs'), path = require('path');
+  const P = (soort, x, z, ...buren) => ({ soort, x, z, buren: [...buren, -1, -1] }), vlak = 0x20d00, weg = 0x100;
+  const T = tekening([P(weg, 0, 0, 1), P(weg, 0, -20, 0), P(vlak, 0, 0, 3, 5), P(vlak, 10, 0, 2, 4), P(vlak, 10, 10, 3, 5), P(vlak, 0, 10, 4, 2)], []);
+  assert.deepEqual(T.find(h => h[0] === -1), [-1, 0, 0, 10, 0, 10, 10, 0, 10]); assert.deepEqual(T.find(h => h[0] === 2), [2, 0, -20, 0, 0]);
+  assert.ok(bocht(0, 0, 0, -50, -50, W).length > 3, 'een bocht is geen rechte lijn'); assert.equal(bocht(0, 0, 0, 0, -90, 0).length, 2);
+  // kruispunt een kwartslag gedraaid: de weg van 20 m naar het noorden wijst dan naar het westen
+  const net = { knopen: [['a', 100, 100, W], ['b', 80, 100, W], ['c', 100, 300, 0]], wegen: [['1', 'c', 'a', 'twee', 0, 0]], kruispunten: [['2', 'm', 0, ['a', 'b'], 0]], wegsoorten: { twee: [1, 1, 0] }, modellen: { m: { kanten: [[0, 0, 0, -1], [0, -20, 0, -1]], paden: [], tekening: T } } };
+  const b = pak([['1', 3, 100, 300, 100, 100], ['2', 4, 90, 100, 90, 100]], net, [['Stad', 1, 2, 1]]), paden = []; class Path2D { constructor() { this.p = []; paden.push(this); } moveTo(x, z) { this.p.push('M', x, z); } lineTo(x, z) { this.p.push(x, z); } closePath() { this.p.push('Z'); } }
+  const c = vm.createContext({ Path2D, TextDecoder, DataView, Math, console }); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'brug', 'public', 'tekening.js'), 'utf8') + ';this.T = Tekening', c); const k = new c.T(new Uint8Array(b));
+  assert.deepEqual([k.n, k.steden[0][0]], [2, 'Stad']); k.zet(1, 2); const v = [...k.vakken.values()], r = k.paden(v.find(q => q.l.includes(1)), false);
+  assert.deepEqual([...r[2].weg[1].p], ['M', 80, 100, 100, 100]); assert.deepEqual([...r[2].vlak[0].p], ['M', 100, 100, 100, 90, 110, 90, 110, 100, 'Z']);
+});

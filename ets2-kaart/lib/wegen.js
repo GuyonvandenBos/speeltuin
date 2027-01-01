@@ -6,7 +6,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs'), { leesPpd } = require('./ppd');
 
-const VERSIE = 8;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const VERSIE = 10;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
 const WEG = 3, KRUISPUNT = 4, BEDRIJF = 6, STAD = 12, HAVEN = 19;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
@@ -176,9 +176,16 @@ async function kaart(map, cachemap, meld = () => {}) {
   const alle = samenvoeg('modellen'), nodig = [...new Set([...net.kruispunten.values()].map(k => k[1]))].filter(m => alle[m]).map(m => [m, alle[m]]);
   const bronnen = ['base.scs', 'base_share.scs', 'base_map.scs', ...archieven.map(f => path.basename(f)), ...fs.readdirSync(map).filter(f => /^dlc_\w+\.scs$/.test(f))].map(f => path.join(map, f));
   const modellen = await stap(werk('modellen', { paden: nodig, archieven: [...new Set(bronnen)] }));
+  // Tankstations en rustplaatsen: terreinen waar dat kan en die niet van een bedrijf zijn. Vlak bij elkaar telt als een.
+  const vanBedrijf = new Set(bedrijven.map(b => String(b[2]))), plaatsen = [];
+  for (const [uid, model, , K, verborgen] of net.kruispunten.values()) {
+    const m = modellen[model]; if (verborgen || !m || !(m.tank || m.rust) || vanBedrijf.has(String(uid))) continue;
+    const q = K.map(k => net.knopen.get(k)), x = q.reduce((s, p) => s + p[0], 0) / q.length, z = q.reduce((s, p) => s + p[1], 0) / q.length, al = plaatsen.find(p => Math.hypot(p[3] - x, p[4] - z) < 120);
+    if (!al) plaatsen.push([m.tank, m.rust, uid, rond(x), rond(z)]); else { if (m.tank && !al[0]) al[2] = uid; al[0] ||= m.tank; al[1] ||= m.rust; }
+  }
   const tekst = (k, v) => typeof v === 'bigint' ? String(v) : v;
   fs.mkdirSync(cachemap, { recursive: true });
-  fs.writeFileSync(path.join(cachemap, 'net.json.gz'), zlib.gzipSync(JSON.stringify({ sleutel, havens, bedrijven, boten: Object.entries(samenvoeg('boten')), wegsoorten: samenvoeg('wegsoorten'), modellen, knopen: [...net.knopen].map(([k, v]) => [k, rond(v[0]), rond(v[1]), Math.round(v[2] * 1e4) / 1e4]), wegen: [...net.wegen.values()], kruispunten: [...net.kruispunten.values()] }, tekst), { level: 4 }));
+  fs.writeFileSync(path.join(cachemap, 'net.json.gz'), zlib.gzipSync(JSON.stringify({ sleutel, havens, bedrijven, plaatsen, boten: Object.entries(samenvoeg('boten')), wegsoorten: samenvoeg('wegsoorten'), modellen, knopen: [...net.knopen].map(([k, v]) => [k, rond(v[0]), rond(v[1]), Math.round(v[2] * 1e4) / 1e4]), wegen: [...net.wegen.values()], kruispunten: [...net.kruispunten.values()] }, tekst), { level: 4 }));
   fs.writeFileSync(cache, zlib.gzipSync(JSON.stringify(c)));
   return c;
 }

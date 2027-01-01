@@ -2,7 +2,7 @@
 // ETS2-kaart: laat zien welke wegen je nog mist. Draait alleen op deze computer en leest alleen; je saves blijven zoals ze zijn.
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const zoek = require('./lib/zoek'), zlib = require('zlib'), { kaart, leesNet, WEG } = require('./lib/wegen'), { ontdekt, info } = require('./lib/save'), { maakIndeler, NAMEN } = require('./lib/land'),
-  { Dash } = require('./lib/dash'), { Brug, instelling } = require('./lib/brug'), telemetrie = require('./lib/telemetrie');
+  { Dash } = require('./lib/dash'), { Brug, instelling } = require('./lib/brug'), telemetrie = require('./lib/telemetrie'), { tekening } = require('./lib/vorm');
 
 const optie = n => { const a = process.argv.find(x => x.startsWith(`--${n}=`)); return a && a.slice(n.length + 3); };
 const POORT = Number(optie('poort') || 2319), CACHE = optie('cache') || zoek.cachemap(), SAVES = optie('saves');
@@ -22,7 +22,7 @@ async function laadKaart() {
     soort[i * 2] = d[1] === WEG ? 0 : 1; soort[i * 2 + 1] = li;
     lengte[i] = d[1] === WEG ? Math.hypot(d[2] - d[4], d[3] - d[5]) : 0;
   });
-  K = { n, sleutel: k.sleutel, vorm, soort, lengte, nrs, landen: landen.map(id => ({ id, naam: NAMEN[id] || id })), steden: k.steden };
+  K = { n, sleutel: k.sleutel, delen: k.delen, vorm, soort, lengte, nrs, landen: landen.map(id => ({ id, naam: NAMEN[id] || id })), steden: k.steden };
   start.klaar = true;
 }
 
@@ -66,6 +66,7 @@ async function standVeilig(id) {
 }
 
 // --- telefoon ---
+const SOORT = 'tekening 1 '; // ophogen als de telefoon de kaart opnieuw moet halen
 let T = null; // { brug, dash, tel, truck }
 async function startTelefoon() {
   const i = instelling(CACHE); if (!i) return;
@@ -88,18 +89,14 @@ async function startTelefoon() {
     },
     async bericht(m) {
       if (m.t !== 'hoi') return t.dash.opdracht(m);
-      if (m.kaart === K.sleutel) await t.brug.stuur({ t: 'kaartok' }); else await t.brug.bestand('kaart', kaartVoorTelefoon(), { sleutel: K.sleutel });
+      if (m.kaart === SOORT + K.sleutel) await t.brug.stuur({ t: 'kaartok' }); else await t.brug.bestand('kaart', tekeningGz(), { sleutel: SOORT + K.sleutel }, true);
+      await t.brug.bestand('plaatsen', JSON.stringify(t.dash.net.plaatsen.map(p => [p[0] ? 1 : 0, p[1] ? 1 : 0, Math.round(p[3]), Math.round(p[4])])));
       tijd = 0; await bij(); if (t.dash.lading) t.brug.stuur(t.dash.ladingBericht()); if (t.dash.gids) t.brug.stuur(t.dash.routeBericht()); if (!t.truck) t.brug.stuur({ t: 'geen' });
     },
   }).start();
   console.log('Telefoon: klik in de kaart op "Op je telefoon".');
 }
-function kaartVoorTelefoon() {
-  const st = Buffer.from(JSON.stringify(K.steden.map(s => [leesbaar(s), Math.round(s.x), Math.round(s.z), GROOT.has(s.id) ? 1 : 0]).sort((a, b) => b[3] - a[3]))), kop = Buffer.alloc(8); kop.writeUInt32LE(K.n, 0); kop.writeUInt32LE(st.length, 4);
-  const v = new Int32Array(K.n * 4); let x = 0, z = 0;
-  for (let i = 0; i < K.n * 4; i += 4) { const a = Math.round(K.vorm[i]), b = Math.round(K.vorm[i + 1]); v[i] = a - x; v[i + 1] = b - z; v[i + 2] = Math.round(K.vorm[i + 2]) - a; v[i + 3] = Math.round(K.vorm[i + 3]) - b; x = a; z = b; }
-  return Buffer.concat([kop, st, Buffer.alloc((4 - (8 + st.length) % 4) % 4), Buffer.from(v.buffer), Buffer.from(Uint8Array.from({ length: K.n }, (_, i) => K.soort[i * 2]))]);
-}
+const tekeningGz = () => tekening(K, CACHE, () => leesNet(CACHE), K.steden.map(s => [leesbaar(s), Math.round(s.x), Math.round(s.z), GROOT.has(s.id) ? 1 : 0]).sort((a, b) => b[3] - a[3]));
 // Namen in een ander schrift zijn lastig te lezen; dan gebruiken we de naam die het spel intern heeft.
 const leesbaar = s => /\p{Script=Cyrillic}|\p{Script=Greek}/u.test(s.naam) ? s.id[0].toUpperCase() + s.id.slice(1).replace(/_/g, ' ') : s.naam;
 const GROOT = new Set(['london', 'paris', 'berlin', 'madrid', 'lisboa', 'roma', 'wien', 'warszawa', 'oslo', 'stockholm', 'helsinki', 'kobenhavn', 'amsterdam', 'brussel', 'budapest', 'prague', 'bucuresti', 'reykjavik', 'edinburgh', 'tallinn', 'riga', 'vilnius', 'istanbul', 'zagreb', 'milano', 'barcelona', 'marseille', 'hamburg', 'munchen', 'athens', 'sofia', 'beograd', 'petersburg']);
@@ -116,6 +113,7 @@ const server = http.createServer(async (q, a) => {
     if (u.pathname.startsWith('/api/') && !start.klaar) return json({ fout: start.fout || 'De kaart wordt nog gelezen.' }, 503);
     if (u.pathname === '/api/vorm') return stuur('application/octet-stream', Buffer.from(K.vorm.buffer));
     if (u.pathname === '/api/soort') return stuur('application/octet-stream', Buffer.from(K.soort.buffer));
+    if (u.pathname === '/api/tekening') return stuur('application/gzip', tekeningGz());
     if (u.pathname === '/api/steden') return json(K.steden);
     if (u.pathname === '/api/stand') return json(await standVeilig(id));
     if (u.pathname === '/api/telefoon') return json(T?.brug ? { link: T.brug.link, telefoons: T.tel, truck: T.truck } : { link: null });
@@ -127,8 +125,8 @@ const server = http.createServer(async (q, a) => {
       }, 3000);
       return q.on('close', () => clearInterval(klok));
     }
-    const f = path.join(PUBLIC, u.pathname === '/' ? 'index.html' : path.normalize(decodeURIComponent(u.pathname)));
-    if (!f.startsWith(PUBLIC + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return json({ fout: 'Bestaat niet.' }, 404);
+    const f = u.pathname === '/tekening.js' ? path.join(__dirname, 'brug', 'public', 'tekening.js') : path.join(PUBLIC, u.pathname === '/' ? 'index.html' : path.normalize(decodeURIComponent(u.pathname)));
+    if (!(f.startsWith(PUBLIC + path.sep) || u.pathname === '/tekening.js') || !fs.existsSync(f) || !fs.statSync(f).isFile()) return json({ fout: 'Bestaat niet.' }, 404);
     stuur(TYPES[path.extname(f)] || 'application/octet-stream', fs.readFileSync(f));
   } catch (e) { json({ fout: e.message }, 500); }
 });

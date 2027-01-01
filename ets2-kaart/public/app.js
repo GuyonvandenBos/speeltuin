@@ -1,9 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id), doek = $('kaart'), ctx = doek.getContext('2d');
-const KLEUR = { zee: '#0e141c', land: '#1a2431', rand: '#33435a', 0: '#ff6a5c', 1: '#6f8299', 2: '#3ddc97', stad: '#e9eef5' };
-const VAK = 6000, GROOT = new Set(['London', 'Paris', 'Berlin', 'Madrid', 'Lisboa', 'Roma', 'Wien', 'Warszawa', 'Oslo', 'Stockholm', 'Helsinki', 'København', 'Amsterdam', 'Brussel', 'Budapest', 'Praha', 'București', 'Reykjavík', 'Edinburgh', 'Tallinn', 'Rīga', 'Vilnius', 'İstanbul', 'Zagreb', 'Milano', 'Barcelona', 'Marseille', 'Hamburg', 'München', 'Bergen', 'Tromsø', 'Sevilla', 'Napoli', 'Gdańsk', 'Bordeaux', 'athens', 'sofia', 'beograd', 'petersburg']);
+const KLEUR = { zee: '#0e141c', land: '#1a2431', rand: '#33435a', stad: '#e9eef5' };
+const GROOT = new Set(['London', 'Paris', 'Berlin', 'Madrid', 'Lisboa', 'Roma', 'Wien', 'Warszawa', 'Oslo', 'Stockholm', 'Helsinki', 'København', 'Amsterdam', 'Brussel', 'Budapest', 'Praha', 'București', 'Reykjavík', 'Edinburgh', 'Tallinn', 'Rīga', 'Vilnius', 'İstanbul', 'Zagreb', 'Milano', 'Barcelona', 'Marseille', 'Hamburg', 'München', 'Bergen', 'Tromsø', 'Sevilla', 'Napoli', 'Gdańsk', 'Bordeaux', 'athens', 'sofia', 'beograd', 'petersburg']);
 const procent = (v, n = 1) => (v * 100).toLocaleString('nl-NL', { minimumFractionDigits: n, maximumFractionDigits: n }) + '%';
-let vorm, soort, steden, europa, stand, vakken = new Map(), gekozen = null, live;
+let vorm, soort, steden, europa, stand, T, gekozen = null, live;
 const zicht = { x: 0, z: 0, s: 0.005 }; // midden in spelcoördinaten, schaal in pixels per meter
 
 const haal = async (u, wat = 'json') => { const r = await fetch(u); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fout || 'Er ging iets mis.'); return r[wat](); };
@@ -17,7 +17,8 @@ async function begin() {
     if (s.klaar) break;
     await new Promise(r => setTimeout(r, 500));
   }
-  const [v, k, st, eu] = await Promise.all([haal('/api/vorm', 'arrayBuffer'), haal('/api/soort', 'arrayBuffer'), haal('/api/steden'), haal('/europa.json')]);
+  const [v, k, st, eu, tek] = await Promise.all([haal('/api/vorm', 'arrayBuffer'), haal('/api/soort', 'arrayBuffer'), haal('/api/steden'), haal('/europa.json'), haal('/api/tekening', 'blob')]);
+  T = new Tekening(new Uint8Array(await new Response(tek.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), 6000);
   vorm = new Float32Array(v); soort = new Uint8Array(k);
   // Namen in een ander schrift zijn lastig te lezen; dan gebruiken we de naam die het spel intern heeft.
   steden = st.map(s => ({ ...s, naam: /\p{Script=Cyrillic}|\p{Script=Greek}/u.test(s.naam) ? s.id[0].toUpperCase() + s.id.slice(1).replace(/_/g, ' ') : s.naam, groot: GROOT.has(s.naam) || GROOT.has(s.id) })).sort((a, b) => b.groot - a.groot);
@@ -29,22 +30,11 @@ async function begin() {
 async function ververs() {
   const s = await haal('/api/stand' + q());
   const b = atob(s.status); s.status = Uint8Array.from(b, c => c.charCodeAt(0));
-  stand = s; bouw(); paneel(); teken(); luister();
+  stand = s; T.zetAlles(s.status); paneel(); teken(); luister();
 }
 function luister() {
   live?.close(); live = new EventSource('/api/live' + q() + '&tijd=' + stand.tijd);
   live.onmessage = () => ververs().catch(() => {});
-}
-
-// Wegen per vak bij elkaar, zodat alleen wat in beeld is getekend hoeft te worden.
-function bouw() {
-  vakken = new Map();
-  for (let i = 0; i < stand.status.length; i++) {
-    const a = vorm[i * 4], b = vorm[i * 4 + 1], c = vorm[i * 4 + 2], d = vorm[i * 4 + 3], vx = Math.floor(a / VAK), vz = Math.floor(b / VAK), key = vx + ',' + vz;
-    let v = vakken.get(key); if (!v) vakken.set(key, v = { vx, vz, weg: [new Path2D(), new Path2D(), new Path2D()], punt: [[], [], []] });
-    const t = stand.status[i];
-    if (soort[i * 2]) v.punt[t].push(a, b); else { v.weg[t].moveTo(a, b); v.weg[t].lineTo(c, d); }
-  }
 }
 
 const laag = document.createElement('canvas'), L = laag.getContext('2d'); let laagZicht, wacht, dpr = 1, W = 0, H = 0;
@@ -54,14 +44,8 @@ function scherp() {
   const s = zicht.s * dpr; L.setTransform(s, 0, 0, s, (W / 2 - zicht.x * zicht.s) * dpr, (H / 2 - zicht.z * zicht.s) * dpr);
   L.lineJoin = L.lineCap = 'round';
   L.fillStyle = KLEUR.land; L.fill(europa, 'evenodd'); L.strokeStyle = KLEUR.rand; L.lineWidth = 1 / zicht.s; L.stroke(europa);
-  const hw = W / 2 / zicht.s + 2000, hh = H / 2 / zicht.s + 2000;
-  const zien = [...vakken.values()].filter(v => (v.vx + 1) * VAK > zicht.x - hw && v.vx * VAK < zicht.x + hw && (v.vz + 1) * VAK > zicht.z - hh && v.vz * VAK < zicht.z + hh);
-  const dik = Math.min(4, Math.max(1, 1 + Math.log2(zicht.s / 0.006) * .55));
-  for (const t of $('alleen').checked ? [0] : [1, 0, 2]) {
-    L.strokeStyle = L.fillStyle = KLEUR[t]; L.lineWidth = dik * (t === 1 ? .85 : t === 2 ? 1.35 : 1.05) / zicht.s;
-    for (const v of zien) L.stroke(v.weg[t]);
-    if (zicht.s > 0.02) { const r = dik * .8 / zicht.s; L.beginPath(); for (const v of zien) for (let i = 0; i < v.punt[t].length; i += 2) { const x = v.punt[t][i], z = v.punt[t][i + 1]; L.moveTo(x + r, z); L.arc(x, z, r, 0, 7); } L.fill(); }
-  }
+  const hw = W / 2 / zicht.s, hh = H / 2 / zicht.s, dik = Math.min(4, Math.max(1, 1 + Math.log2(zicht.s / 0.006) * .55));
+  T.teken(L, zicht.s, [zicht.x - hw, zicht.z - hh, zicht.x + hw, zicht.z + hh], dik, $('alleen').checked ? [0] : [1, 0, 2]);
   laagZicht = { ...zicht };
 }
 function namen() {

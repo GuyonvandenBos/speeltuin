@@ -27,3 +27,7 @@ body.lading #meters,body.lading nav{bottom:calc(150px + var(--b))}
 #start{background:var(--tekst);color:var(--zee);min-height:60px;font-size:20px}
 :focus-visible{outline:3px solid var(--route);outline-offset:2px}
 @media (orientation:landscape) and (max-height:520px){#meters,nav,body.lading #meters,body.lading nav{bottom:calc(16px + var(--b))}footer{left:auto;right:calc(84px + var(--r));width:min(330px,40vw)}#actie{max-width:380px}#melding{left:auto;right:calc(12px + var(--r));top:calc(12px + var(--t));max-width:280px}}
+#lijst{position:fixed;left:calc(12px + var(--l));right:calc(12px + var(--r));bottom:calc(16px + var(--b));max-width:460px;margin:auto;max-height:70vh;overflow-y:auto;background:#151d28;border:1px solid var(--lijn);border-radius:18px;padding:6px 6px 8px;z-index:2}
+#lijst header{display:flex;justify-content:space-between;align-items:center;padding-left:14px} h2{font-size:18px;margin:0} #lijst p{padding:4px 14px 14px;color:var(--zacht)}
+#lijst ol{list-style:none;margin:0;padding:0} #lijst li button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:0 14px;min-height:54px} #lijst li button:active{background:var(--lijn)} #lijst li span{flex:1} #lijst li b{font-variant-numeric:tabular-nums}
+.teken{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:700 16px/1 system-ui;font-style:normal;color:#08131f;background:#ffc44d} .teken.rust{background:#4aa8ff}
