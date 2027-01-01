@@ -18,7 +18,7 @@ const AFSTAND = {
 };
 const ZIN = {
   eind: { nl: 'Je bent er.', en: 'You have arrived.' }, anders: { nl: 'Ik pas de route aan.', en: 'Rerouting.' }, keer: { nl: 'Keer om zodra dat kan.', en: 'Turn around when possible.' },
-  rondje: { nl: 'We gaan rode wegen zoeken.', en: "Let's find some red roads." }, klaar: { nl: 'De route is klaar.', en: 'Your route is ready.' },
+  rondje: { nl: 'We gaan onontdekte wegen zoeken.', en: "Let's find some undiscovered roads." }, klaar: { nl: 'De route is klaar.', en: 'Your route is ready.' },
   hier: (a, b) => ({ nl: HIER.nl(a) + (b ? ` Daarna ${STRAKS.nl(b)}.` : ''), en: HIER.en(a) + (b ? ` Then ${STRAKS.en(b)}.` : '') }),
   straks: (d, a) => ({ nl: `Over ${AFSTAND.nl(d)} ${STRAKS.nl(a)}.`, en: `In ${AFSTAND.en(d)}, ${STRAKS.en(a)}.` }),
 };

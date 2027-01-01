@@ -1,6 +1,6 @@
 # ETS2-kaart
 
-Laat zien welke wegen je in Euro Truck Simulator 2 nog mist, zodat je de kaart op 100% krijgt. Rood heb je nog niet gehad, groen heb je vandaag ontdekt, grijs had je al. De kaart werkt zichzelf bij als het spel opslaat.
+Laat zien welke wegen je in Euro Truck Simulator 2 nog mist, zodat je de kaart op 100% krijgt. Rood heb je nog niet ontdekt, groen heb je vandaag ontdekt, grijs had je al. De kaart werkt zichzelf bij als het spel opslaat.
 
 ## Starten
 
@@ -18,8 +18,8 @@ node server.js --spel="D:\SteamLibrary\steamapps\common\Euro Truck Simulator 2" 
 
 Klik in de kaart op **Op je telefoon** en scan de code. Je krijgt een grote kaart die met je meedraait, je snelheid, de limiet en je brandstof, en een Nederlandse stem.
 
-- **Zoek rode wegen** maakt een rondje langs wegen die je nog mist. Het wordt vanzelf langer zolang je rijdt.
-- Tik op de kaart om ergens heen te gaan: **Snelste**, of **Langs rood** als je onderweg gemiste wegen wilt meepakken.
+- **Zoek onontdekte wegen** maakt een rondje langs wegen die je nog mist. Het wordt vanzelf langer zolang je rijdt.
+- Tik op de kaart om ergens heen te gaan: **Snelste**, of **Onontdekt** als je onderweg onontdekte wegen wilt meepakken.
 - Wat je rijdt wordt meteen groen, ook voordat het spel opslaat. Het spel telt ook mee wat je op korte afstand passeert; de dash rekent met 150 meter. Telt iets na het opslaan toch niet mee, dan wordt het weer rood en stuurt hij je er alsnog overheen.
 - De knop met het luidsprekertje wisselt tussen een Nederlandse stem, een Engelse stem en stil.
 
