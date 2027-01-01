@@ -25,8 +25,8 @@ Klik in de kaart op **Op je telefoon** en scan de code. Je krijgt een grote kaar
 Eenmalig nodig:
 
 1. De telemetrieplugin [scs-telemetry](https://github.com/RenCloud/scs-sdk-plugin) in `bin/win_x64/plugins` van het spel. ETS2LA zet hem daar ook neer.
-2. Het doorgeefluik op Cloudflare (gratis): `cd brug`, `npx wrangler deploy`, en daarna `npx wrangler secret put TOKEN` met een lang, willekeurig woord.
-3. `%LOCALAPPDATA%\ets2-kaart\brug.json` met `{ "adres": "https://ets2-brug.<naam>.workers.dev", "token": "<hetzelfde woord>" }`.
+2. Het doorgeefluik op Cloudflare (gratis): `cd brug` en `npx wrangler deploy`. Je krijgt een adres.
+3. `node tools/koppel.js https://ets2-brug.<naam>.workers.dev`. Dit maakt een geheim token op je pc en laat de vingerafdruk ervan zien. Zet die vingerafdruk in Cloudflare met `npx wrangler secret put TOKEN_HASH`.
 
 Uitproberen zonder het spel: `node server.js --proef=-32900,-7600` laat een nagemaakte truck rijden.
 

@@ -2,9 +2,11 @@
 import { DurableObject } from 'cloudflare:workers';
 const MAX_BERICHT = 400000, MAX_TELEFOONS = 4;
 
-const gelijk = async (a, b) => {
-  const h = s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)), [x, y] = await Promise.all([h(a), h(b)]);
-  return crypto.subtle.timingSafeEqual(x, y);
+// De worker kent alleen de SHA-256 van het token; het token zelf staat alleen op de pc.
+const klopt = async (token, hash) => {
+  if (!/^[0-9a-f]{64}$/.test(hash || '')) return false;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return crypto.subtle.timingSafeEqual(h, Uint8Array.from(hash.match(/../g), x => parseInt(x, 16)));
 };
 export default {
   async fetch(vraag, env) {
@@ -13,7 +15,7 @@ export default {
     if (vraag.headers.get('upgrade') !== 'websocket') return new Response('Alleen voor de app.', { status: 426 });
     // De pc laat zien dat hij van jou is; een telefoon komt alleen binnen als de pc er al is.
     const [soort, token] = (vraag.headers.get('sec-websocket-protocol') || '').split(',').map(s => s.trim());
-    if (soort !== 'ets2' || (token && !(env.TOKEN && await gelijk(token, env.TOKEN)))) return new Response('Geen toegang.', { status: 403 });
+    if (soort !== 'ets2' || (token && !await klopt(token, env.TOKEN_HASH))) return new Response('Geen toegang.', { status: 403 });
     return env.KAMER.getByName(m[1]).fetch(new Request('https://kamer/' + (token ? 'pc' : 'tel'), { headers: { upgrade: 'websocket' } }));
   },
 };
