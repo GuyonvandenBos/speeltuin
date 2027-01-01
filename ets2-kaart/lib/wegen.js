@@ -6,7 +6,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs'), { leesPpd } = require('./ppd');
 
-const VERSIE = 7;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const VERSIE = 8;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
 const WEG = 3, KRUISPUNT = 4, BEDRIJF = 6, STAD = 12, HAVEN = 19;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
@@ -50,7 +50,7 @@ function leesSector(b, uit) {
       const punt = t === BEDRIJF || t === HAVEN, g = grenzen(b, q + 12, punt), nr = b.readBigUInt64LE(q + 4), naam = o => { const n = q + o + 8 <= b.length ? b.readBigUInt64LE(q + o) : 0n; return n > 0n && n < 38n ** 12n ? token(n) : null; };
       // Bedrijf: stad, bedrijf en het terrein erbij. Haven: naam en terrein. Wat niet bestaat valt later af.
       if (g && nr > 0xffffffffn && punt && q + 89 <= b.length) {
-        if (t === BEDRIJF && naam(57) && naam(73)) uit.bedrijven.push([naam(57), naam(73), b.readBigUInt64LE(q + 81), g.x, g.z]);
+        if (t === BEDRIJF && naam(57) && naam(73)) uit.bedrijven.push([naam(57), naam(73), b.readBigUInt64LE(q + 65), g.x, g.z]);
         if (t === HAVEN && naam(57)) uit.havens.push([naam(57), b.readBigUInt64LE(q + 65), g.x, g.z]);
       } else
       if (g && nr > 0xffffffffn) {
