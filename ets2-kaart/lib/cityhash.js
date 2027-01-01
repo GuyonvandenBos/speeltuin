@@ -31,13 +31,13 @@ function cityhash(tekst) {
     return (mix((r * K0 + vs) & M) * K2) & M;
   }
   const z32 = (o, a, b) => zwak(f(o), f(o + 8), f(o + 16), f(o + 24), a, b);
-  let x = f(0), y = f(n - 16) ^ K1, z = f(n - 56) ^ K0, v = z32(n - 64, L, y), w = z32(n - 32, (L * K1) & M, K0);
-  z = (z + mix(v[1]) * K1) & M; x = (rot((z + x) & M, 39) * K1) & M; y = (rot(y, 33) * K1) & M;
-  let o = 0;
+  // Boven de 64 tekens gebruikt het spel de latere versie (1.0.3), die hier anders rekent.
+  let x = f(n - 40), y = (f(n - 16) + f(n - 56)) & M, z = h16((f(n - 48) + L) & M, f(n - 24)), v = z32(n - 64, L, z), w = z32(n - 32, (y + K1) & M, x), o = 0;
+  x = (x * K1 + f(0)) & M;
   for (let rest = (n - 1) & ~63; rest; rest -= 64, o += 64) {
-    x = (rot((x + y + v[0] + f(o + 16)) & M, 37) * K1) & M; y = (rot((y + v[1] + f(o + 48)) & M, 42) * K1) & M;
-    x ^= w[1]; y ^= v[0]; z = rot(z ^ w[0], 33);
-    v = z32(o, (v[1] * K1) & M, (x + w[0]) & M); w = z32(o + 32, (z + w[1]) & M, y);
+    x = (rot((x + y + v[0] + f(o + 8)) & M, 37) * K1) & M; y = (rot((y + v[1] + f(o + 48)) & M, 42) * K1) & M;
+    x ^= w[1]; y = (y + v[0] + f(o + 40)) & M; z = (rot((z + w[0]) & M, 33) * K1) & M;
+    v = z32(o, (v[1] * K1) & M, (x + w[0]) & M); w = z32(o + 32, (z + w[1]) & M, (y + f(o + 16)) & M);
     [x, z] = [z, x];
   }
   return h16((h16(v[0], w[0]) + mix(y) * K1 + z) & M, (h16(v[1], w[1]) + x) & M);

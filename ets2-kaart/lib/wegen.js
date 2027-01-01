@@ -6,7 +6,7 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs'), { leesPpd } = require('./ppd');
 
-const VERSIE = 9;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const VERSIE = 10;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
 const WEG = 3, KRUISPUNT = 4, BEDRIJF = 6, STAD = 12, HAVEN = 19;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';

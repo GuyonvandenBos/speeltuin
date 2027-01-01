@@ -1,5 +1,6 @@
 'use strict';
 // Rekent routes uit over het wegennet van het spel. Elk knooppunt telt dubbel: een keer per rijrichting.
+const { plaats } = require('./vorm');
 const LANGS = 150; // het spel telt ook mee wat je op deze afstand passeert (gemeten: ruim 200 m, dus dit is voorzichtig)
 const SNEL = [60, 85, 105]; // aangenomen snelheid per soort weg: gewoon, autoweg, snelweg (km/u)
 const LINKS = (x, z) => x < -31000 && z < -5300 && z > -62000; // hier rijdt het spel links (Groot-Brittannië)
@@ -43,10 +44,7 @@ class Net {
         for (const a of K) for (const b of K) if (a !== b) erbij(a * 2 + kijkt(a, mx - this.x[a], mz - this.z[a]), b * 2 + kijkt(b, this.x[b] - mx, this.z[b] - mz), Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) * 1.1, 0, d, null);
         continue;
       }
-      const P = i => m.kanten[(i + begin) % K.length], wie = p => K[(p - begin % K.length + K.length) % K.length];
-      let ver = 1, best = -1; for (let i = 1; i < K.length; i++) { const l = Math.hypot(P(i)[0] - P(0)[0], P(i)[1] - P(0)[1]); if (l > best) { best = l; ver = i; } }
-      const draai = koers(this.x[K[ver]] - this.x[K[0]], this.z[K[ver]] - this.z[K[0]]) - koers(P(ver)[0] - P(0)[0], P(ver)[1] - P(0)[1]), c = Math.cos(draai), s = Math.sin(draai), [ox, oz] = P(0);
-      const wereld = ([x, z]) => [this.x[K[0]] + (x - ox) * c + (z - oz) * s, this.z[K[0]] - (x - ox) * s + (z - oz) * c];
+      const wie = p => K[(p - begin % K.length + K.length) % K.length], wereld = plaats(K.map(k => [this.x[k], this.z[k], this.yaw[k]]), m.kanten, begin);
       for (const [i, j, l, pad] of m.paden) {
         const w = pad.map(wereld), q = w.length, a = wie(i), b = wie(j);
         erbij(a * 2 + kijkt(a, w[1][0] - w[0][0], w[1][1] - w[0][1]), b * 2 + kijkt(b, w[q - 1][0] - w[q - 2][0], w[q - 1][1] - w[q - 2][1]), l, 0, d, w, m.rotonde);

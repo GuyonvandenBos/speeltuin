@@ -111,3 +111,16 @@ test('tussenstop: dichtstbijzijnde over de weg, en daarna vanzelf verder', () =>
   for (let x = -10; x < 0; x += 2.4) t(x, 800, -W); for (let z = 790; z > 590; z -= 2.4) t(0, z, 0); assert.ok(zin().includes('We gaan weer verder.')); assert.deepEqual([d.doel.x, d.doel.z], [600, 400]);
   d.opdracht({ t: 'plaats', i: 99 }, nu); assert.equal(d.doel.x, 600); d.opdracht({ t: 'stop' }, nu); assert.equal(d.verder, null);
 });
+test('tekening: bochten, kruispunten en terreinen komen heel aan op de telefoon', () => {
+  const { pak, bocht } = require('../lib/vorm'), { tekening } = require('../lib/ppd'), vm = require('vm'), fs = require('fs'), path = require('path');
+  const P = (soort, x, z, ...buren) => ({ soort, x, z, buren: [...buren, -1, -1] }), vlak = 0x20d00, weg = 0x100;
+  const T = tekening([P(weg, 0, 0, 1), P(weg, 0, -20, 0), P(vlak, 0, 0, 3, 5), P(vlak, 10, 0, 2, 4), P(vlak, 10, 10, 3, 5), P(vlak, 0, 10, 4, 2)], []);
+  assert.deepEqual(T.find(h => h[0] === -1), [-1, 0, 0, 10, 0, 10, 10, 0, 10]); assert.deepEqual(T.find(h => h[0] === 2), [2, 0, -20, 0, 0]);
+  assert.ok(bocht(0, 0, 0, -50, -50, W).length > 3, 'een bocht is geen rechte lijn'); assert.equal(bocht(0, 0, 0, 0, -90, 0).length, 2);
+  // kruispunt een kwartslag gedraaid: de weg van 20 m naar het noorden wijst dan naar het westen
+  const net = { knopen: [['a', 100, 100, W], ['b', 80, 100, W], ['c', 100, 300, 0]], wegen: [['1', 'c', 'a', 'twee', 0, 0]], kruispunten: [['2', 'm', 0, ['a', 'b'], 0]], wegsoorten: { twee: [1, 1, 0] }, modellen: { m: { kanten: [[0, 0, 0, -1], [0, -20, 0, -1]], paden: [], tekening: T } } };
+  const b = pak([['1', 3, 100, 300, 100, 100], ['2', 4, 90, 100, 90, 100]], net, [['Stad', 1, 2, 1]]), paden = []; class Path2D { constructor() { this.p = []; paden.push(this); } moveTo(x, z) { this.p.push('M', x, z); } lineTo(x, z) { this.p.push(x, z); } closePath() { this.p.push('Z'); } }
+  const c = vm.createContext({ Path2D, TextDecoder, DataView, Math, console }); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'brug', 'public', 'tekening.js'), 'utf8') + ';this.T = Tekening', c); const k = new c.T(new Uint8Array(b));
+  assert.deepEqual([k.n, k.steden[0][0]], [2, 'Stad']); k.zet(1, 2); const v = [...k.vakken.values()], r = k.paden(v.find(q => q.l.includes(1)), false);
+  assert.deepEqual([...r[2].weg[1].p], ['M', 80, 100, 100, 100]); assert.deepEqual([...r[2].vlak[0].p], ['M', 100, 100, 100, 90, 110, 90, 110, 100, 'Z']);
+});

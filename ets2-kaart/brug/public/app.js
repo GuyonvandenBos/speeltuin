@@ -1,12 +1,12 @@
 'use strict';
 const $ = i => document.getElementById(i), doek = $('kaart'), ctx = doek.getContext('2d');
-const KLEUR = ['#ff6a5c', '#6f8299', '#3ddc97'], VAK = 1500, PIJL = {
+const PIJL = {
   links: 'M34 42V26a8 8 0 0 0-8-8H10M19 8 9 18l10 10', rechts: 'M14 42V26a8 8 0 0 1 8-8h16M29 8l10 10-10 10',
   'links aanhouden': 'M28 43V30L14 12M13 24V10h13', 'rechts aanhouden': 'M20 43V30l14-18M35 24V10H22', keren: 'M34 42V18a10 10 0 0 0-20 0v14M5 24l9 10 9-10',
   boot: 'M8 30h32l-5 11H13zM14 30V19h20v11M24 19V9', trein: 'M14 8h20v25H14zM14 22h20M18 42l4-9M30 42l-4-9',
   rotonde: 'M24 45V34M24 34a10 10 0 1 1 10-10M34 24h10M38 17l7 7-7 7', recht: 'M24 42V8M13 19 24 7l11 12' };
 const WAT = { links: 'Linksaf', rechts: 'Rechtsaf', 'links aanhouden': 'Links aanhouden', 'rechts aanhouden': 'Rechts aanhouden', keren: 'Keren' };
-let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, plaatsen = [], taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
+let ws, sleutel, kamer, K = null, steden = [], status, europa, stukken = {}, route = null, gids = null, pos = [], keus = null, plaatsen = [], taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
 const zicht = { x: -39000, z: -12000, s: .25, k: 0, volg: true };
 
 // --- verbinding ---
@@ -32,44 +32,27 @@ const bewaar = async (k, v) => { try { (await db).transaction('k', 'readwrite').
 
 async function ontvang(m) {
   if (m.t === 'pos') {
-    pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (melden.vast && vorm) stilte();
+    pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (melden.vast && K) stilte();
   } else if (m.t === 'geen') { pos = []; meld('Wacht op je truck. Stap in het spel in je cabine.', true); }
   else if (m.t === 'gids') { gids = m; actie(); }
   else if (m.t === 'zeg') zeg(m.tekst, m.spoed);
-  else if (m.t === 'gehad') for (const i of m.i) zet(i, 2);
+  else if (m.t === 'gehad') for (const i of m.i) K?.zet(i, 2);
   else if (m.t === 'route') { route = m.lijn && m; gids = null; $('rondje').hidden = !!route; $('bezig').hidden = !route; $('actie').hidden = true; keus = null; $('keus').hidden = true; toonLading(); if (route) zicht.volg = true; }
   else if (m.t === 'lading') { lading = m.l; toonLading(); }
   else if (m.t === 'buurt') toonBuurt(m.l);
   else if (m.t === 'fout') meld(m.tekst);
   else if (m.t === 'kaartok') await kaart(await bewaard('kaart'));
   else if (m.t === 'stuk') {
-    const s = stukken[m.naam] ??= []; if (m.i === 0) s.length = 0; s[m.i] = b64(m.d); if (!vorm) meld(`Kaart laden: ${Math.round((m.i + 1) / m.van * 100)}%`, true);
+    const s = stukken[m.naam] ??= []; if (m.i === 0) s.length = 0; s[m.i] = b64(m.d); if (!K) meld(`Kaart laden: ${Math.round((m.i + 1) / m.van * 100)}%`, true);
     if (m.i < m.van - 1) return; delete stukken[m.naam]; const b = new Uint8Array(await new Blob(s).arrayBuffer());
     if (m.naam === 'kaart') { await bewaar('kaart', b); await bewaar('sleutel', m.sleutel); await kaart(b); }
     if (m.naam === 'plaatsen') plaatsen = JSON.parse(new TextDecoder().decode(await pakUit(b)));
-    if (m.naam === 'status') { status = await pakUit(b); bouw(); }
+    if (m.naam === 'status') { status = await pakUit(b); K?.zetAlles(status); }
   }
 }
-async function kaart(ingepakt) {
-  const b = await pakUit(ingepakt), d = new DataView(b.buffer), n = d.getUint32(0, true), t = d.getUint32(4, true); let o = 8;
-  steden = JSON.parse(new TextDecoder().decode(b.subarray(o, o + t))); o += t; o += (4 - o % 4) % 4;
-  // Opgeslagen als verschil met de vorige, want dat pakt veel kleiner in.
-  const v = new Int32Array(b.buffer, o, n * 4); soort = b.subarray(o + n * 16, o + n * 17); vorm = new Int32Array(n * 4); let x = 0, z = 0;
-  for (let i = 0; i < n * 4; i += 4) { vorm[i] = x += v[i]; vorm[i + 1] = z += v[i + 1]; vorm[i + 2] = x + v[i + 2]; vorm[i + 3] = z + v[i + 3]; }
-  bouw(); stilte();
-}
+async function kaart(ingepakt) { K = new Tekening(await pakUit(ingepakt)); steden = K.steden; if (status) K.zetAlles(status); stilte(); }
 
 // --- tekenen ---
-function bouw() {
-  if (!vorm || !status) return; vakken = new Map();
-  for (let i = 0; i < status.length; i++) { const k = Math.floor(vorm[i * 4] / VAK) + ',' + Math.floor(vorm[i * 4 + 1] / VAK); let v = vakken.get(k); if (!v) vakken.set(k, v = { l: [], p: null }); v.l.push(i); }
-}
-function zet(i, s) { if (!status) return; status[i] = s; const v = vakken.get(Math.floor(vorm[i * 4] / VAK) + ',' + Math.floor(vorm[i * 4 + 1] / VAK)); if (v) v.p = null; }
-function paden(v) {
-  const p = v.p = { weg: [0, 1, 2].map(() => new Path2D()), punt: [0, 1, 2].map(() => new Path2D()) };
-  for (const i of v.l) { const a = vorm[i * 4], b = vorm[i * 4 + 1], s = status[i]; if (soort[i]) { p.punt[s].moveTo(a + 5, b); p.punt[s].arc(a, b, 5, 0, 7); } else { p.weg[s].moveTo(a, b); p.weg[s].lineTo(vorm[i * 4 + 2], vorm[i * 4 + 3]); } }
-  return p;
-}
 const meng = (a, b, t) => a + (b - a) * t, hoek = a => Math.atan2(Math.sin(a), Math.cos(a));
 function truck(nu) {
   if (!pos.length) return null; const t = nu - 260, b = pos.find(p => p.op >= t) || pos.at(-1), a = pos[pos.indexOf(b) - 1] || b, f = a === b ? 1 : Math.min(1.5, Math.max(0, (t - a.op) / (b.op - a.op || 1)));
@@ -87,10 +70,7 @@ function teken(nu) {
   const scherm = (x, z) => [mx + S * ((x - zicht.x) * c - (z - zicht.z) * s), my + S * ((x - zicht.x) * s + (z - zicht.z) * c)]; teken.naar = (px, py) => { const a = (px - mx) / S, b = (py - my) / S; return [zicht.x + a * c + b * s, zicht.z - a * s + b * c]; };
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0e141c'; ctx.fillRect(0, 0, doek.width, doek.height); wereld(); ctx.lineCap = ctx.lineJoin = 'round';
   if (europa) { ctx.fillStyle = '#1a2431'; ctx.fill(europa, 'evenodd'); ctx.strokeStyle = '#33435a'; ctx.lineWidth = 1 / S; ctx.stroke(europa); }
-  const R = Math.hypot(W, H) / S, zien = [], grof = S < .012; // heel ver uitgezoomd tekenen we alleen de lijnen
-  for (let i = Math.floor((zicht.x - R) / VAK) - 1; i <= (zicht.x + R) / VAK; i++) for (let j = Math.floor((zicht.z - R) / VAK) - 1; j <= (zicht.z + R) / VAK; j++) { const v = vakken.get(i + ',' + j); if (v) zien.push(v.p || paden(v)); }
-  const dik = Math.max(1.3, Math.min(7, 2 + S * 11));
-  for (const q of [1, 0, 2]) { ctx.strokeStyle = ctx.fillStyle = KLEUR[q]; ctx.lineWidth = dik / S; for (const v of zien) { ctx.stroke(v.weg[q]); if (!grof && S > .06) ctx.fill(v.punt[q]); } }
+  const R = Math.hypot(W, H) / S, dik = Math.max(1.3, Math.min(7, 2 + S * 11)); K?.teken(ctx, S, [zicht.x - R, zicht.z - R, zicht.x + R, zicht.z + R], dik);
   if (route) {
     const van = gids ? gids.s : route.begin, tot = S > .08 ? van + 5000 : Infinity; let i = 1; while (i < route.s.length && route.s[i] < van) i++;
     ctx.beginPath(); const u = (van - route.s[i - 1]) / (route.s[i] - route.s[i - 1] || 1), a = route.lijn[i - 1], b = route.lijn[i] || a; ctx.moveTo(meng(a[0], b[0], u), meng(a[1], b[1], u));
@@ -169,7 +149,7 @@ doek.addEventListener('pointermove', e => {
   if (V.size === 2) { const [, p] = [...V].find(([i]) => i !== e.pointerId), l = q => Math.hypot(q[0] - p[0], q[1] - p[1]); zicht.s = Math.min(2, Math.max(.0025, zicht.s * l(n) / (l(o) || 1))); }
   V.set(e.pointerId, n);
 });
-doek.addEventListener('pointerup', e => { if (V.size === 1 && bewogen < 10 && vorm) { const p = teken.plaatsen?.find(q => Math.hypot(q[0] - e.clientX, q[1] - e.clientY) < 24); $('lijst').hidden = true; p ? kies(plaatsen[p[2]].slice(2), p[2]) : kies(teken.naar(e.clientX, e.clientY)); } V.delete(e.pointerId); });
+doek.addEventListener('pointerup', e => { if (V.size === 1 && bewogen < 10 && K) { const p = teken.plaatsen?.find(q => Math.hypot(q[0] - e.clientX, q[1] - e.clientY) < 24); $('lijst').hidden = true; p ? kies(plaatsen[p[2]].slice(2), p[2]) : kies(teken.naar(e.clientX, e.clientY)); } V.delete(e.pointerId); });
 doek.addEventListener('pointercancel', e => V.delete(e.pointerId));
 doek.addEventListener('wheel', e => { zicht.volg = false; $('volg').classList.add('los'); zicht.s = Math.min(2, Math.max(.0025, zicht.s * Math.exp(-e.deltaY * .0015))); }, { passive: true });
 requestAnimationFrame(teken);
