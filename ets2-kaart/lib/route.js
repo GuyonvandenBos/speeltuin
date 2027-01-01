@@ -24,6 +24,7 @@ class Hoop { // kleinste eerst
 class Net {
   constructor(n) {
     const nr = new Map(n.knopen.map((k, i) => [k[0], i])), N = n.knopen.length;
+    this.bedrijven = n.bedrijven || [];
     this.x = Float64Array.from(n.knopen, k => k[1]); this.z = Float64Array.from(n.knopen, k => k[2]); this.yaw = Float64Array.from(n.knopen, k => k[3]);
     this.van = []; this.naar = []; this.lengte = []; this.klasse = []; this.deel = []; this.vorm = []; this.rotonde = []; this.nrs = []; this.zonderModel = 0;
     const erbij = (van, naar, lengte, klasse, deel, vorm, rotonde = false) => { this.van.push(van); this.naar.push(naar); this.lengte.push(lengte); this.klasse.push(klasse); this.deel.push(deel); this.vorm.push(vorm); this.rotonde.push(rotonde); };
@@ -55,6 +56,14 @@ class Net {
     // Waar de weg ophoudt (een bedrijfsterrein of doodlopende straat) mag je keren.
     const door = new Uint8Array(this.n), komt = new Uint8Array(this.n); for (const v of this.van) door[v] = 1; for (const v of this.naar) komt[v] = 1;
     for (let s = 0; s < this.n; s++) if (komt[s] && !door[s] && door[s ^ 1]) erbij(s, s ^ 1, 300, 0, -1, [[this.x[s >> 1], this.z[s >> 1]], [this.x[s >> 1], this.z[s >> 1]]]);
+    // Boten en treinen: van het haventerrein hier naar het haventerrein daar.
+    this.boot = new Map(); this.terrein = new Map(n.kruispunten.map(k => [k[0], k[3].map(x => nr.get(x)).filter(x => x !== undefined)]));
+    const haven = new Map(); for (const [id, naam, terrein, x, z] of n.havens || []) { const K = this.terrein.get(terrein); if (K?.length) haven.set(id, { naam, x, z, erin: K.map(k => k * 2 + (-Math.sin(this.yaw[k]) * (x - this.x[k]) - Math.cos(this.yaw[k]) * (z - this.z[k]) >= 0 ? 0 : 1)) }); }
+    const tijd = new Map(); for (const [k, t] of n.boten || []) { const [a, b] = k.split(' '); tijd.set(k, t); if (!tijd.has(b + ' ' + a)) tijd.set(b + ' ' + a, t); }
+    for (const [k, t] of tijd) {
+      const [A, B] = k.split(' ').map(i => haven.get(i)); if (!A || !B) continue;
+      for (const s of A.erin) if (komt[s]) for (const u of B.erin) if (door[u ^ 1]) { this.boot.set(this.van.length, { naar: B.naam, trein: /^tunnel/.test(k) }); erbij(s, u ^ 1, 1500 + t * 50, 0, -1, [[this.x[s >> 1], this.z[s >> 1]], [this.x[u >> 1], this.z[u >> 1]]]); }
+    }
     this.m = this.van.length;
     this.eerste = new Int32Array(this.n + 1); for (const v of this.van) this.eerste[v + 1]++;
     for (let i = 0; i < this.n; i++) this.eerste[i + 1] += this.eerste[i];
@@ -79,7 +88,7 @@ class Net {
     return uit;
   }
   langs(e) {
-    let l = this.langsVan.get(e); if (l) return l;
+    let l = this.langsVan.get(e); if (l) return l; if (this.boot.has(e)) return [];
     const a = this.van[e] >> 1, b = this.naar[e] >> 1, n = Math.ceil(Math.hypot(this.x[a] - this.x[b], this.z[a] - this.z[b]) / 60) || 1, s = new Set(this.deel[e] >= 0 ? [this.deel[e]] : []);
     for (let i = 0; i <= n; i++) for (const d of this.rond(this.x[a] + (this.x[b] - this.x[a]) * i / n, this.z[a] + (this.z[b] - this.z[a]) * i / n)) s.add(d);
     this.langsVan.set(e, l = [...s]); return l;
@@ -113,7 +122,7 @@ class Net {
       for (let i = this.eerste[s]; i < this.eerste[s + 1]; i++) {
         const e = this.uit[i];
         if (klaar(e, k)) { const pad = [e]; for (let t = s; via[t] >= 0; t = this.van[via[t]]) pad.push(via[t]); return pad.reverse(); }
-        const t = this.naar[e], d = k + gewicht(e); if (ronde[t] === nu && af[t] <= d) continue;
+        const t = this.naar[e], d = k + gewicht(e); if (d === Infinity) continue; if (ronde[t] === nu && af[t] <= d) continue;
         ronde[t] = nu; af[t] = d; via[t] = e; H.op(d, t);
       }
     }
@@ -134,13 +143,15 @@ function opLijn(p, x, z) {
 
 // Van begin (plek + koers) naar doel. `gemist(deel)` zegt of je een stuk nog niet hebt gehad.
 function naarDoel(net, hier, doel, { rood = false, gemist = () => false } = {}) {
-  const start = net.bij(hier.x, hier.z, hier.koers)[0], eind = net.bij(doel.x, doel.z, null, 1500).slice(0, 12); if (!start || !eind.length) return null;
-  const goed = new Set(eind.filter(q => q.af < eind[0].af + 15).map(q => q.e));
+  const start = net.bij(hier.x, hier.z, hier.koers)[0], K = net.terrein.get(doel.terrein); if (!start) return null;
+  // Bij een bedrijf rijden we tot de ingang van het terrein, anders tot het dichtstbijzijnde stuk weg.
+  let goed = new Set(); if (K?.length) for (let e = 0; e < net.echt; e++) if (K.includes(net.naar[e] >> 1)) goed.add(e);
+  if (goed.size) doel = { ...doel, ingang: true }; else { const eind = net.bij(doel.x, doel.z, null, 1500).slice(0, 12); if (!eind.length) return null; goed = new Set(eind.filter(q => q.af < eind[0].af + 15).map(q => q.e)); }
   const gewicht = rood ? e => net.lengte[e] * (gemist(net.deel[e]) ? .35 : 1.3) : e => net.lengte[e] / SNEL[net.klasse[e]] * 60;
   // Loopt de weg dood in je rijrichting, dan mag je eerst keren.
   for (const e of [start.e, ander(net, start, hier)]) {
     if (e === null) continue;
-    if (e === start.e && goed.has(e) && opLijn(net.punten(e), doel.x, doel.z).langs > start.langs) return maakRoute(net, [e], hier, doel);
+    if (e === start.e && goed.has(e) && !doel.ingang && opLijn(net.punten(e), doel.x, doel.z).langs > start.langs) return maakRoute(net, [e], hier, doel);
     const pad = net.zoek([[net.naar[e], 0]], gewicht, k => goed.has(k)); if (pad) return { ...maakRoute(net, [e, ...pad], hier, doel), eerstKeren: e !== start.e };
   }
   return null;
@@ -158,7 +169,7 @@ function rondje(net, begin, hier, gemist, lengte, hard) {
   const start = { e: begin }, pad = [start.e], gehad = new Set();
   const telt = (e, d) => gemist(d) && !gehad.has(d) && (d === net.deel[e] || !hard(d)), pak = e => { for (const d of net.langs(e)) if (telt(e, d)) gehad.add(d); }; pak(start.e); let s = net.naar[start.e], tot = net.lengte[start.e], rood = 0;
   while (tot < lengte) {
-    const p = net.zoek([[s, 0]], e => net.lengte[e], e => net.langs(e).some(d => telt(e, d))); if (!p) break;
+    const p = net.zoek([[s, 0]], e => net.boot.has(e) ? Infinity : net.lengte[e], e => net.langs(e).some(d => telt(e, d))); if (!p) break;
     for (const e of p) { pad.push(e); tot += net.lengte[e]; if (gemist(net.deel[e])) rood += net.lengte[e]; pak(e); }
     s = net.naar[p.at(-1)];
   }
@@ -167,11 +178,11 @@ function rondje(net, begin, hier, gemist, lengte, hard) {
 }
 
 function maakRoute(net, stukken, hier, doel) {
-  const lijn = [], grens = []; // grens[i] = index in lijn waar stuk i begint
-  stukken.forEach(e => { const p = net.punten(e); grens.push(Math.max(0, lijn.length - 1)); for (const q of p) { const v = lijn.at(-1); if (!v || Math.hypot(v[0] - q[0], v[1] - q[1]) > .5) lijn.push(q); } });
-  const s = [0]; for (let i = 1; i < lijn.length; i++) s.push(s[i - 1] + Math.hypot(lijn[i][0] - lijn[i - 1][0], lijn[i][1] - lijn[i - 1][1]));
+  const lijn = [], grens = [], over = new Set(); // grens[i] = index in lijn waar stuk i begint
+  stukken.forEach(e => { const p = net.punten(e); grens.push(Math.max(0, lijn.length - 1)); if (net.boot.has(e)) over.add(lijn.length); for (const q of p) { const v = lijn.at(-1); if (!v || Math.hypot(v[0] - q[0], v[1] - q[1]) > .5) lijn.push(q); } });
+  const s = [0]; for (let i = 1; i < lijn.length; i++) s.push(s[i - 1] + (over.has(i) ? 0 : Math.hypot(lijn[i][0] - lijn[i - 1][0], lijn[i][1] - lijn[i - 1][1]))); // de overtocht telt niet als rijden
   const begin = hier ? opLijn(net.punten(stukken[0]), hier.x, hier.z).langs || 0 : 0;
-  let eind = s.at(-1); if (doel) eind = s[grens.at(-1)] + (opLijn(net.punten(stukken.at(-1)), doel.x, doel.z).langs || 0);
+  let eind = s.at(-1); if (doel && !doel.ingang) eind = s[grens.at(-1)] + (opLijn(net.punten(stukken.at(-1)), doel.x, doel.z).langs || 0);
   const acties = [];
   stukken.forEach((e, i) => { if (i) { const a = actie(net, e); if (a) acties.push({ ...a, bij: s[grens[i]] }); } });
   // Een groot knooppunt bestaat vaak uit meer stukken; dezelfde aanwijzing vlak erna is dubbelop.
@@ -180,6 +191,7 @@ function maakRoute(net, stukken, hier, doel) {
 }
 const richting = (p, achter) => { const n = p.length; if (!achter) { for (let i = 1; i < n; i++) if (Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]) > 3) return koers(p[i][0] - p[0][0], p[i][1] - p[0][1]); } else for (let i = n - 2; i >= 0; i--) if (Math.hypot(p[i][0] - p[n - 1][0], p[i][1] - p[n - 1][1]) > 3) return koers(p[n - 1][0] - p[i][0], p[n - 1][1] - p[i][1]); return koers(p[n - 1][0] - p[0][0], p[n - 1][1] - p[0][1]); };
 function actie(net, e) {
+  const b = net.boot.get(e); if (b) return { soort: b.trein ? 'trein' : 'boot', naar: b.naar };
   if (net.deel[e] < 0) return { soort: 'keren' };
   const v = net.van[e], keus = [...net.uit.subarray(net.eerste[v], net.eerste[v + 1])]; if (keus.length < 2) return null;
   if (net.rotonde[e]) return { soort: 'rotonde', afslag: keus.filter(k => net.lengte[k] < net.lengte[e]).length + 1 };

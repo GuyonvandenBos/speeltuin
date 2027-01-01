@@ -21,6 +21,7 @@ Klik in de kaart op **Op je telefoon** en scan de code. Je krijgt een grote kaar
 - **Zoek onontdekte wegen** maakt een rondje langs wegen die je nog mist. Het wordt vanzelf langer zolang je rijdt.
 - Tik op de kaart om ergens heen te gaan: **Snelste**, of **Onontdekt** als je onderweg onontdekte wegen wilt meepakken.
 - Wat je rijdt wordt meteen groen, ook voordat het spel opslaat. Het spel telt ook mee wat je op korte afstand passeert; de dash rekent met 150 meter. Telt iets na het opslaan toch niet mee, dan wordt het weer rood en stuurt hij je er alsnog overheen.
+- Neem je een lading aan, dan begint de route vanzelf, ook met de boot of de trein. Ben je al onderweg langs onontdekte wegen, dan gaat dat voor en verschijnt je lading als knop zodra je stopt.
 - De knop met het luidsprekertje wisselt tussen een Nederlandse stem, een Engelse stem en stil.
 
 Eenmalig nodig:
@@ -31,7 +32,7 @@ Eenmalig nodig:
 
 Uitproberen zonder het spel: `node server.js --proef=-32900,-7600` laat een nagemaakte truck rijden.
 
-Dit kan hij nog niet: rijstrookhulp, veerboten, en de bestemming van je lading overnemen.
+Dit kan hij nog niet: rijstrookhulp.
 
 ## Goed om te weten
 

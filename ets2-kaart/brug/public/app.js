@@ -3,6 +3,7 @@ const $ = i => document.getElementById(i), doek = $('kaart'), ctx = doek.getCont
 const KLEUR = ['#ff6a5c', '#6f8299', '#3ddc97'], VAK = 1500, PIJL = {
   links: 'M34 42V26a8 8 0 0 0-8-8H10M19 8 9 18l10 10', rechts: 'M14 42V26a8 8 0 0 1 8-8h16M29 8l10 10-10 10',
   'links aanhouden': 'M28 43V30L14 12M13 24V10h13', 'rechts aanhouden': 'M20 43V30l14-18M35 24V10H22', keren: 'M34 42V18a10 10 0 0 0-20 0v14M5 24l9 10 9-10',
+  boot: 'M8 30h32l-5 11H13zM14 30V19h20v11M24 19V9', trein: 'M14 8h20v25H14zM14 22h20M18 42l4-9M30 42l-4-9',
   rotonde: 'M24 45V34M24 34a10 10 0 1 1 10-10M34 24h10M38 17l7 7-7 7', recht: 'M24 42V8M13 19 24 7l11 12' };
 const WAT = { links: 'Linksaf', rechts: 'Rechtsaf', 'links aanhouden': 'Links aanhouden', 'rechts aanhouden': 'Rechts aanhouden', keren: 'Keren' };
 let ws, sleutel, kamer, vorm, soort, steden = [], status, europa, vakken = new Map(), stukken = {}, route = null, gids = null, pos = [], keus = null, taal = ['nl', 'en', 'uit'].includes(localStorage.stem) ? localStorage.stem : 'nl', laatste = 0;
@@ -34,9 +35,10 @@ async function ontvang(m) {
     pos.push({ ...m, op: performance.now() }); if (pos.length > 4) pos.shift(); laatste = performance.now(); meters(m); if (melden.vast && vorm) stilte();
   } else if (m.t === 'geen') { pos = []; meld('Wacht op je truck. Stap in het spel in je cabine.', true); }
   else if (m.t === 'gids') { gids = m; actie(); }
-  else if (m.t === 'zeg') zeg(m.tekst);
+  else if (m.t === 'zeg') zeg(m.tekst, m.spoed);
   else if (m.t === 'gehad') for (const i of m.i) zet(i, 2);
-  else if (m.t === 'route') { route = m.lijn && m; gids = null; $('rondje').hidden = !!route; $('bezig').hidden = !route; $('actie').hidden = true; keus = null; $('keus').hidden = true; if (route) zicht.volg = true; }
+  else if (m.t === 'route') { route = m.lijn && m; gids = null; $('rondje').hidden = !!route; $('bezig').hidden = !route; $('actie').hidden = true; keus = null; $('keus').hidden = true; toonLading(); if (route) zicht.volg = true; }
+  else if (m.t === 'lading') { lading = m.l; toonLading(); }
   else if (m.t === 'fout') meld(m.tekst);
   else if (m.t === 'kaartok') await kaart(await bewaard('kaart'));
   else if (m.t === 'stuk') {
@@ -71,13 +73,14 @@ function truck(nu) {
   if (!pos.length) return null; const t = nu - 260, b = pos.find(p => p.op >= t) || pos.at(-1), a = pos[pos.indexOf(b) - 1] || b, f = a === b ? 1 : Math.min(1.5, Math.max(0, (t - a.op) / (b.op - a.op || 1)));
   return { x: meng(a.x, b.x, f), z: meng(a.z, b.z, f), k: a.k + hoek(b.k - a.k) * f, v: b.v };
 }
-let W = 0, H = 0, dpr = 1, vorigeTijd = 0;
+let W = 0, H = 0, dpr = 1, vorigeTijd = 0, metersBoven = 1e4;
+new ResizeObserver(() => { metersBoven = $('meters').offsetTop; }).observe($('meters')); // je truck moet boven de snelheid blijven
 function teken(nu) {
   requestAnimationFrame(teken); if (nu - vorigeTijd < 30) return; const dt = Math.min(.1, (nu - vorigeTijd) / 1000); vorigeTijd = nu;
-  const n = Math.min(3, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (w !== W || h !== H || n !== dpr) { W = w; H = h; dpr = n; doek.width = W * dpr; doek.height = H * dpr; }
+  const n = Math.min(3, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (w !== W || h !== H || n !== dpr) { W = w; H = h; dpr = n; doek.width = W * dpr; doek.height = H * dpr; metersBoven = $('meters').offsetTop; }
   const t = truck(nu), liggend = W > H;
   if (t && zicht.volg) { const wil = gids?.over < 180 && gids.actie ? .62 : meng(.5, .24, Math.min(1, t.v / 90)); zicht.s = meng(zicht.s, wil, 1 - Math.exp(-dt * 1.5)); zicht.x = t.x; zicht.z = t.z; zicht.k += hoek(t.k - zicht.k) * (1 - Math.exp(-dt * 6)); }
-  const mx = liggend ? W * .58 : W / 2, my = zicht.volg ? H * (liggend ? .72 : .66) : H / 2, c = Math.cos(zicht.k), s = Math.sin(zicht.k), S = zicht.s;
+  const mx = liggend ? W * .58 : W / 2, my = zicht.volg ? (liggend ? H * .72 : Math.min(H * .66, metersBoven - 42)) : H / 2, c = Math.cos(zicht.k), s = Math.sin(zicht.k), S = zicht.s;
   const A = S * dpr, wereld = () => ctx.setTransform(A * c, A * s, -A * s, A * c, (mx - S * (zicht.x * c - zicht.z * s)) * dpr, (my - S * (zicht.x * s + zicht.z * c)) * dpr);
   const scherm = (x, z) => [mx + S * ((x - zicht.x) * c - (z - zicht.z) * s), my + S * ((x - zicht.x) * s + (z - zicht.z) * c)]; teken.naar = (px, py) => { const a = (px - mx) / S, b = (py - my) / S; return [zicht.x + a * c + b * s, zicht.z - a * s + b * c]; };
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0e141c'; ctx.fillRect(0, 0, doek.width, doek.height); wereld(); ctx.lineCap = ctx.lineJoin = 'round';
@@ -108,7 +111,7 @@ function meters(m) {
 }
 function actie() {
   const a = gids.actie; $('actie').hidden = false; $('pijl').setAttribute('d', PIJL[a?.soort] || PIJL.recht);
-  $('over').textContent = a ? afstand(gids.over) : 'Rechtdoor'; $('wat').textContent = !a ? 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : WAT[a.soort];
+  $('over').textContent = a ? afstand(gids.over) : 'Rechtdoor'; $('wat').textContent = !a ? 'Volg de weg' : a.soort === 'rotonde' ? `Rotonde, ${a.afslag}e afslag` : a.naar ? `${a.soort === 'boot' ? 'Boot' : 'Trein'} naar ${a.naar}` : WAT[a.soort];
   $('rest').textContent = route?.rondje ? `Nog ${afstand(gids.rest)} in dit rondje` : `Nog ${afstand(gids.rest)}`;
 }
 const melden = { vast: false, klok: 0 };
@@ -122,7 +125,7 @@ function kiesStem(t) {
   const c = STEM[t].code, l = synth.getVoices().filter(v => v.lang.replace('_', '-').slice(0, 2).toLowerCase() === t), punt = v => (v.lang.replace('_', '-') === c ? 4 : 0) + (/enhanced|premium|verbeterd/i.test(v.name + v.voiceURI) ? 2 : 0) + (/daniel|kate|serena|xander|ellen|claire|sonia|ryan/i.test(v.name) ? 1 : 0) - (/eloquence|speech\.synthesis\.voice/i.test(v.voiceURI) ? 9 : 0);
   return l.sort((a, b) => punt(b) - punt(a))[0] || null;
 }
-function zeg(z) { const t = typeof z === 'string' ? z : z[taal]; if (taal === 'uit' || !synth || !t) return; synth.cancel(); const u = new SpeechSynthesisUtterance(t), v = kiesStem(taal); u.lang = STEM[taal].code; if (v) u.voice = v; synth.speak(u); }
+function zeg(z, spoed = true) { const t = typeof z === 'string' ? z : z[taal]; if (taal === 'uit' || !synth || !t) return; if (spoed) synth.cancel(); const u = new SpeechSynthesisUtterance(t), v = kiesStem(taal); u.lang = STEM[taal].code; if (v) u.voice = v; synth.speak(u); }
 const toonStem = () => { $('stem').className = taal; $('taal').textContent = taal.toUpperCase(); $('stem').setAttribute('aria-label', (STEM[taal]?.naam || 'Stem uit') + '. Tik om te wisselen.'); }; toonStem();
 let lamp; const wakker = async () => { try { if (document.visibilityState === 'visible') lamp = await navigator.wakeLock?.request('screen'); } catch {} };
 
@@ -135,8 +138,11 @@ $('start').onclick = async () => {
 $('stem').onclick = () => { taal = { nl: 'en', en: 'uit', uit: 'nl' }[taal]; localStorage.stem = taal; toonStem(); if (taal === 'uit') synth?.cancel(); else zeg(STEM[taal].proef); };
 $('volg').onclick = () => { zicht.volg = true; $('volg').classList.remove('los'); };
 $('rondje').onclick = () => stuur({ t: 'rondje' }); $('stop').onclick = () => stuur({ t: 'stop' });
-const kies = k => { keus = k; $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };
-$('nee').onclick = () => kies(null); for (const [i, rood] of [['rood', true], ['direct', false]]) $(i).onclick = () => { const k = keus; kies(null); if (k) stuur({ t: 'naar', x: k[0], z: k[1], rood }); };
+let lading = null, naarLading = false;
+const toonLading = () => { const b = $('lading'), zien = !!lading && !route?.lading && !keus; b.hidden = !zien; document.body.classList.toggle('lading', zien); metersBoven = $('meters').offsetTop; if (lading) { b.firstElementChild.textContent = lading.ophalen ? 'Lading ophalen' : 'Naar je lading'; b.lastElementChild.textContent = `${lading.bedrijf}, ${lading.stad}`; } };
+$('lading').onclick = () => { kies([lading.x, lading.z]); naarLading = true; };
+const kies = k => { keus = k; naarLading = false; toonLading(); $('keus').hidden = !k; $('rondje').hidden = !!k || !!route; $('bezig').hidden = !!k || !route; };
+$('nee').onclick = () => kies(null); for (const [i, rood] of [['rood', true], ['direct', false]]) $(i).onclick = () => { const k = keus, l = naarLading; kies(null); if (k && l) stuur({ t: 'lading', rood }); else if (k) stuur({ t: 'naar', x: k[0], z: k[1], rood }); };
 
 // Slepen, knijpen, en lang genoeg stil tikken om een plek te kiezen.
 const V = new Map(); let bewogen = 0;

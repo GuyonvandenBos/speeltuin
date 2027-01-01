@@ -89,7 +89,7 @@ async function startTelefoon() {
     async bericht(m) {
       if (m.t !== 'hoi') return t.dash.opdracht(m);
       if (m.kaart === K.sleutel) await t.brug.stuur({ t: 'kaartok' }); else await t.brug.bestand('kaart', kaartVoorTelefoon(), { sleutel: K.sleutel });
-      tijd = 0; await bij(); if (t.dash.gids) t.brug.stuur(t.dash.routeBericht()); if (!t.truck) t.brug.stuur({ t: 'geen' });
+      tijd = 0; await bij(); if (t.dash.lading) t.brug.stuur(t.dash.ladingBericht()); if (t.dash.gids) t.brug.stuur(t.dash.routeBericht()); if (!t.truck) t.brug.stuur({ t: 'geen' });
     },
   }).start();
   console.log('Telefoon: klik in de kaart op "Op je telefoon".');

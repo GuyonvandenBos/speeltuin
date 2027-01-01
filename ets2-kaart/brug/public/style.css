@@ -17,11 +17,13 @@ nav{position:fixed;right:calc(12px + var(--r));bottom:calc(84px + var(--b));disp
 button{font:600 17px/1 system-ui,-apple-system,sans-serif;color:var(--tekst);background:none;border:0;min-height:52px;padding:0 18px;border-radius:18px;touch-action:manipulation}
 nav button{width:58px;height:58px;padding:0;display:grid;place-items:center} nav svg{width:28px;height:28px;fill:currentColor} .golf{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #stem{align-content:center;gap:1px} #stem svg{width:24px;height:24px} #taal{font-size:12px;letter-spacing:.04em} #stem.uit{color:#71839a} #stem.uit .golf{display:none} #volg.los{color:var(--route)}
-footer{position:fixed;left:calc(12px + var(--l));right:calc(12px + var(--r));bottom:calc(16px + var(--b));display:flex;justify-content:center}
+footer{position:fixed;left:calc(12px + var(--l));right:calc(12px + var(--r));bottom:calc(16px + var(--b));display:flex;flex-direction:column;align-items:center;gap:10px}
+#lading{background:var(--vlak);width:100%;max-width:460px;text-align:left;min-height:56px;border-color:var(--route);display:grid;gap:5px;align-content:center} #lading small{color:var(--zacht);font-size:13px;font-weight:400} #lading span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.lading #meters,body.lading nav{bottom:calc(150px + var(--b))}
 #rondje{width:100%;max-width:460px;color:#2a0905;background:var(--mis);border-color:var(--mis);min-height:56px}
 #bezig,#keus{width:100%;max-width:460px;display:flex;align-items:center;gap:6px;padding-left:18px;min-height:56px} #bezig span{flex:1;font-variant-numeric:tabular-nums} #keus span{flex:1}
 #keus button{padding:0 12px} #rood{color:var(--mis)} #direct{color:var(--route)}
 #begin{position:fixed;inset:0;display:grid;place-items:center;background:var(--zee);padding:28px;text-align:center} #begin div{display:grid;gap:18px;max-width:340px} h1{font-size:44px;letter-spacing:-.02em} #begin p{color:var(--zacht)}
 #start{background:var(--tekst);color:var(--zee);min-height:60px;font-size:20px}
 :focus-visible{outline:3px solid var(--route);outline-offset:2px}
-@media (orientation:landscape) and (max-height:520px){#meters,nav{bottom:calc(16px + var(--b))}footer{left:auto;right:calc(84px + var(--r));width:min(330px,40vw)}#actie{max-width:380px}#melding{left:auto;right:calc(12px + var(--r));top:calc(12px + var(--t));max-width:280px}}
+@media (orientation:landscape) and (max-height:520px){#meters,nav,body.lading #meters,body.lading nav{bottom:calc(16px + var(--b))}footer{left:auto;right:calc(84px + var(--r));width:min(330px,40vw)}#actie{max-width:380px}#melding{left:auto;right:calc(12px + var(--r));top:calc(12px + var(--t));max-width:280px}}

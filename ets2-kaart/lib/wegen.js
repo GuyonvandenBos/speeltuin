@@ -6,14 +6,14 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Archief } = require('./scs'), { leesPpd } = require('./ppd');
 
-const VERSIE = 6;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
-const WEG = 3, KRUISPUNT = 4, STAD = 12;
+const VERSIE = 7;                                  // ophogen als de uitvoer verandert: dan wordt de cache opnieuw gemaakt
+const WEG = 3, KRUISPUNT = 4, BEDRIJF = 6, STAD = 12, HAVEN = 19;
 const VERBORGEN = { [WEG]: 25, [KRUISPUNT]: 17 };  // dit bit betekent: staat niet op de kaart in het spel
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
 const token = v => { let s = ''; for (; v > 0n; v /= 38n) s += LETTERS[Number(v % 38n)]; return s; };
 const isSector = k => k.length >= 16 && k.readUInt32LE(0) > 800 && k.readUInt32LE(0) < 2000 && k.readUInt32LE(4) === 0x00750461 && k.readUInt32LE(8) === 0;
 
-function grenzen(b, q) {
+function grenzen(b, q, punt = false) {
   const f = [];
   for (let k = 0; k < 10; k++) {
     const v = b.readFloatLE(q + k * 4);
@@ -24,7 +24,7 @@ function grenzen(b, q) {
   // Getal 4 en 5 zijn de diagonalen: (x + z) / 2 en (x - z) / 2. Die moeten bij x en z passen, anders is het toeval.
   const [x, , z, d, e, x2, , z2, d2, e2] = f, r = 2;
   if (d < (x + z) / 2 - r || d2 > (x2 + z2) / 2 + r || e < (x - z2) / 2 - r || e2 > (x2 - z) / 2 + r) return null;
-  if (x2 - x < 0.5 && z2 - z < 0.5) return null; // een echt onderdeel heeft altijd een omvang
+  if (!punt && x2 - x < 0.5 && z2 - z < 0.5) return null; // een echt onderdeel heeft altijd een omvang
   return { x: (x + x2) / 2, z: (z + z2) / 2, vak: [x, z, x2, z2] };
 }
 
@@ -46,8 +46,13 @@ function kruispunt(b, q) {
 function leesSector(b, uit) {
   for (let q = 16; q + 56 <= b.length; q++) {
     const t = b[q];
-    if ((t === WEG || t === KRUISPUNT || t === STAD) && !b[q + 1] && !b[q + 2] && !b[q + 3]) {
-      const g = grenzen(b, q + 12), nr = b.readBigUInt64LE(q + 4);
+    if ((t === WEG || t === KRUISPUNT || t === STAD || t === BEDRIJF || t === HAVEN) && !b[q + 1] && !b[q + 2] && !b[q + 3]) {
+      const punt = t === BEDRIJF || t === HAVEN, g = grenzen(b, q + 12, punt), nr = b.readBigUInt64LE(q + 4), naam = o => { const n = q + o + 8 <= b.length ? b.readBigUInt64LE(q + o) : 0n; return n > 0n && n < 38n ** 12n ? token(n) : null; };
+      // Bedrijf: stad, bedrijf en het terrein erbij. Haven: naam en terrein. Wat niet bestaat valt later af.
+      if (g && nr > 0xffffffffn && punt && q + 89 <= b.length) {
+        if (t === BEDRIJF && naam(57) && naam(73)) uit.bedrijven.push([naam(57), naam(73), b.readBigUInt64LE(q + 81), g.x, g.z]);
+        if (t === HAVEN && naam(57)) uit.havens.push([naam(57), b.readBigUInt64LE(q + 65), g.x, g.z]);
+      } else
       if (g && nr > 0xffffffffn) {
         if (t === STAD) { if (q + 65 <= b.length) { const n = b.readBigUInt64LE(q + 57); if (n > 0n && n < 38n ** 12n) uit.steden.push([token(n), g.x, g.z, b.readUInt32LE(q + 52) & 1]); } }
         else uit.delen.set(nr, { t, vlag: b.readUInt32LE(q + 52), ...g, ...(t === WEG ? wegSoort(b, q) : kruispunt(b, q)) });
@@ -70,10 +75,10 @@ function leesSector(b, uit) {
 }
 
 function leesArchief(bestand) {
-  const a = new Archief(bestand), uit = { delen: new Map(), begin: new Map(), eind: new Map(), knopen: new Map(), steden: [] };
+  const a = new Archief(bestand), uit = { delen: new Map(), begin: new Map(), eind: new Map(), knopen: new Map(), steden: [], bedrijven: [], havens: [] };
   for (const b of a.bestanden(isSector)) leesSector(b, uit);
   a.sluit();
-  const rij = [], net = { wegen: [], kruispunten: [], knopen: new Map() }, houd = k => net.knopen.set(k, uit.knopen.get(k));
+  const rij = [], net = { wegen: [], kruispunten: [], knopen: new Map(), bedrijven: uit.bedrijven, havens: uit.havens }, houd = k => net.knopen.set(k, uit.knopen.get(k));
   for (const [nr, d] of uit.delen) {
     const weg = d.vlag >>> VERBORGEN[d.t] & 1;
     const s = d.t === WEG && uit.begin.get(nr), e = d.t === WEG && uit.eind.get(nr);
@@ -88,7 +93,7 @@ function leesArchief(bestand) {
 }
 
 function leesDefs(bestand) {
-  const a = new Archief(bestand), uit = {}, wegsoorten = {}, modellen = {};
+  const a = new Archief(bestand), uit = {}, wegsoorten = {}, modellen = {}, havens = {}, boten = {}, firmas = {};
   for (const b of a.bestanden(null, 4e6)) {
     if (b.length > 2e5 && b.toString('latin1', 0, 8) !== 'SiiNunit') continue;
     if (b.includes('road_look :')) for (const m of b.toString('latin1').replace(/^\s*(#|\/\/).*$/gm, '').matchAll(/road_look\s*:\s*road\.(\w+)\s*\{([^}]*)/g)) {
@@ -96,6 +101,9 @@ function leesDefs(bestand) {
       wegsoorten[m[1]] = [links.length, rechts.length, /motorway|freeway/.test(alle) ? 2 : /expressway|divided/.test(alle) ? 1 : 0];
     }
     if (b.includes('prefab_model :')) for (const m of b.toString('latin1').matchAll(/prefab_model\s*:\s*prefab\.(\w+)\s*\{[^}]*?prefab_desc\s*:\s*"([^"]+)"/g)) modellen[m[1]] = m[2];
+    if (b.includes('ferry_data')) for (const m of b.toString('utf8').matchAll(/ferry_data\s*:\s*ferry\.(\w+)\s*\{([^}]*)/g)) havens[m[1]] = /ferry_name\s*:\s*"([^"]*)"/.exec(m[2])?.[1] || m[1];
+    if (b.includes('ferry_connection')) for (const m of b.toString('latin1').matchAll(/ferry_connection\s*:\s*conn\.(\w+)\.(\w+)\s*\{([^}]*)/g)) boten[m[1] + ' ' + m[2]] = Number(/\btime\s*:\s*(\d+)/.exec(m[3])?.[1] || 300);
+    if (b.includes('company_permanent')) for (const m of b.toString('utf8').matchAll(/company_permanent\s*:\s*company\.permanent\.(\w+)\s*\{([^}]*)/g)) firmas[m[1]] = /\bname\s*:\s*"([^"]*)"/.exec(m[2])?.[1] || m[1];
     if (!b.includes('city_data')) continue;
     const t = b.toString('utf8').replace(/^\s*(#|\/\/).*$/gm, '');
     for (const m of t.matchAll(/city_data\s*:\s*\.?city\.([a-z0-9_]+)\s*\{([^}]*)/g)) {
@@ -104,7 +112,7 @@ function leesDefs(bestand) {
     }
   }
   a.sluit();
-  return { steden: uit, wegsoorten, modellen };
+  return { steden: uit, wegsoorten, modellen, havens, boten, firmas };
 }
 // Zoekt de beschrijving van elk gebruikt kruispunt op in de archieven.
 function leesModellen({ paden, archieven }) {
@@ -162,12 +170,15 @@ async function kaart(map, cachemap, meld = () => {}) {
   // Het wegennet voor routes staat in een eigen bestand, want de kaart zelf heeft het niet nodig.
   const net = { wegen: new Map(), kruispunten: new Map(), knopen: new Map() };
   for (const a of r.slice(0, archieven.length)) { for (const w of a.net.wegen) net.wegen.set(w[0], w); for (const k of a.net.kruispunten) net.kruispunten.set(k[0], k); for (const [k, v] of a.net.knopen) net.knopen.set(k, v); }
+  const H = samenvoeg('havens'), F = samenvoeg('firmas'), uniek = l => [...new Map(l.map(x => [x.slice(0, -2).join(), x])).values()];
+  const havens = uniek(r.slice(0, archieven.length).flatMap(a => a.net.havens.filter(h => H[h[0]]).map(h => [h[0], H[h[0]], h[1], rond(h[2]), rond(h[3])])));
+  const bedrijven = uniek(r.slice(0, archieven.length).flatMap(a => a.net.bedrijven.filter(b => defs[b[0]] && F[b[1]]).map(b => [b[0], b[1], b[2], rond(b[3]), rond(b[4])])));
   const alle = samenvoeg('modellen'), nodig = [...new Set([...net.kruispunten.values()].map(k => k[1]))].filter(m => alle[m]).map(m => [m, alle[m]]);
   const bronnen = ['base.scs', 'base_share.scs', 'base_map.scs', ...archieven.map(f => path.basename(f)), ...fs.readdirSync(map).filter(f => /^dlc_\w+\.scs$/.test(f))].map(f => path.join(map, f));
   const modellen = await stap(werk('modellen', { paden: nodig, archieven: [...new Set(bronnen)] }));
   const tekst = (k, v) => typeof v === 'bigint' ? String(v) : v;
   fs.mkdirSync(cachemap, { recursive: true });
-  fs.writeFileSync(path.join(cachemap, 'net.json.gz'), zlib.gzipSync(JSON.stringify({ sleutel, wegsoorten: samenvoeg('wegsoorten'), modellen, knopen: [...net.knopen].map(([k, v]) => [k, rond(v[0]), rond(v[1]), Math.round(v[2] * 1e4) / 1e4]), wegen: [...net.wegen.values()], kruispunten: [...net.kruispunten.values()] }, tekst), { level: 4 }));
+  fs.writeFileSync(path.join(cachemap, 'net.json.gz'), zlib.gzipSync(JSON.stringify({ sleutel, havens, bedrijven, boten: Object.entries(samenvoeg('boten')), wegsoorten: samenvoeg('wegsoorten'), modellen, knopen: [...net.knopen].map(([k, v]) => [k, rond(v[0]), rond(v[1]), Math.round(v[2] * 1e4) / 1e4]), wegen: [...net.wegen.values()], kruispunten: [...net.kruispunten.values()] }, tekst), { level: 4 }));
   fs.writeFileSync(cache, zlib.gzipSync(JSON.stringify(c)));
   return c;
 }
