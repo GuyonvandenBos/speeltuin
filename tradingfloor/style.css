@@ -7,6 +7,7 @@ p{margin:0}button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--trend);outline-offset:2px}
 .top,main{max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:16px}
+.brand{display:grid;grid-template-columns:44px auto;gap:0 12px;align-items:center}.brand img{display:block;grid-row:span 2}
 #status{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
 main{display:grid;gap:20px;padding-bottom:48px}
 .tabs{display:flex;gap:4px}

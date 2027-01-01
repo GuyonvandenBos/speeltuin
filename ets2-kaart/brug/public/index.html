@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e141c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dash">
+<title>Dash</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<canvas id="kaart" aria-label="Kaart met je truck"></canvas>
+<section id="actie" hidden aria-live="off"><svg viewBox="0 0 48 48" aria-hidden="true"><circle id="ring" cx="24" cy="24" r="10" hidden/><path id="pijl"/></svg><div><b id="over"></b><span id="wat"></span></div><ol id="stroken" hidden></ol></section>
+<p id="melding" role="status" hidden></p>
+<section id="meters" aria-label="Snelheid en brandstof">
+  <div id="snel"><b id="v">0</b><span>km/u</span></div>
+  <i id="max" hidden></i>
+  <div id="brandstof" hidden><span id="liter"></span><div><i id="peil"></i></div></div>
+</section>
+<nav>
+  <button id="buurt" type="button" aria-label="Tanken en rusten in de buurt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16zM6 5v5h6V5z" fill-rule="evenodd"/><path class="golf" d="M15 12h1.5a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></button>
+  <button id="stem" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="golf" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span id="taal"></span></button>
+  <button id="volg" type="button" aria-label="Terug naar je truck"><svg viewBox="0 0 24 24"><path d="M12 3 19 20 12 16 5 20z"/></svg></button>
+</nav>
+<footer>
+  <button id="lading" type="button" hidden><small></small><span></span></button>
+  <button id="rondje" type="button">Zoek onontdekte wegen</button>
+  <div id="bezig" hidden><span id="rest"></span><button id="stop" type="button">Stop</button></div>
+  <div id="keus" hidden><span id="waar">Hierheen</span><button id="rood" type="button">Onontdekt</button><button id="direct" type="button">Snelste</button><button id="nee" type="button" aria-label="Annuleer">✕</button></div>
+</footer>
+<section id="lijst" hidden aria-label="In de buurt"><header><h2>In de buurt</h2><button id="lijstweg" type="button" aria-label="Sluiten">✕</button></header><p id="lijstleeg" hidden></p><ol id="lijstrij"></ol></section>
+<main id="begin"><div><h1>Dash</h1><p id="uitleg">Je kaart, je route en een stem die zegt waar je heen moet.</p><button id="start" type="button">Start</button></div></main>
+<script src="tekening.js"></script><script src="app.js"></script>

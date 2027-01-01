@@ -13,6 +13,7 @@ A place for small experiments and side projects. Each project lives in its own f
 | [tradingfloor](tradingfloor/) | Five paper-trading desks and six agents on real crypto prices, with a random monkey as control group. Pretend money, honest scores. ([open](https://guyonvandenbos.github.io/speeltuin/tradingfloor/)) |
 | [listen-along](listen-along/) | Play a whole song out loud and let Claude follow along through your phone, without recording it. ([open](https://guyonvandenbos.github.io/speeltuin/listen-along/)) |
 | [pasboord](pasboord/) | A card wallet app for iPhone: scan a card once, show it at the till in two taps. Runs in Expo Go. |
+| [ets2-kaart](ets2-kaart/) | Shows which roads you still have to discover in Euro Truck Simulator 2, straight from your save. Runs on your own PC, in Dutch. |
 | [wavemarrow-hq](wavemarrow-hq/) | Wavemarrow HQ: het hoofdkwartier van Wavemarrow, met een AI-cofounder die leads, pitches, demo-sites, content, offertes en het groeiplan bijhoudt. ([open](https://guyonvandenbos.github.io/speeltuin/wavemarrow-hq/)) |
 
 De Wavemarrow-website en de Instagram-posts staan in de privérepo van Wavemarrow. Hier blijven alleen de demo's en de online versie van HQ, omdat die op GitHub Pages draaien.
