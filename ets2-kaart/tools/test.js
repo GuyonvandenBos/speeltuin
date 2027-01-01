@@ -1,7 +1,7 @@
 'use strict';
 // node --test tools/test.js
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn } = require('child_process');
-const maak = require('./namaak'), { kaart } = require('../lib/wegen'), { ontdekt, info, getal } = require('../lib/save'), { hashPad } = require('../lib/scs'), { naam } = require('../lib/zoek');
+const maak = require('./namaak'), { kaart } = require('../lib/wegen'), { ontdekt, info, getal } = require('../lib/save'), { cityhash } = require('../lib/cityhash'), { naam } = require('../lib/zoek');
 const N = k => 0x4f00000000000000n + BigInt(k), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets2-test-'));
 const SPEL = path.join(tmp, 'spel'), SAVES = path.join(tmp, 'profiles'), P = path.join(SAVES, Buffer.from('Vanilla').toString('hex').toUpperCase(), 'save'), CACHE = path.join(tmp, 'cache');
 const steden = [['amsterdam', -18274, -11431, 'Amsterdam', 'netherlands'], ['antwerp', -22282, -5950, 'Antwerpen', 'belgium']];
@@ -25,7 +25,10 @@ test('save: ontdekte nummers en officieel percentage', () => {
   assert.equal(info(path.join(P, 'autosave', 'info.sii')).deel, 0.5);
   assert.equal(getal('&3e800000'), 0.25);
   assert.equal(naam('56616E696C6C61'), 'Vanilla');
-  assert.throws(() => hashPad('dit pad is veel te lang'));
+});
+test('cityhash: gelijk aan het origineel, voor elke lengtegroep', () => {
+  const s = n => Array.from({ length: n }, (_, k) => String.fromCharCode(97 + (n * 7 + k * k * 3) % 26)).join('');
+  for (const [n, h] of [[5, '598575299244412004'], [12, '436423261149875765'], [16, '12164287057819589395'], [20, '12966785484964457104'], [40, '1986090130317025720'], [70, '2983186753689098821']]) assert.equal(String(cityhash(s(n))), h);
 });
 test('server: stand per land, vandaag, bijwerken, en saves blijven onaangeraakt', async () => {
   const poort = 23190, foto = () => fs.readdirSync(P, { recursive: true }).sort().map(f => { const s = fs.statSync(path.join(P, f)); return [f, s.size, s.mtimeMs]; }), voor = foto();

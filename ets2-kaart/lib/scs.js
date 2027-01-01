@@ -1,21 +1,6 @@
 'use strict';
 // Leest de .scs-archieven van het spel (HashFS v2). Opent ze altijd alleen-lezen.
-const fs = require('fs'), zlib = require('zlib');
-
-const M64 = (1n << 64n) - 1n, MUL = 0x9ddfea08eb382d69n;
-function hash16(lo, hi) {
-  let a = ((lo ^ hi) * MUL) & M64; a ^= a >> 47n;
-  let b = ((hi ^ a) * MUL) & M64; b ^= b >> 47n;
-  return (b * MUL) & M64;
-}
-// CityHash64, alleen voor paden van 4 tot en met 16 tekens; meer is hier niet nodig.
-function hashPad(pad) {
-  const b = Buffer.from(pad), n = b.length, N = BigInt(n);
-  if (n < 4 || n > 16) throw new Error('hashPad kan alleen paden van 4 tot 16 tekens aan');
-  if (n <= 8) return hash16(N + (BigInt(b.readUInt32LE(0)) << 3n), BigInt(b.readUInt32LE(n - 4)));
-  const a = b.readBigUInt64LE(0), e = b.readBigUInt64LE(n - 8), w = (e + N) & M64;
-  return hash16(a, ((w >> N) | (w << (64n - N))) & M64) ^ e;
-}
+const fs = require('fs'), zlib = require('zlib'), { cityhash } = require('./cityhash');
 
 class Archief {
   constructor(bestand) {
@@ -33,19 +18,31 @@ class Archief {
     return k === n ? b : b.subarray(0, k);
   }
   heeft(pad) {
-    const h = hashPad(pad);
-    for (let i = 0; i < this.index.length; i += 16) if (this.index.readBigUInt64LE(i) === h) return true;
-    return false;
+    return this.plekVan(pad) >= 0;
+  }
+  plekVan(pad) {
+    if (!this.opNaam) { this.opNaam = new Map(); for (let i = 0; i < this.index.length; i += 16) this.opNaam.set(this.index.readBigUInt64LE(i), i); }
+    return this.opNaam.get(cityhash(pad.replace(/^\//, ''))) ?? -1;
+  }
+  // Waar een gewoon bestand staat, of null voor mappen en plaatjes.
+  blok(i) {
+    this.meta ??= zlib.inflateSync(this.lees(...this.metaPlek));
+    const M = this.meta, w = M.readUInt32LE(this.index.readUInt32LE(i + 8) * 4);
+    if (w >>> 24 !== 128) return null;
+    const x = (w & 0xffffff) * 4, s = M.readUInt32LE(x);
+    return { n: s & 0xfffffff, ingepakt: s >>> 28, groot: M.readUInt32LE(x + 4) & 0xfffffff, plek: M.readUInt32LE(x + 12) * 16 };
+  }
+  // Een bestand op naam, of null als het er niet in zit.
+  pak(pad) {
+    const i = this.plekVan(pad), b = i < 0 ? null : this.blok(i);
+    if (!b) return null;
+    const d = this.lees(b.plek, b.n); return b.ingepakt ? zlib.inflateSync(d) : d;
   }
   // Loopt langs alle gewone bestanden. `kop(buffer)` krijgt het begin; pas als dat true geeft, wordt alles uitgepakt.
   *bestanden(kop, max = Infinity) {
-    this.meta ??= zlib.inflateSync(this.lees(...this.metaPlek));
-    const M = this.meta;
     for (let i = 0; i < this.index.length; i += 16) {
-      const w = M.readUInt32LE(this.index.readUInt32LE(i + 8) * 4);
-      if (w >>> 24 !== 128) continue;
-      const x = (w & 0xffffff) * 4, s = M.readUInt32LE(x), n = s & 0xfffffff, ingepakt = s >>> 28;
-      const groot = M.readUInt32LE(x + 4) & 0xfffffff, plek = M.readUInt32LE(x + 12) * 16;
+      const blok = this.blok(i); if (!blok) continue;
+      const { n, ingepakt, groot, plek } = blok;
       if (groot < 20 || groot > max) continue;
       try {
         if (kop) {
@@ -61,4 +58,4 @@ class Archief {
   }
   sluit() { fs.closeSync(this.fd); }
 }
-module.exports = { Archief, hashPad };
+module.exports = { Archief };

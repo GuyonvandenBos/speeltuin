@@ -1,6 +1,6 @@
 'use strict';
 // Maakt een klein namaakspel en een namaaksave, zodat testen kan zonder het echte spel.
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { hashPad } = require('../lib/scs');
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { cityhash } = require('../lib/cityhash');
 const LETTERS = '\0' + '0123456789abcdefghijklmnopqrstuvwxyz_';
 const token = s => [...s].reduceRight((v, c) => v * 38n + BigInt(LETTERS.indexOf(c)), 0n);
 const u32 = v => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0); return b; }, u64 = v => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(v)); return b; };
@@ -12,7 +12,7 @@ function scs(bestand, inhoud) {
     const z = zlib.deflateSync(b), i = meta.length; meta.push(((map ? 129 : 128) << 24 | i + 1) >>> 0, (z.length | 1 << 28) >>> 0, b.length, 0, plek / 16);
     index.push(u64(hash), u32(i), Buffer.from([1, 0, map ? 1 : 0, 0])); const vol = Buffer.alloc(Math.ceil(z.length / 16) * 16); z.copy(vol); data.push(vol); plek += vol.length;
   };
-  inhoud.forEach((b, i) => Array.isArray(b) ? erbij(hashPad(b[0]), Buffer.alloc(32), true) : erbij(BigInt(i + 1), b));
+  inhoud.forEach((b, i) => Array.isArray(b) ? b[1] ? erbij(cityhash(b[0]), b[1]) : erbij(cityhash(b[0]), Buffer.alloc(32), true) : erbij(BigInt(i + 1), b));
   const I = zlib.deflateSync(Buffer.concat(index)), M = zlib.deflateSync(Buffer.concat(meta.map(u32))), h = Buffer.alloc(64);
   h.write('SCS#'); h.writeUInt16LE(2, 4); h.write('CITY', 8); h.writeUInt32LE(index.length / 3, 12); h.writeUInt32LE(I.length, 16); h.writeUInt32LE(meta.length, 20); h.writeUInt32LE(M.length, 24);
   h.writeBigUInt64LE(BigInt(plek), 28); h.writeBigUInt64LE(BigInt(plek + I.length), 36);
