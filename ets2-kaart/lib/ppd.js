@@ -43,11 +43,17 @@ function leesPpd(b) {
       paden.push([i, j, af.get(c), [B[pad[0]].van, ...pad.map(x => B[x].naar)].map(p => p.map(q => Math.round(q * 10) / 10))]);
     }
   });
+  // Per kant de rijstroken van links naar rechts, met de kanten waar je er vandaan kunt komen.
+  const stroken = kanten.map(k => k.erin.map(c => {
+    const open = [c], al = new Set(open), uit = new Set(); while (open.length) { const x = open.pop(); if (uitgang.has(x)) uit.add(uitgang.get(x)); for (const v of B[x].volgende) if (!al.has(v)) { al.add(v); open.push(v); } }
+    const [x, z] = B[c].van, dx = B[c].naar[0] - x, dz = B[c].naar[1] - z, l = Math.hypot(dx, dz) || 1;
+    return { plek: ((x - k.plek[0]) * -dz + (z - k.plek[1]) * dx) / l, uit: [...uit] };
+  }).sort((a, b) => a.plek - b.plek).map(s => s.uit));
   // Wat je er kunt doen: soort 3 bij de plekken is een pomp, en de trigger hud_parking is een plek om te slapen.
   const plekken = u(20), P = u(64), triggers = u(36), T = u(84); let tank = false, rust = false;
   for (let i = 0; i < plekken && P + i * 36 + 32 <= b.length; i++) if (u(P + i * 36 + 28) === 3) tank = true;
   for (let i = 0; i < triggers && T + i * 48 + 12 <= b.length; i++) if (b.readBigUInt64LE(T + i * 48 + 4) === PARKEREN) rust = true;
   const M = u(80), punten = Array.from({ length: Math.min(u(32), 4000) }, (_, i) => { const o = M + i * 48; return o + 48 > b.length ? null : { soort: u(o), x: b.readFloatLE(o + 8), z: b.readFloatLE(o + 16), buren: Array.from({ length: 6 }, (_, j) => b.readInt32LE(o + 20 + j * 4)) }; }).filter(Boolean);
-  return { tank, rust, tekening: tekening(punten, paden), kanten: kanten.map(k => [...k.plek, ...k.richting]), paden };
+  return { tank, rust, stroken, tekening: tekening(punten, paden), kanten: kanten.map(k => [...k.plek, ...k.richting]), paden };
 }
 module.exports = { leesPpd, tekening };

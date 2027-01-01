@@ -35,7 +35,8 @@ class Gids {
     const fout = q.af > 45 || (snelheid > 3 && (q.af > 18 ? scheef > 1 : scheef > 2.4));
     this.mis = fout ? this.mis + dt : 0;
     const k = r.acties.findIndex(a => a.bij > this.langs - 8), a = r.acties[k], over = a ? a.bij - this.langs : null, rest = r.eind - this.langs;
-    const uit = { langs: this.langs, af: q.af, weg: this.mis > 2.5, klaar: rest < 25, actie: a || null, over, rest, zeg: null, spoed: false };
+    const strook = r.stroken?.find(x => x.bij > this.langs - 4), bijna = strook && strook.bij - this.langs < Math.max(350, snelheid * 16);
+    const uit = { stroken: bijna ? strook.l : null, langs: this.langs, af: q.af, weg: this.mis > 2.5, klaar: rest < 25, actie: a || null, over, rest, zeg: null, spoed: false };
     const zeg = (sleutel, t) => { if (!this.gezegd.has(sleutel)) { this.gezegd.add(sleutel); uit.zeg = t; } };
     if (uit.klaar) zeg('eind', ZIN.eind);
     else if (a && !fout) {

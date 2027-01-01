@@ -27,7 +27,7 @@ class Net {
     const nr = new Map(n.knopen.map((k, i) => [k[0], i])), N = n.knopen.length;
     this.bedrijven = n.bedrijven || []; this.plaatsen = n.plaatsen || []; // plaats: [tanken, rusten, terrein, x, z]
     this.x = Float64Array.from(n.knopen, k => k[1]); this.z = Float64Array.from(n.knopen, k => k[2]); this.yaw = Float64Array.from(n.knopen, k => k[3]);
-    this.van = []; this.naar = []; this.lengte = []; this.klasse = []; this.deel = []; this.vorm = []; this.rotonde = []; this.nrs = []; this.zonderModel = 0;
+    this.van = []; this.naar = []; this.lengte = []; this.klasse = []; this.deel = []; this.vorm = []; this.rotonde = []; this.strook = new Map(); this.nrs = []; this.zonderModel = 0;
     const erbij = (van, naar, lengte, klasse, deel, vorm, rotonde = false) => { this.van.push(van); this.naar.push(naar); this.lengte.push(lengte); this.klasse.push(klasse); this.deel.push(deel); this.vorm.push(vorm); this.rotonde.push(rotonde); };
     for (const [uid, a, b, soort, , verborgen] of n.wegen) {
       const s = n.wegsoorten[soort], A = nr.get(a), B = nr.get(b); if (verborgen || !s || A === undefined || B === undefined) continue;
@@ -48,6 +48,7 @@ class Net {
       for (const [i, j, l, pad] of m.paden) {
         const w = pad.map(wereld), q = w.length, a = wie(i), b = wie(j);
         erbij(a * 2 + kijkt(a, w[1][0] - w[0][0], w[1][1] - w[0][1]), b * 2 + kijkt(b, w[q - 1][0] - w[q - 2][0], w[q - 1][1] - w[q - 2][1]), l, 0, d, w, m.rotonde);
+        if (m.stroken?.[i]?.length > 1) this.strook.set(this.van.length - 1, [m.stroken[i], j]);
       }
     }
     this.echt = this.van.length; this.n = N * 2;
@@ -215,11 +216,22 @@ function maakRoute(net, stukken, hier, doel) {
   let eind = s.at(-1); if (doel && !doel.ingang) eind = s[grens.at(-1)] + (opLijn(net.punten(stukken.at(-1)), doel.x, doel.z).langs || 0);
   const acties = [];
   stukken.forEach((e, i) => { if (i) { const a = actie(net, e); if (a) acties.push({ ...a, bij: s[grens[i]] }); } });
+  const stroken = []; stukken.forEach((e, i) => { const l = i && rijstroken(net, e); if (l) stroken.push({ bij: s[grens[i]], l }); });
   // Een groot knooppunt bestaat vaak uit meer stukken; dezelfde aanwijzing vlak erna is dubbelop.
   const schoon = acties.filter((a, i) => a.bij > begin && a.bij < eind && !(i && acties[i - 1].soort === a.soort && /aanhouden/.test(a.soort) && a.bij - acties[i - 1].bij < 60));
-  return { lijn, s, begin, eind, acties: schoon, delen: stukken.map(e => net.deel[e]) };
+  return { lijn, s, begin, eind, stroken, acties: schoon, delen: stukken.map(e => net.deel[e]) };
 }
 const richting = (p, achter) => { const n = p.length; if (!achter) { for (let i = 1; i < n; i++) if (Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]) > 3) return koers(p[i][0] - p[0][0], p[i][1] - p[0][1]); } else for (let i = n - 2; i >= 0; i--) if (Math.hypot(p[i][0] - p[n - 1][0], p[i][1] - p[n - 1][1]) > 3) return koers(p[n - 1][0] - p[i][0], p[n - 1][1] - p[i][1]); return koers(p[n - 1][0] - p[0][0], p[n - 1][1] - p[0][1]); };
+// Welke rijstroken leiden naar stuk `e`? Per strook van links naar rechts: [goed, pijlen]. Niets als het niet uitmaakt.
+// Pijlen: l links, r rechts, d rechtdoor, sl en sr schuin. De pijl van je route staat voorop.
+function rijstroken(net, e) {
+  const q = net.strook.get(e); if (!q) return null; const [S, j] = q; if (S.every(u => u.includes(j)) || !S.some(u => u.includes(j))) return null;
+  const v = net.van[e], k0 = net.yaw[v >> 1] + (v & 1 ? Math.PI : 0), uit = new Map();
+  for (const k of net.uit.subarray(net.eerste[v], net.eerste[v + 1])) { const t = net.strook.get(k); if (!t || t[0] !== S) continue; const p = net.punten(k), a = p[0], b = p.at(-1); uit.set(t[1], { bocht: hoek(richting(p, true) - k0) * 180 / Math.PI, zij: -Math.cos(k0) * (b[0] - a[0]) + Math.sin(k0) * (b[1] - a[1]) }); }
+  const vlak = [...uit.values()].filter(u => Math.abs(u.bocht) <= 40).sort((a, b) => Math.abs(a.zij) - Math.abs(b.zij));
+  const pijl = u => Math.abs(u.bocht) > 40 ? u.bocht > 0 ? 'l' : 'r' : u === vlak[0] && !(vlak.length === 2 && Math.abs(vlak[1].zij) - Math.abs(u.zij) < .7) ? 'd' : u.zij > 0 ? 'sl' : 'sr', mijn = pijl(uit.get(j));
+  return S.map(u => { const p = [...new Set(u.filter(x => uit.has(x)).map(x => pijl(uit.get(x))))], goed = u.includes(j); return [goed ? 1 : 0, goed ? [mijn, ...p.filter(x => x !== mijn)] : p]; });
+}
 function actie(net, e) {
   const b = net.boot.get(e); if (b) return { soort: b.trein ? 'trein' : 'boot', naar: b.naar };
   if (net.deel[e] < 0) return { soort: 'keren' };

@@ -124,3 +124,20 @@ test('tekening: bochten, kruispunten en terreinen komen heel aan op de telefoon'
   assert.deepEqual([k.n, k.steden[0][0]], [2, 'Stad']); k.zet(1, 2); const v = [...k.vakken.values()], r = k.paden(v.find(q => q.l.includes(1)), false);
   assert.deepEqual([...r[2].weg[1].p], ['M', 80, 100, 100, 100]); assert.deepEqual([...r[2].vlak[0].p], ['M', 100, 100, 100, 90, 110, 90, 110, 100, 'Z']);
 });
+test('rijstrookhulp: de goede stroken lichten op, ook als je gewoon rechtdoor moet', () => {
+  // Snelweg naar het noorden met drie stroken; alleen de rechter leidt naar de afrit, en daar kun je ook rechtdoor.
+  const n = new Net({ knopen: [['s', 0, 600, 0], ['a', 0, 0, 0], ['b', 0, -60, 0], ['c', 8, -60, -.1], ['t', 0, -400, 0], ['u', 60, -400, -.1]], wegsoorten: { snel: [0, 3, 2], weg: [1, 1, 0] },
+    wegen: [['w1', 's', 'a', 'snel', 0, 0], ['w2', 'b', 't', 'snel', 0, 0], ['w3', 'c', 'u', 'weg', 0, 0]], kruispunten: [['k', 'afrit', 0, ['a', 'b', 'c'], 0]],
+    modellen: { afrit: { stroken: [[[1], [1], [1, 2]], [], []], kanten: [[0, 0, 0, -1], [0, -60, 0, -1], [8, -60, 0, -1]], paden: [[0, 1, 60, [[0, 0], [0, -60]]], [0, 2, 61, [[0, 0], [2, -30], [8, -60]]]], rotonde: false } } });
+  const hier = { x: 0, z: 550, koers: 0 }, af = naarDoel(n, hier, { x: 40, z: -290 }); assert.deepEqual(af.stroken[0].l, [[0, ['d']], [0, ['d']], [1, ['sr', 'd']]]);
+  assert.deepEqual(naarDoel(n, hier, { x: 0, z: -300 }).stroken, [], 'rechtdoor mag elke strook');
+  const g = new Gids(af), s = z => g.stap({ x: 0, z, koers: 0, snelheid: 20 }); assert.equal(s(500).stroken, null, 'nog te ver'); assert.equal(s(300).stroken.length, 3); let u; for (let z = 280; z > -40; z -= 15) u = s(z); assert.equal(u.stroken, null, 'voorbij');
+});
+test('rijstroken uit een kruispuntbestand: van links naar rechts, met alle uitgangen', () => {
+  const { leesPpd } = require('../lib/ppd'), b = Buffer.alloc(96 + 3 * 104 + 3 * 132), K = 96, C = 96 + 3 * 104, v3 = (o, x, z) => { b.writeFloatLE(x, o); b.writeFloatLE(z, o + 8); };
+  b.writeUInt32LE(25, 0); b.writeUInt32LE(3, 4); b.writeUInt32LE(3, 8); b.writeUInt32LE(K, 48); b.writeUInt32LE(C, 52); for (const o of [64, 80, 84]) b.writeUInt32LE(C, o);
+  for (let i = 0; i < 3; i++) { for (let k = 0; k < 16; k++) b.writeInt32LE(-1, K + i * 104 + 40 + k * 4); v3(K + i * 104 + 16, i === 2 ? 20 : 0, i ? -40 : 0); v3(K + i * 104 + 28, 0, -1); }
+  b.writeInt32LE(0, K + 40); b.writeInt32LE(1, K + 44); b.writeInt32LE(0, K + 104 + 72); b.writeInt32LE(2, K + 208 + 72); // strook 0 rechts, strook 1 links
+  [[2, 0, 2, -40], [-2, 0, -2, -20], [-2, -20, 20, -40]].forEach(([x, z, x2, z2], i) => { const o = C + i * 132; v3(o + 16, x, z); v3(o + 28, x2, z2); b.writeFloatLE(40, o + 72); for (let k = 0; k < 8; k++) b.writeInt32LE(-1, o + 76 + k * 4); });
+  b.writeInt32LE(2, C + 132 + 76); assert.deepEqual(leesPpd(b).stroken, [[[2], [1]], [], []]);
+});

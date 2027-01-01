@@ -4,7 +4,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 p,h1{margin:0}
 #actie,#meters,footer>*,nav button,#melding{background:var(--vlak);border:1px solid var(--lijn);border-radius:18px}
-#actie{position:fixed;top:calc(12px + var(--t));left:calc(12px + var(--l));right:calc(12px + var(--r));max-width:460px;display:flex;align-items:center;gap:14px;padding:12px 18px;border-color:var(--route)}
+#actie{position:fixed;top:calc(12px + var(--t));left:calc(12px + var(--l));right:calc(12px + var(--r));max-width:460px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:12px 18px;border-color:var(--route)}
 #actie svg{width:58px;height:58px;flex:none;fill:none;stroke:var(--tekst);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 #actie b{display:block;font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums} #actie span{color:var(--zacht);font-size:18px}
 #melding{position:fixed;top:calc(112px + var(--t));left:calc(12px + var(--l));max-width:min(420px,calc(100% - 24px));padding:10px 16px;font-size:16px}
@@ -31,3 +31,7 @@ body.lading #meters,body.lading nav{bottom:calc(150px + var(--b))}
 #lijst header{display:flex;justify-content:space-between;align-items:center;padding-left:14px} h2{font-size:18px;margin:0} #lijst p{padding:4px 14px 14px;color:var(--zacht)}
 #lijst ol{list-style:none;margin:0;padding:0} #lijst li button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:0 14px;min-height:54px} #lijst li button:active{background:var(--lijn)} #lijst li span{flex:1} #lijst li b{font-variant-numeric:tabular-nums}
 .teken{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:700 16px/1 system-ui;font-style:normal;color:#08131f;background:#ffc44d} .teken.rust{background:#4aa8ff}
+#stroken{list-style:none;margin:0;padding:10px 0 2px;width:100%;display:flex;justify-content:center;gap:6px;border-top:1px solid var(--lijn)}
+#stroken li{flex:0 1 46px;height:44px;border-radius:9px;display:grid;place-items:center;background:#0e141c;border:1px solid var(--lijn)} #stroken .goed{background:#1d4f80;border-color:var(--route)}
+#actie #stroken svg{width:26px;height:34px;stroke-width:3;stroke:#5c6d82} #stroken .goed path:last-child{stroke:#fff}
+#actie:has(#stroken:not([hidden]))~#melding{top:calc(176px + var(--t))}
