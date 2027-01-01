@@ -8,12 +8,13 @@ import { splitCards } from '@/cards/order';
 import type { Card } from '@/cards/types';
 import { BottomBar } from '@/components/BottomBar';
 import { Button } from '@/components/Button';
+import { CardFace } from '@/components/CardFace';
 import { Icon } from '@/components/Icon';
 import { Txt } from '@/components/Txt';
 import { feel } from '@/feel/haptics';
 import { useStrings } from '@/i18n';
 import { getState, orderFavourites } from '@/store/store';
-import { cardColors, useTheme } from '@/theme/colors';
+import { useTheme } from '@/theme/colors';
 
 const ROW = 68;
 
@@ -87,7 +88,8 @@ interface RowProps {
 
 function Row({ card, lift, onStart, onMove, onEnd, onStep }: RowProps) {
   const t = useStrings();
-  const { fill, ink } = cardColors[card.color];
+  const theme = useTheme();
+  const name = card.name || t.unnamed;
   const pan = usePanGesture({
     runOnJS: true,
     minDistance: 1,
@@ -98,24 +100,26 @@ function Row({ card, lift, onStart, onMove, onEnd, onStep }: RowProps) {
   return (
     <View
       accessible
-      accessibilityLabel={card.name}
+      accessibilityLabel={name}
       accessibilityActions={[{ name: 'up', label: t.moveUp }, { name: 'down', label: t.moveDown }]}
       onAccessibilityAction={({ nativeEvent }) => onStep(nativeEvent.actionName === 'up' ? -1 : 1)}
       style={[
         styles.row,
-        { backgroundColor: fill },
+        { backgroundColor: theme.field, borderColor: theme.line },
         lift !== null && { transform: [{ translateY: lift }, { scale: 1.03 }], zIndex: 1 },
       ]}
     >
-      <Txt variant="title" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ flex: 1, color: ink }}>{card.name}</Txt>
+      <View style={[styles.face, { borderColor: theme.cardEdge }]}><CardFace card={card} /></View>
+      <Txt variant="strong" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ flex: 1 }}>{name}</Txt>
       <GestureDetector gesture={pan}>
-        <View style={styles.handle} collapsable={false}><Icon name="handle" color={ink} /></View>
+        <View style={styles.handle} collapsable={false}><Icon name="handle" color={theme.text} /></View>
       </GestureDetector>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { height: ROW - 8, marginBottom: 8, borderRadius: 8, paddingLeft: 16, flexDirection: 'row', alignItems: 'center' },
+  row: { height: ROW - 8, marginBottom: 8, borderRadius: 8, borderWidth: 1, paddingLeft: 8, gap: 12, flexDirection: 'row', alignItems: 'center' },
+  face: { width: 70, height: 44, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   handle: { width: 60, height: '100%', alignItems: 'center', justifyContent: 'center' },
 });

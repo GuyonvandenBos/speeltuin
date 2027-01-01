@@ -15,7 +15,7 @@ import { suggestColor } from '@/cards/suggestColor';
 import { BottomBar } from '@/components/BottomBar';
 import { Button } from '@/components/Button';
 import { Field, Labelled } from '@/components/Field';
-import { PhotoField } from '@/components/PhotoField';
+import { PhotoFields } from '@/components/PhotoFields';
 import { Txt } from '@/components/Txt';
 import { feel } from '@/feel/haptics';
 import { useScrollFeel } from '@/feel/useScrollFeel';
@@ -67,7 +67,7 @@ export default function Edit() {
   const color = pickedColor ?? suggestColor(name, getState().cards.map((c) => c.color));
   const special = original !== null && hasSpecialCharacters(original.data);
   // Scanned codes are shown as they are. Typing over them would only risk mistakes.
-  const typing = draft?.kind === 'typed' || (card !== undefined && !special && (card.barcode !== null || !card.front));
+  const typing = draft?.kind === 'typed' || (card !== undefined && !special && card.barcode !== null);
 
   // People copy the spaces printed between the digits, but those are not part of the number.
   const digitsOnly = /^[\d\s]+$/.test(number) && (!pickedType || numeric(pickedType));
@@ -81,9 +81,9 @@ export default function Edit() {
     : t.problems[problem]);
 
   const save = () => {
-    if (!name.trim()) return setMessage(t.needName);
+    if (!name.trim() && !front) return setMessage(t.needName);
     if (problemText) return setMessage(problemText);
-    if (!barcode && !front && !back) return setMessage(t.needContent);
+    if (!barcode && (draft?.kind === 'typed' || card?.barcode)) return setMessage(t.needNumber);
     const input = { name: name.trim(), note: note.trim(), color, barcode, front, back, favourite: card?.favourite ?? false };
     try {
       if (card) updateCard(card.id, input);
@@ -98,7 +98,7 @@ export default function Edit() {
   };
 
   const remove = () =>
-    Alert.alert(t.deleteTitle(card!.name), t.deleteBody, [
+    Alert.alert(t.deleteTitle(card!.name || t.unnamed), t.deleteBody, [
       { text: t.cancel, style: 'cancel' },
       {
         text: t.delete,
@@ -172,53 +172,48 @@ export default function Edit() {
       >
         <Txt variant="display" accessibilityRole="header">{card ? t.editCard : t.newCard}</Txt>
 
-        {card ? null : codeFields}
+        {draft?.kind === 'typed' ? codeFields : null}
+        <PhotoFields front={front} back={back} onFront={track(setFront)} onBack={track(setBack)} />
+        {draft?.kind === 'scanned' ? codeFields : null}
 
         <Field
           label={t.name}
+          hint={front ? t.optional : undefined}
           value={name}
           onChangeText={(v) => { setName(v); setMessage(null); }}
           placeholder={t.namePlaceholder}
-          autoFocus={draft?.kind === 'scanned'}
           autoCorrect={false}
           returnKeyType="done"
         />
 
-        <Labelled label={t.color}>
-          <View style={styles.wrap} accessibilityRole="radiogroup">
-            {(Object.keys(cardColors) as CardColor[]).map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityLabel={t.colors[option]}
-                accessibilityState={{ selected: option === color }}
-                onPress={() => { setPickedColor(option); feel.tick(); }}
-                style={[styles.swatch, { borderColor: option === color ? theme.text : 'transparent' }]}
-              >
-                <LinearGradient
-                  colors={[cardColors[option].fill, cardColors[option].fade]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.swatchFill, { borderColor: theme.cardEdge }]}
-                />
-              </Pressable>
-            ))}
-          </View>
-        </Labelled>
+        {/* With a photo the colour is never seen. */}
+        {front ? null : (
+          <Labelled label={t.color}>
+            <View style={styles.wrap} accessibilityRole="radiogroup">
+              {(Object.keys(cardColors) as CardColor[]).map((option) => (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t.colors[option]}
+                  accessibilityState={{ selected: option === color }}
+                  onPress={() => { setPickedColor(option); feel.tick(); }}
+                  style={[styles.swatch, { borderColor: option === color ? theme.text : 'transparent' }]}
+                >
+                  <LinearGradient
+                    colors={[cardColors[option].fill, cardColors[option].fade]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.swatchFill, { borderColor: theme.cardEdge }]}
+                  />
+                </Pressable>
+              ))}
+            </View>
+          </Labelled>
+        )}
 
         <Field label={t.note} hint={t.optional} value={note} onChangeText={setNote} returnKeyType="done" />
 
         {card ? codeFields : null}
-
-        {card || draft?.kind === 'photos' ? (
-          <View style={{ gap: 18 }}>
-            <Labelled label={t.photos}>
-              <Txt variant="small" style={[styles.warning, { borderColor: theme.danger }]}>{t.photoWarning}</Txt>
-            </Labelled>
-            <PhotoField label={t.front} value={front} onChange={track(setFront)} />
-            <PhotoField label={t.back} value={back} onChange={track(setBack)} />
-          </View>
-        ) : null}
 
         {card ? <Button kind="danger" label={t.deleteCard} onPress={remove} style={{ marginTop: 12 }} /> : null}
       </ScrollView>
@@ -240,6 +235,5 @@ const styles = StyleSheet.create({
   digits: { color: barcodeColors.ink, paddingTop: 6, paddingHorizontal: 12, textAlign: 'center' },
   swatch: { padding: 3, borderWidth: 2, borderRadius: 9 },
   swatchFill: { width: 56, height: 38, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth },
-  warning: { borderLeftWidth: 3, paddingLeft: 12 },
   message: { paddingHorizontal: 20, paddingVertical: 10 },
 });

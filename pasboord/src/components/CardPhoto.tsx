@@ -1,17 +1,20 @@
-import { useState } from 'react';
 import { Image } from 'react-native';
 
 import { photos } from '@/photos/photos';
+import { usePhotoRatio } from '@/photos/usePhotoRatio';
+
+interface Props { name: string; label: string; width: number; maxHeight?: number }
 
 /** Shows a stored photo in its own shape, so nothing is cut off. */
-export function CardPhoto({ name, label }: { name: string; label: string }) {
-  const [ratio, setRatio] = useState(85.6 / 54);
+export function CardPhoto({ name, label, width, maxHeight = Infinity }: Props) {
+  const ratio = usePhotoRatio(name);
   return (
     <Image
       source={{ uri: photos.uri(name) }}
+      accessible
+      accessibilityRole="image"
       accessibilityLabel={label}
-      onLoad={({ nativeEvent: { source } }) => source?.height && setRatio(source.width / source.height)}
-      style={{ width: '100%', aspectRatio: ratio, borderRadius: 10 }}
+      style={{ width: Math.min(width, maxHeight * ratio), aspectRatio: ratio, borderRadius: 12, alignSelf: 'center' }}
     />
   );
 }

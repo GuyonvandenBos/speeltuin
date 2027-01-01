@@ -80,7 +80,6 @@ export default function Add() {
   const ways: { icon: IconName; label: string; onPress: () => void }[] = [
     { icon: 'photo', label: t.fromPhoto, onPress: pickPhoto },
     { icon: 'keyboard', label: t.byHand, onPress: () => next({ kind: 'typed' }) },
-    { icon: 'card', label: t.noBarcode, onPress: () => next({ kind: 'photos' }) },
   ];
 
   return (
@@ -115,6 +114,7 @@ export default function Add() {
       </View>
 
       <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <Button label={t.noBarcode} disabled={reading} onPress={() => next({ kind: 'photos' })} />
         <View style={styles.ways}>
           {ways.map(({ icon, label, onPress }) => (
             <Pressable
@@ -153,6 +153,6 @@ const styles = StyleSheet.create({
   off: { paddingHorizontal: 28, gap: 8 },
   panel: { backgroundColor: night, paddingTop: 14, paddingHorizontal: 16, gap: 14 },
   ways: { flexDirection: 'row' },
-  way: { flex: 1, alignItems: 'center', gap: 6, minHeight: 54, justifyContent: 'center' },
+  way: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 10 },
 });

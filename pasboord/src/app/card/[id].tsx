@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -12,6 +11,7 @@ import { readable } from '@/barcode/readable';
 import { splitCards } from '@/cards/order';
 import { BottomBar } from '@/components/BottomBar';
 import { Button } from '@/components/Button';
+import { CardFace } from '@/components/CardFace';
 import { CardPhoto } from '@/components/CardPhoto';
 import { Txt } from '@/components/Txt';
 import { feel } from '@/feel/haptics';
@@ -29,7 +29,7 @@ export default function OpenCard() {
   const theme = useTheme();
   const t = useStrings();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
   const scrollFeel = useScrollFeel();
   const { applePayTip } = useSettings();
@@ -47,7 +47,13 @@ export default function OpenCard() {
   // The card starts at the size and place it had on the home screen, and grows from there to the
   // top. The barcode never waits for it.
   const opened = useSharedValue(still ? 1 : 0);
-  const [x, y, size] = [Number(from.x) || 0, Number(from.y) || 120, (Number(from.width) || width) / width];
+  const photo = card?.front ?? null;
+  const top = photo ? insets.top + 12 : 0;
+  const side = photo ? 16 : 0;
+  const wide = width - side * 2;
+  const x = (Number(from.x) || 0) - side;
+  const y = (Number(from.y) || 120) - top;
+  const size = (Number(from.width) || wide) / wide;
   useEffect(() => {
     if (!still) opened.value = withTiming(1, { duration: OPEN_MS, easing: Easing.out(Easing.cubic) });
   }, [opened, still]);
@@ -90,14 +96,15 @@ export default function OpenCard() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (!card) return null;
-  const { barcode, front, back } = card;
-  const { fill, fade, ink } = cardColors[card.color];
+  const { barcode, back } = card;
+  const { ink } = cardColors[card.color];
+  const name = card.name || t.unnamed;
   const digits = barcode && readable(barcode);
   const square = barcode?.type === 'qr' || barcode?.type === 'aztec';
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <StatusBar style={ink === cardColors.white.ink ? 'dark' : 'light'} />
+      <StatusBar style={(photo ? !theme.dark : ink === cardColors.white.ink) ? 'dark' : 'light'} />
       <GestureDetector gesture={swipe}>
         <Animated.View
           style={[{ flex: 1 }, slide]}
@@ -108,11 +115,24 @@ export default function OpenCard() {
           onAccessibilityAction={({ nativeEvent }) => go(nativeEvent.actionName === 'increment' ? 1 : -1)}
         >
           <ScrollView {...scrollFeel} alwaysBounceHorizontal={false} contentContainerStyle={{ paddingBottom: 24 }}>
-            <Animated.View style={[styles.header, { paddingTop: insets.top + 56 }, grow]}>
-              <LinearGradient colors={[fill, fade]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-              <Txt variant="display" accessibilityRole="header" style={{ color: ink }}>{card.name}</Txt>
-              {card.note ? <Txt style={{ color: ink }}>{card.note}</Txt> : null}
-            </Animated.View>
+            {photo ? (
+              <>
+                <Animated.View style={[styles.photo, { marginTop: top }, grow]}>
+                  {/* Low enough to leave the whole barcode in view on a small iPhone. */}
+                  <CardPhoto key={photo} name={photo} label={name} width={wide} maxHeight={barcode ? height * 0.34 : undefined} />
+                </Animated.View>
+                <View style={styles.caption}>
+                  {card.name ? <Txt variant="title" accessibilityRole="header">{card.name}</Txt> : null}
+                  {card.note ? <Txt muted>{card.note}</Txt> : null}
+                </View>
+              </>
+            ) : (
+              <Animated.View style={[styles.header, { paddingTop: insets.top + 56 }, grow]}>
+                <CardFace card={card} />
+                <Txt variant="display" accessibilityRole="header" style={{ color: ink }}>{name}</Txt>
+                {card.note ? <Txt style={{ color: ink }}>{card.note}</Txt> : null}
+              </Animated.View>
+            )}
 
             {barcode && digits ? (
               <View style={styles.paper}>
@@ -120,16 +140,15 @@ export default function OpenCard() {
                   barcode={barcode}
                   maxWidth={width - 8}
                   maxHeight={square ? Math.min(width * 0.76, 300) : 160}
-                  label={t.barcodeOf(card.name, digits)}
+                  label={t.barcodeOf(name, digits)}
                 />
                 <Txt selectable numberOfLines={3} maxFontSizeMultiplier={1.8} style={styles.digits}>{digits}</Txt>
               </View>
             ) : null}
 
-            {front || back ? (
-              <View style={styles.photos}>
-                {front ? <CardPhoto key={front} name={front} label={`${card.name}, ${t.front}`} /> : null}
-                {back ? <CardPhoto key={back} name={back} label={`${card.name}, ${t.back}`} /> : null}
+            {back ? (
+              <View style={{ padding: 16 }}>
+                <CardPhoto key={back} name={back} label={`${name}, ${t.back}`} width={width - 32} />
               </View>
             ) : null}
 
@@ -165,9 +184,10 @@ export default function OpenCard() {
 const styles = StyleSheet.create({
   // Above the barcode, so the card passes in front of it on its way up.
   header: { zIndex: 1, transformOrigin: 'top left', paddingHorizontal: 20, paddingBottom: 18, gap: 4 },
-  paper: { backgroundColor: barcodeColors.paper, alignItems: 'center', paddingTop: 32, paddingBottom: 22 },
+  photo: { zIndex: 1, transformOrigin: 'top left', marginHorizontal: 16 },
+  caption: { paddingHorizontal: 20, paddingVertical: 10, gap: 2 },
+  paper: { backgroundColor: barcodeColors.paper, alignItems: 'center', paddingTop: 24, paddingBottom: 18 },
   digits: { color: barcodeColors.ink, fontSize: 22, lineHeight: 30, letterSpacing: 1, paddingTop: 12, paddingHorizontal: 20, textAlign: 'center' },
-  photos: { padding: 16, gap: 12 },
   tip: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 18 },
   hide: { minWidth: 44, minHeight: 44, paddingHorizontal: 8, borderWidth: 0, backgroundColor: 'transparent' },
 });
