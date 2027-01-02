@@ -22,6 +22,8 @@ Blocked trades are followed as ghosts, so the Guard gets a score too.
 
 `engine.js` is deterministic: the same candles always give the same trades. The page fetches every hour since the launch (27 December 2026) and works through them, so nothing is missed while it is closed.
 
+`now.js` writes the line under each desk that says what it is doing or waiting for. It only reads the desks.
+
 **After the launch, don't change `engine.js`, `breakout.js` or `memory.json`.** That would rewrite the live history. Put a new idea in a new desk with its own start date.
 
 ## The score

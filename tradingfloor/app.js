@@ -1,5 +1,6 @@
 import { Floor, COINS, DESKS as FIRST, DESK_IDS as FIRST_IDS, RULES, HOUR, WARMUP, hoursOf, pct, short } from './engine.js';
 import { Breakout, BREAKOUT, HISTORY, valueOf } from './breakout.js';
+import { doing } from './now.js';
 
 const LAUNCH = Date.UTC(2026, 11, 27); // first hour of the live game; settings were fixed before this
 const LATER = Date.UTC(2026, 11, 28); // first hour of the Breakout desk, which was added later
@@ -11,6 +12,7 @@ const money = (x, d = 0) => `${x < 0 ? '−' : ''}$${Math.abs(x).toLocaleString(
 const signed = x => `${x >= 0 ? '+' : '−'}$${Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 const tone = x => (x > 0 ? 'up' : x < 0 ? 'down' : '');
 const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const soon = t => new Date(t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Small DOM helper. Text always goes in as text, never as HTML.
@@ -151,6 +153,12 @@ function render() {
   lines($('curve'), open ? series() : []);
 }
 
+// One line per desk: what it is doing now. Before its first decision there is nothing to tell.
+function now1(id) {
+  if (id === 'breakout' ? !extra.desk.curve.length : !floor.started) return null;
+  const x = doing(id, floor, extra, soon); return h('p', { class: 'doing' }, h('b', {}, `${x.state}. `), x.text);
+}
+
 function board() {
   const f = floor, rows = DESK_IDS.map(id => ({ id, e: worth(desk(id)), st: desk(id) }));
   rows.sort((a, b) => b.e - a.e);
@@ -158,7 +166,7 @@ function board() {
   $('board').replaceChildren(...rows.map(({ id, e, st }) => {
     const r = e / RULES.startCash - 1, w = st.trades.filter(x => x.pnl > 0).length;
     return h('div', { class: 'desk' }, h('div', {}, key(id), h('b', {}, DESKS[id].name)), h('div', { class: 'num' }, money(e)),
-      h('div', { class: 'dim' }, `${DESKS[id].idea} ${mode === 'live' && id === 'breakout' ? `${now() < LATER ? 'Starts' : 'Since'} ${date(LATER)}. ` : ''}${st.trades.length ? `${w} of ${st.trades.length} trades won.` : 'No closed trades yet.'}`), h('div', { class: `num ${tone(r)}` }, pct(r)));
+      h('div', { class: 'dim' }, `${DESKS[id].idea} ${mode === 'live' && id === 'breakout' ? `${now() < LATER ? 'Starts' : 'Since'} ${date(LATER)}. ` : ''}${st.trades.length ? `${w} of ${st.trades.length} trades won.` : 'No closed trades yet.'}`), h('div', { class: `num ${tone(r)}` }, pct(r)), now1(id));
   }), h('div', { class: 'desk' }, h('div', {}, key('btc'), h('b', {}, 'Just holding BTC')), h('div', { class: 'num' }, money(RULES.startCash * (1 + btc))), h('div', { class: 'dim' }, 'The score to beat.'), h('div', { class: `num ${tone(btc)}` }, pct(btc))));
 }
 

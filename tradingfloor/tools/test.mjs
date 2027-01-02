@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { Floor, HOUR, WARMUP, COINS, DESK_IDS, RULES, hoursOf } from '../engine.js';
 import { load } from './data.mjs';
 import { Breakout, B } from '../breakout.js';
+import { doing } from '../now.js';
 
 const from = Date.UTC(2024, 1, 1), to = Date.UTC(2024, 6, 1);
 const data = await load(process.argv[2], Date.UTC(2023, 0, 1), Date.UTC(2026, 11, 26));
@@ -57,4 +58,24 @@ test('breakout: a short by hand', () => {
 test('breakout: a price gap over a short\'s stop fills at the worse price', () => {
   const f = new Breakout({ coins: ['BTC'], tradeFrom: 0 }), d = f.desk; f.now = HOUR; f.time = 0; d.orders = [{ coin: 'BTC', side: -1, dollars: 1000, dist: 10, why: '' }]; f.fill({ BTC: [0, 100, 100, 100, 100, 1] });
   f.stops({ BTC: [0, 130, 131, 129, 130, 1] }); assert(d.trades[0].exit > 130 && d.trades[0].r < -2.5);
+});
+
+// ---------- what each desk is doing now ----------
+test('now: reading the desks changes nothing, and the words match what happens next', () => {
+  const f = new Floor({ tradeFrom: from }), x = new Breakout({ tradeFrom: from }), said = {}, n = { trend: 0, breakout: 0, leaders: 0, states: new Set() }, iso = t => new Date(t).toISOString();
+  const away = (s, re) => { const m = s?.match(re); return m ? parseFloat(m[1]) / 100 - 0.0005 : null; };
+  for (const [t, K] of early) {
+    const was = Object.fromEntries(COINS.map(c => [c, [f.S[c].close, x.S[c].last]])); if (t >= first) f.step(t, K); x.step(t, K); if (!f.started) continue;
+    const buys = d => d.orders.filter(o => !o.close && o.side !== 'sell');
+    for (const o of buys(f.desks.trend)) { const a = away(said.trend, /has to rise ([\d.]+)%/); if (a !== null) { n.trend++; assert(f.S[o.coin].close / was[o.coin][0] - 1 >= a, 'trend moved less than it said was needed'); } }
+    for (const o of buys(f.desks.leaders)) if (said.leaders) { const m = said.leaders.match(/Next choice: (\S+)\. /); if (m) { n.leaders++; assert.equal(m[1], iso(f.now)); } }
+    if (f.now % (4 * HOUR) === 0) { for (const o of buys(x.desk)) { const a = away(said.four, /([\d.]+)% away/); if (a !== null && !said.held.includes(o.coin)) { n.breakout++; assert(Math.abs(x.S[o.coin].last / said.px[o.coin] - 1) >= a, 'breakout moved less than it said was needed'); } } }
+    for (const id of [...DESK_IDS, 'breakout']) {
+      const d = id === 'breakout' ? x.desk : f.desks[id], w = doing(id, f, x, iso); n.states.add(w.state); said[id] = w.text;
+      assert(!/undefined|NaN|Infinity|null/.test(w.text) && w.text.length > 10, w.text); assert.equal(w.state === 'Buying', buys(d).length > 0); assert.equal(w.state === 'Waiting', !d.orders.length && !Object.keys(d.pos).length);
+      if (/First Bitcoin|it would buy nothing: Bitcoin/.test(w.text)) assert(f.S.BTC.close < f.S.BTC.sma200);
+    }
+    if (f.now % (4 * HOUR) === 0) { said.four = said.breakout; said.held = Object.keys(x.desk.pos); said.px = Object.fromEntries(COINS.map(c => [c, x.S[c].last])); }
+  }
+  assert.equal(plain(f), plain(full)); assert.equal(plain(x), plain(bo)); assert.equal(n.states.size, 4); assert(n.trend > 3 && n.leaders > 0 && n.breakout > 10, JSON.stringify([n.trend, n.leaders, n.breakout]));
 });

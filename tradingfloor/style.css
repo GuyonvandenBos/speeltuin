@@ -29,6 +29,7 @@ main{display:grid;gap:20px;padding-bottom:48px}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
 .board .desk:first-child{border-top:0}.desk b{font-size:16px}.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .desk .num{font-size:18px;font-weight:600}.desk .dim{font-size:13.5px}
+.doing{grid-column:1/-1;margin-top:6px;padding:8px 10px;border-radius:8px;background:#1d2128;font-size:14px;line-height:1.45}.desk .doing b{font-size:14px}
 .agents{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .agents li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;transition:border-color .5s,background .5s}
 .agents li.hot{border-color:var(--ink);background:#1d2128;transition:none}
